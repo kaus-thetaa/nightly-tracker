@@ -139,14 +139,7 @@
       .topline {
         display: flex;
         align-items: center;
-        gap: var(--s3);
-      }
-      .quote {
-        flex: 1;
-        min-width: 0;
-        font: 500 14px/1.45 var(--font-head);
-        color: var(--muted);
-        text-wrap: balance;
+        justify-content: flex-end;
       }
       .hdr {
         display: flex;
@@ -191,7 +184,7 @@
         background: var(--accent-soft);
       }
 
-      /* bottom bar on phones: five main destinations */
+      /* One compact navigation for the primary work areas on every screen. */
       .tabs {
         position: fixed;
         z-index: 100;
@@ -242,14 +235,6 @@
         color: var(--accent-strong);
         background: var(--accent-soft);
       }
-      .tab.wide-only {
-        display: none;
-      }
-      .brand {
-        display: none;
-      }
-
-      /* wide screens: same bottom bar, now with all seven destinations */
       @media (min-width: 720px) {
         body {
           padding-top: 40px;
@@ -264,10 +249,7 @@
           width: min(720px, calc(100% - 48px));
         }
         .tabs > div {
-          grid-template-columns: repeat(8, minmax(0, 1fr));
-        }
-        .tab.wide-only {
-          display: flex;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
         }
       }
 
@@ -504,6 +486,33 @@
       }
       .item.todo {
         min-height: 52px;
+      }
+      .todo-priority {
+        flex: none;
+        min-width: 68px;
+        min-height: 40px;
+        padding: 0 8px;
+        border: 1px solid;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+        cursor: pointer;
+      }
+      .todo-priority.high {
+        color: #ff7777;
+        border-color: rgba(255, 91, 91, 0.38);
+        background: rgba(255, 75, 75, 0.12);
+      }
+      .todo-priority.medium {
+        color: #f3cb62;
+        border-color: rgba(243, 203, 98, 0.38);
+        background: rgba(243, 203, 98, 0.12);
+      }
+      .todo-priority.low {
+        color: #70d99a;
+        border-color: rgba(112, 217, 154, 0.38);
+        background: rgba(112, 217, 154, 0.12);
       }
       .box {
         flex: none;
@@ -1478,27 +1487,6 @@
       }
 
       /* ---------- 9. Goals ---------- */
-      .mission {
-        display: flex;
-        flex-direction: column;
-        gap: var(--s3);
-        padding: var(--s5);
-        border: 1px solid var(--line);
-        border-radius: var(--r-lg);
-        background: radial-gradient(circle at 90% 0, var(--accent-soft), transparent 50%), var(--surface);
-        box-shadow: var(--shadow);
-      }
-      .mission .big {
-        font: 700 21px/1.3 var(--font-head);
-      }
-      .mission .big em {
-        font-style: normal;
-        color: var(--accent-strong);
-      }
-      .mission p {
-        font-size: 14px;
-        color: var(--muted);
-      }
       .countdowns {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -1856,335 +1844,6 @@
         }
         .stats-grid {
           grid-template-columns: 1fr 1fr;
-        }
-      }
-
-      /* ---------- 10c. Plan ---------- */
-      .planline {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        width: 100%;
-        padding: var(--s3) var(--s4);
-        text-align: left;
-        border: 1px solid var(--line);
-        border-left: 3px solid var(--accent);
-        border-radius: var(--r-md);
-        background: var(--surface);
-        cursor: pointer;
-        transition:
-          background var(--ease),
-          border-color var(--ease);
-      }
-      .planline:hover {
-        background: var(--surface-2);
-        border-color: var(--accent-line);
-      }
-      .pl-top {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: 2px var(--s2);
-        font: 600 14px var(--font-head);
-      }
-      .pl-top em {
-        font: 400 12px var(--font-body);
-        font-style: normal;
-        color: var(--muted);
-      }
-      .pl-floor {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-        overflow: hidden;
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .countdowns.two {
-        grid-template-columns: repeat(2, 1fr);
-      }
-      .countdowns.two .countdown:last-child {
-        grid-column: auto;
-      }
-      .plan-card {
-        display: flex;
-        flex-direction: column;
-        gap: var(--s3);
-        padding: var(--s4);
-        border: 1px solid var(--line);
-        border-radius: var(--r-lg);
-        background: var(--surface);
-      }
-      .plan-card p {
-        font-size: 14px;
-        color: var(--muted);
-      }
-      .pp-head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 2px var(--s3);
-      }
-      .pp-head b {
-        font: 700 18px var(--font-head);
-      }
-      .pp-head span {
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .plan-card .pp-pri {
-        color: var(--fg);
-      }
-      .pp-floor i {
-        margin-right: 6px;
-        font-style: normal;
-        font-size: 11px;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--accent-strong);
-      }
-      .pbar {
-        height: 6px;
-        overflow: hidden;
-        border-radius: 999px;
-        background: var(--track);
-      }
-      .pbar i {
-        display: block;
-        height: 100%;
-        border-radius: inherit;
-        background: var(--accent);
-        transition: width 400ms ease;
-      }
-      .pp-lc small {
-        display: block;
-        margin-top: 6px;
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .pp-items {
-        display: flex;
-        flex-direction: column;
-        gap: var(--s2);
-      }
-      .pp-nudge {
-        display: flex;
-        align-items: center;
-        gap: var(--s3);
-        padding: var(--s2) var(--s3);
-        border: 1px dashed var(--accent-line);
-        border-radius: var(--r-sm);
-        background: var(--accent-soft);
-        font-size: 13px;
-        color: var(--accent-strong);
-      }
-      .pp-nudge .key {
-        margin-left: auto;
-        min-height: 36px;
-        padding: 0 var(--s3);
-        font-size: 13px;
-      }
-      .plan-card .pp-next {
-        font-size: 12px;
-        color: var(--dim);
-      }
-      .plan-err {
-        color: var(--bad) !important;
-      }
-      .road {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-      .rd {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 0 var(--s3);
-        padding: 10px var(--s3);
-        border: 1px solid var(--line);
-        border-radius: var(--r-sm);
-      }
-      .rd b {
-        font: 600 14px var(--font-head);
-      }
-      .rd span {
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .rd em {
-        grid-column: 2;
-        grid-row: 1 / span 2;
-        align-self: center;
-        font-size: 12px;
-        font-style: normal;
-        text-align: right;
-        color: var(--muted);
-      }
-      .rd.now {
-        border-color: var(--accent-line);
-        background: var(--accent-soft);
-      }
-      .rd.past {
-        opacity: 0.55;
-      }
-      .cg-in {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-        gap: var(--s2);
-      }
-      .cg-in label {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .cg-tiles {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: var(--s2);
-      }
-      .cg-tiles .tile {
-        padding: var(--s3);
-      }
-      .cg-tiles .tile b {
-        font-size: 22px;
-      }
-      .plan-note {
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .plan-rules {
-        gap: var(--s2);
-      }
-      .plan-rules h3 {
-        font: 600 13px var(--font-head);
-        color: var(--muted);
-      }
-      .plan-rules ul {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-      .plan-rules li {
-        padding: 10px var(--s3);
-        border-left: 2px solid var(--accent-line);
-        border-radius: 0 var(--r-sm) var(--r-sm) 0;
-        background: var(--surface-2);
-        font-size: 13px;
-        color: var(--muted);
-      }
-      #planTargets {
-        display: flex;
-        flex-direction: column;
-        gap: var(--s3);
-      }
-      #planTargets:empty {
-        display: none;
-      }
-      .pgroup,
-      .pg-rows {
-        display: flex;
-        flex-direction: column;
-        gap: var(--s2);
-      }
-      .pgroup h3,
-      details.pg > summary {
-        display: flex;
-        align-items: center;
-        gap: var(--s2);
-        padding: 4px var(--s1);
-        font: 600 13px var(--font-head);
-        color: var(--muted);
-      }
-      details.pg > summary {
-        min-height: 40px;
-        list-style: none;
-        cursor: pointer;
-      }
-      details.pg > summary::-webkit-details-marker {
-        display: none;
-      }
-      details.pg > summary::after {
-        content: "+";
-        margin-left: auto;
-        font-size: 18px;
-      }
-      details.pg[open] > summary::after {
-        content: "\2212";
-      }
-      .pgroup h3 span,
-      details.pg > summary span {
-        padding: 1px 8px;
-        border-radius: 999px;
-        background: var(--surface-3);
-        font: 500 11px var(--font-body);
-      }
-      .ptarget {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-      }
-      .pt-meta {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-      }
-      .pt-meta i {
-        padding: 3px 9px;
-        border-radius: 999px;
-        background: var(--surface-3);
-        font-size: 12px;
-        font-style: normal;
-        color: var(--muted);
-      }
-      .pt-meta i.clears {
-        background: var(--accent-soft);
-        color: var(--accent-strong);
-      }
-      .pt-meta i.reach {
-        background: rgba(240, 179, 90, 0.12);
-        color: var(--warm);
-      }
-      .pt-meta i.out {
-        color: var(--dim);
-      }
-      .pt-meta .chip {
-        margin-left: auto;
-      }
-      .gate-note {
-        padding: var(--s3) var(--s4);
-        border: 1px solid rgba(240, 179, 90, 0.35);
-        border-radius: var(--r-sm);
-        background: rgba(240, 179, 90, 0.1);
-        font-size: 13px;
-        color: var(--warm);
-      }
-      .plan-msg {
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .plan-msg:empty {
-        display: none;
-      }
-      .plan-msg.bad {
-        color: var(--bad);
-      }
-      .plan-msg ul {
-        margin-top: 4px;
-        padding-left: 16px;
-        list-style: disc;
-      }
-      #planPaste {
-        min-height: 160px;
-        font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      }
-      @media (max-width: 560px) {
-        .cg-tiles {
-          grid-template-columns: repeat(2, 1fr);
         }
       }
 
@@ -2581,7 +2240,7 @@
       .target,
       .tile,
       .wish,
-      .planline,
+      .bannerline,
       .sched-pop {
         background: var(--card);
         border-color: var(--line);
@@ -2635,7 +2294,7 @@
       .target,
       .tile,
       .wish,
-      .planline {
+      .bannerline {
         transition:
           transform 0.25s var(--lift),
           background 0.2s ease,
@@ -2667,7 +2326,7 @@
         .target:hover,
         .tile:hover,
         .wish:hover,
-        .planline:hover {
+        .bannerline:hover {
           transform: translateY(-2px);
           border-color: var(--line-strong);
           box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
@@ -2957,6 +2616,341 @@
           transition: none !important;
         }
       }
+      .bannerline {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        width: 100%;
+        padding: var(--s3) var(--s4);
+        text-align: left;
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--accent);
+        border-radius: var(--r-md);
+        color: var(--fg);
+        cursor: pointer;
+      }
+      .pl-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px var(--s2);
+        font: 600 14px var(--font-head);
+      }
+      .pl-top em {
+        font: 400 12px var(--font-body);
+        font-style: normal;
+        color: var(--muted);
+      }
+      .career-intro {
+        display: grid;
+        gap: var(--s3);
+        padding: var(--s5);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: radial-gradient(circle at 100% 0, var(--accent-soft), transparent 55%), var(--surface);
+      }
+      .career-intro h1 {
+        font-size: clamp(26px, 6vw, 36px);
+      }
+      .career-intro > p,
+      .career-privacy,
+      .career-status {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .local-badge {
+        justify-self: start;
+        padding: 4px 9px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .local-badge.bad {
+        color: var(--bad);
+        border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+      }
+      .eyebrow {
+        margin-bottom: var(--s2);
+        color: var(--accent-strong);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: .16em;
+      }
+      .career-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .career-stat {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 3px;
+        padding: var(--s3);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--surface);
+      }
+      .career-stat b {
+        font: 700 22px/1.1 var(--font-head);
+        font-variant-numeric: tabular-nums;
+      }
+      .career-stat span {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .career-panel,
+      .career-add {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--surface);
+      }
+      .career-panel > summary,
+      .career-add > summary {
+        min-height: 52px;
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        padding: var(--s3) var(--s4);
+        cursor: pointer;
+        list-style: none;
+        font: 600 14px var(--font-head);
+      }
+      .career-panel > summary::-webkit-details-marker,
+      .career-add > summary::-webkit-details-marker {
+        display: none;
+      }
+      .career-panel > summary::after,
+      .career-add > summary::after {
+        content: "+";
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 18px;
+      }
+      .career-panel[open] > summary::after,
+      .career-add[open] > summary::after {
+        content: "−";
+      }
+      .career-panel > summary span {
+        margin-left: auto;
+        color: var(--muted);
+        font: 400 12px var(--font-body);
+      }
+      .career-panel-body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s3);
+        padding: 0 var(--s3) var(--s3);
+      }
+      .career-add {
+        background: var(--surface-2);
+      }
+      .career-add > summary {
+        min-height: 46px;
+        font: 500 13px var(--font-body);
+      }
+      .career-form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s3);
+        padding: 0 var(--s3) var(--s3);
+      }
+      .career-form label {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        flex-direction: column;
+        gap: 5px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .career-form input,
+      .career-form select,
+      .career-form textarea,
+      #cfgGmailClient {
+        width: 100%;
+        min-width: 0;
+        padding: 11px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .career-form textarea {
+        resize: vertical;
+      }
+      .career-form-row {
+        display: flex;
+        gap: var(--s2);
+      }
+      .career-form .row {
+        align-items: center;
+        gap: var(--s2);
+      }
+      .career-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s2);
+      }
+      .career-record {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s2);
+        padding: var(--s3);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+      }
+      .career-record-head,
+      .career-record-meta,
+      .career-record-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--s2);
+      }
+      .career-record-head b {
+        min-width: 0;
+        flex: 1;
+        font: 600 14px var(--font-head);
+        overflow-wrap: anywhere;
+      }
+      .career-record p,
+      .career-record-meta {
+        color: var(--muted);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      .career-record .due {
+        color: var(--warm);
+      }
+      .career-record .due.overdue {
+        color: var(--bad);
+      }
+      .career-record select {
+        max-width: 150px;
+        min-height: 36px;
+        padding: 5px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--bg);
+        font-size: 11px;
+      }
+      .career-record-actions {
+        justify-content: flex-end;
+      }
+      .career-record-actions button,
+      .gmail-actions button {
+        min-height: 38px;
+      }
+      .mail-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s2);
+      }
+      .mail-item {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: var(--s3);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+      }
+      .mail-item-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--s2);
+      }
+      .mail-item-head b {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .mail-item time,
+      .mail-item p {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .mail-item-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .mail-item a,
+      .career-record a {
+        color: var(--accent-strong);
+        font-size: 12px;
+      }
+      .career-status.bad {
+        color: var(--bad);
+      }
+      .more-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s2);
+      }
+      .more-link {
+        display: flex;
+        min-height: 90px;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 5px;
+        padding: var(--s4);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--surface);
+        color: var(--fg);
+        text-align: left;
+        cursor: pointer;
+      }
+      .more-link:hover {
+        border-color: var(--accent-line);
+        background: var(--surface-2);
+      }
+      .more-link b {
+        font: 600 14px var(--font-head);
+      }
+      .more-link span {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      @media (max-width: 420px) {
+        .career-intro {
+          padding: var(--s4);
+        }
+        .career-summary {
+          gap: 6px;
+        }
+        .career-stat {
+          padding: var(--s2);
+        }
+        .career-stat b {
+          font-size: 19px;
+        }
+        .career-form-row {
+          flex-direction: column;
+        }
+        .more-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      #medicineBox .career-panel-body { padding-inline: var(--s4); }
+      #medicineList label { display: flex; align-items: center; gap: .75rem; min-height: 48px; cursor: pointer; border-top: 1px solid var(--line); }
+      #medicineList input { margin: 0; width: 1.15rem; height: 1.15rem; flex: none; }
+      #medicineList label span { display: grid; gap: 2px; padding-block: .4rem; }
+      #medicineList small, #medicineStatus { color: var(--muted); }
+      .setup-fields .medicine-option { display: flex; align-items: center; gap: .65rem; }
+      .setup-fields .medicine-option input { width: auto; margin: 0; }
+      .more-grid { display: block; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+      .more-grid .more-link { display: grid; width: 100%; grid-template-columns: minmax(5.25rem, 1fr) minmax(0, 2fr) auto; align-items: center; gap: var(--s2); min-height: 52px; border: 0; border-radius: 0; }
+      .more-grid .more-link + .more-link { border-top: 1px solid var(--line); }
+      .more-grid .more-link::after { content: "›"; color: var(--muted); }
     </style>
   </head>
   <body>
@@ -2968,30 +2962,7 @@
     </div>
     <main>
       <div class="topline">
-        <p class="quote" id="quote"></p>
         <button class="kbd-hint" id="keysOpen" type="button" aria-haspopup="dialog">Shortcuts <kbd>?</kbd></button>
-        <div class="hdr">
-          <button class="hdr-btn" data-tab="wishlist" aria-label="Wishlist">
-            <svg viewBox="0 0 24 24">
-              <rect x="4" y="9" width="16" height="11" rx="2" />
-              <path d="M12 9v11M4 13h16M12 9c-2.5 0-4-1-4-2.5S9.5 4 12 9zM12 9c2.5 0 4-1 4-2.5S14.5 4 12 9z" />
-            </svg>
-          </button>
-          <button class="hdr-btn" data-tab="calendar" aria-label="Calendar">
-            <svg viewBox="0 0 24 24">
-              <rect x="4" y="5" width="16" height="15" rx="2" />
-              <path d="M4 10h16M9 3v4M15 3v4" />
-            </svg>
-          </button>
-          <button class="hdr-btn" data-tab="setup" aria-label="Setup">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="3" />
-              <path
-                d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"
-              />
-            </svg>
-          </button>
-        </div>
       </div>
 
       <!-- TODAY -->
@@ -3016,8 +2987,7 @@
         </div>
         <p class="keepnote" id="keepnote"></p>
         <p class="keepnote" id="wkpri" hidden></p>
-        <button class="planline" id="planLine" data-tab="goals" hidden></button>
-        <button class="planline" id="wishLine" data-tab="wishlist" hidden></button>
+        <button class="bannerline" id="wishLine" data-tab="wishlist" hidden></button>
         <button class="carry" id="revNudge" hidden>Sunday night: do your weekly review</button>
         <div class="risk" id="riskBanner" role="status" hidden>
           <b id="riskTitle"></b>
@@ -3038,6 +3008,13 @@
           </form>
         </section>
 
+        <details class="career-panel" id="medicineBox">
+          <summary>Medicine &amp; diet <span id="medicineCount"></span></summary>
+          <div class="career-panel-body">
+            <div id="medicineList"></div>
+            <small id="medicineStatus" role="status">Saved on this device</small>
+          </div>
+        </details>
           </div>
           <div class="col">
           <section class="block" id="evSec" hidden>
@@ -3054,7 +3031,7 @@
             <span id="todohint"></span>
             <button class="chip" id="todoShow" type="button" aria-pressed="false" hidden></button>
           </div>
-          <button class="planline" id="schedBanner" type="button" hidden></button>
+          <button class="bannerline" id="schedBanner" type="button" hidden></button>
           <ul id="todos"></ul>
           <p class="todo-undo" id="todoUndo" role="status" hidden></p>
           <button class="carry" id="carry" hidden></button>
@@ -3073,14 +3050,17 @@
           </details>
         </section>
 
-        <section class="block">
-          <div class="sec-head"><h2>Win of the day</h2></div>
+        <details class="career-panel">
+          <summary>Win of the day</summary>
+          <div class="career-panel-body">
           <textarea
             id="win"
+            aria-label="Win of the day"
             maxlength="300"
             placeholder="One thing you did today that you are proud of. Small counts."
           ></textarea>
-        </section>
+          </div>
+        </details>
           </div>
         </div>
       </div>
@@ -3232,7 +3212,6 @@
           </div>
           <div class="review">
             <div class="tiles" id="review"></div>
-            <p class="stat-note" id="revPlan" hidden></p>
             <div class="bars" id="revBars"></div>
             <div class="wins" id="revWins"></div>
             <div class="rev-fields">
@@ -3320,14 +3299,6 @@
 
       <!-- GOALS -->
       <div class="view" data-view="goals" hidden>
-        <section class="mission" id="mission" hidden>
-          <h2>The target</h2>
-          <div class="big">
-            <span id="goalText"></span>
-            <em id="left"></em>
-          </div>
-          <p id="focus"></p>
-        </section>
         <section class="block">
           <div class="countdowns">
             <div class="countdown">
@@ -3340,45 +3311,7 @@
               <b id="weekLeft">--</b>
               <small>Week ends Sunday</small>
             </div>
-            <div class="countdown" id="goalTile" hidden>
-              <span>To main target</span>
-              <b id="goalLeft">--</b>
-              <small id="goalSmall"></small>
-            </div>
           </div>
-        </section>
-        <section class="block" id="planSec" hidden>
-          <div class="sec-head">
-            <h2>Plan</h2>
-            <span id="planHint"></span>
-          </div>
-          <div id="planCard"></div>
-          <details class="sub" id="roadBox" hidden>
-            <summary>
-              Roadmap
-              <span id="roadSum"></span>
-            </summary>
-            <div class="sub-body"><div class="road" id="road"></div></div>
-          </details>
-          <details class="sub" id="cgBox" hidden>
-            <summary>
-              CGPA
-              <span id="cgSum"></span>
-            </summary>
-            <div class="sub-body" id="cgBody">
-              <p class="plan-note" id="cgNote"></p>
-              <div class="cg-in" id="cgIn"></div>
-              <div id="cgOut"></div>
-              <button class="ghost" type="button" data-cg-reset>Use the plan's numbers</button>
-            </div>
-          </details>
-          <details class="sub" id="rulesBox" hidden>
-            <summary>
-              Rules and notes
-              <span id="rulesSum"></span>
-            </summary>
-            <div class="sub-body plan-rules" id="rules"></div>
-          </details>
         </section>
         <section class="block">
           <div class="sec-head"><h2>Mode</h2></div>
@@ -3408,30 +3341,119 @@
             <button class="key" type="submit">Add</button>
           </form>
         </section>
-        <details class="sub" id="pipeBox">
-          <summary>
-            Internship pipeline
-            <span id="pipeSum"></span>
-          </summary>
-          <div class="sub-body">
-            <div class="sub-head"><button class="ghost" id="pipeToggle" aria-pressed="false">+ Add</button></div>
-            <form class="pipe-form reveal" id="pipeForm" hidden>
-              <input type="text" id="pipeCo" maxlength="60" placeholder="Company" aria-label="Company" />
-              <input type="text" id="pipeRole" maxlength="60" placeholder="Role" aria-label="Role" />
-              <input
-                type="text"
-                id="pipeNote"
-                maxlength="80"
-                placeholder="Next action (optional)"
-                aria-label="Next action"
-              />
-              <input type="date" id="pipeDate" aria-label="Next action date" />
-              <button class="key" type="submit">Add to pipeline</button>
-            </form>
-            <div id="planTargets"></div>
-            <div class="targets" id="pipe"></div>
+      </div>
+
+      <!-- CAREER -->
+      <div class="view" data-view="career" hidden>
+        <section class="career-intro">
+          <div><h1>Career</h1></div>
+          <span class="local-badge" id="careerSaveStatus">Saved locally on this device</span>
+        </section>
+        <div class="career-summary" id="careerSummary" aria-live="polite"></div>
+        <details class="career-panel" open>
+          <summary>Applications <span id="applicationCount"></span></summary>
+          <div class="career-panel-body">
+            <details class="career-add">
+              <summary>Add an application</summary>
+              <form id="applicationForm" class="career-form">
+                <input type="hidden" id="applicationId" />
+                <label>Company<input id="applicationCompany" maxlength="80" required placeholder="Company name" /></label>
+                <label>Role<input id="applicationRole" maxlength="80" required placeholder="Role or internship" /></label>
+                <div class="career-form-row">
+                  <label>Status<select id="applicationStage"><option>Interested</option><option>Preparing</option><option>Applied</option><option>Assessment</option><option>Interview</option><option>Offer</option><option>Rejected</option></select></label>
+                  <label>Applied on<input id="applicationDate" type="date" /></label>
+                </div>
+                <label>Next step<input id="applicationNext" maxlength="120" placeholder="Tailor resume, follow up, prepare..." /></label>
+                <div class="career-form-row">
+                  <label>Follow up<input id="applicationFollowup" type="date" /></label>
+                  <label>Job / company link<input id="applicationLink" type="url" placeholder="https://" /></label>
+                </div>
+                <label>Notes<textarea id="applicationNotes" maxlength="500" rows="2" placeholder="Referral, contact, details..."></textarea></label>
+                <div class="row"><button class="key big" type="submit">Save application</button><button class="ghost" type="button" data-career-cancel>Cancel</button></div>
+              </form>
+            </details>
+            <div class="career-list" id="applicationList"></div>
           </div>
         </details>
+        <details class="career-panel">
+          <summary>Brand &amp; people outreach <span id="outreachCount"></span></summary>
+          <div class="career-panel-body">
+            <details class="career-add">
+              <summary>Log an email or DM</summary>
+              <form id="outreachForm" class="career-form">
+                <input type="hidden" id="outreachId" />
+                <label>Person or brand<input id="outreachContact" maxlength="100" required placeholder="Name or brand" /></label>
+                <div class="career-form-row">
+                  <label>Channel<select id="outreachChannel"><option>Email</option><option>LinkedIn</option><option>Instagram</option><option>Other</option></select></label>
+                  <label>Status<select id="outreachStage"><option>Draft</option><option>Sent</option><option>Replied</option><option>Meeting</option><option>Closed</option></select></label>
+                </div>
+                <label>Subject / context<input id="outreachSubject" maxlength="120" placeholder="What is this conversation about?" /></label>
+                <div class="career-form-row">
+                  <label>Next follow up<input id="outreachFollowup" type="date" /></label>
+                  <label>Conversation link<input id="outreachLink" type="url" placeholder="https://" /></label>
+                </div>
+                <label>Notes<textarea id="outreachNotes" maxlength="500" rows="2" placeholder="Last message, next action, outcome..."></textarea></label>
+                <div class="row"><button class="key big" type="submit">Save conversation</button><button class="ghost" type="button" data-career-cancel>Cancel</button></div>
+              </form>
+            </details>
+            <div class="career-list" id="outreachList"></div>
+          </div>
+        </details>
+        <details class="career-panel">
+          <summary>Gmail inbox <span>Read-only · on demand</span></summary>
+          <div class="career-panel-body">
+            <p class="career-privacy">Mail is fetched directly from Google after you connect. Message contents and OAuth tokens are not saved in this app; only conversations you choose to log are stored locally.</p>
+            <div class="row gmail-actions">
+              <button class="key big" type="button" id="gmailConnect">Connect Gmail</button>
+              <button class="key" type="button" id="gmailRefresh" disabled>Refresh inbox</button>
+              <button class="ghost" type="button" id="gmailDisconnect" hidden>Disconnect</button>
+            </div>
+            <p class="career-status" id="gmailStatus" role="status">Add a Google OAuth client ID in Setup to connect.</p>
+            <div class="mail-list" id="gmailList"></div>
+          </div>
+        </details>
+      </div>
+
+      <!-- LEARNING -->
+      <div class="view" data-view="learning" hidden>
+        <section class="career-intro">
+          <h1>Learning</h1>
+        </section>
+        <div class="career-summary" id="learningSummary" aria-live="polite"></div>
+        <section class="block">
+          <div class="sec-head"><h2>Roadmap</h2><span id="learningCount"></span></div>
+          <details class="career-add">
+            <summary>Add a learning milestone</summary>
+            <form id="learningForm" class="career-form">
+              <input type="hidden" id="learningId" />
+              <label>Skill or milestone<input id="learningTitle" maxlength="100" required placeholder="e.g. Build a REST API with Node.js" /></label>
+              <div class="career-form-row">
+                <label>Track<input id="learningTrack" maxlength="60" placeholder="Frontend, backend, cloud..." /></label>
+                <label>Status<select id="learningStage"><option>Next</option><option>Learning</option><option>Building</option><option>Done</option></select></label>
+              </div>
+              <div class="career-form-row">
+                <label>Target date<input id="learningDate" type="date" /></label>
+                <label>Resource / project link<input id="learningLink" type="url" placeholder="https://" /></label>
+              </div>
+              <label>What will prove this skill?<textarea id="learningNotes" maxlength="500" rows="2" placeholder="A project, demo, write-up, or interview question you can answer..."></textarea></label>
+              <div class="row"><button class="key big" type="submit">Save milestone</button><button class="ghost" type="button" data-career-cancel>Cancel</button></div>
+            </form>
+          </details>
+          <div class="career-list" id="learningList"></div>
+        </section>
+      </div>
+
+      <!-- MORE -->
+      <div class="view" data-view="more" hidden>
+        <section class="career-intro"><h1>More</h1></section>
+        <div class="more-grid">
+          <button class="more-link" data-tab="calendar"><b>Calendar</b><span>See your schedule</span></button>
+          <button class="more-link" data-tab="log"><b>Log</b><span>Review days and weeks</span></button>
+          <button class="more-link" data-tab="progress"><b>Progress</b><span>Streaks, GitHub and LeetCode</span></button>
+          <button class="more-link" data-tab="goals"><b>Goals</b><span>Deadlines and exam mode</span></button>
+          <button class="more-link" data-tab="wishlist"><b>Wishlist</b><span>Plan and track savings</span></button>
+          <button class="more-link" data-tab="setup"><b>Setup</b><span>Connections and privacy settings</span></button>
+        </div>
       </div>
 
       <!-- WISHLIST -->
@@ -3512,46 +3534,6 @@
             <span id="synctext">Local only</span>
           </div>
         </section>
-        <section class="block setup" id="planSetup">
-          <div class="sec-head">
-            <h2>Plan</h2>
-            <span>Swap it or switch it off</span>
-          </div>
-          <details class="setup-card" open>
-            <summary>
-              <span>
-                Plan file
-                <small>Phases, targets and rules from a Markdown file in plans/</small>
-              </span>
-              <span class="status" id="planStatus" data-setup-status="plan">Off</span>
-            </summary>
-            <div class="setup-fields">
-              <label>
-                Plan
-                <select id="planSelect" aria-label="Plan file"></select>
-                <small>Plans listed in plans/index.json. Add a file there and it shows up here.</small>
-              </label>
-              <div class="row">
-                <button class="key" id="planActivate" type="button">Activate</button>
-                <button class="key" id="planDisable" type="button">Disable</button>
-              </div>
-              <div class="plan-msg" id="planMsg" role="status"></div>
-              <details class="sub" id="planPasteBox">
-                <summary>Paste a plan instead</summary>
-                <div class="sub-body">
-                  <textarea
-                    id="planPaste"
-                    spellcheck="false"
-                    placeholder="Paste a plan in the same format as plans/_template.md"
-                    aria-label="Plan text"
-                  ></textarea>
-                  <button class="key" id="planUsePaste" type="button">Use this plan</button>
-                  <p class="plan-msg" id="planPasteMsg"></p>
-                </div>
-              </details>
-            </div>
-          </details>
-        </section>
         <section class="block setup">
           <div class="sec-head">
             <h2>Connections</h2>
@@ -3580,6 +3562,10 @@
                 Token
                 <input type="password" id="cfgToken" placeholder="Same as TOKEN in Code.gs" autocomplete="off" />
                 <small>Keep this token private. It stays in local storage.</small>
+              </label>
+              <label class="medicine-option">
+                <input type="checkbox" id="cfgMedicine" />
+                Sync medicine &amp; diet to this sheet
               </label>
             </div>
           </details>
@@ -3631,6 +3617,22 @@
               </label>
             </div>
           </details>
+          <details class="setup-card">
+            <summary>
+              <span>
+                Gmail
+                <small>Optional read-only inbox access from this browser</small>
+              </span>
+              <span class="status" id="gmailSetupStatus">Not connected</span>
+            </summary>
+            <div class="setup-fields">
+              <label>
+                Google OAuth client ID
+                <input type="text" id="cfgGmailClient" placeholder="...apps.googleusercontent.com" autocomplete="off" autocapitalize="off" />
+                <small>Create a Web application OAuth client and authorize this site's origin. The client ID is public; do not enter a client secret.</small>
+              </label>
+            </div>
+          </details>
           <div class="row">
             <button class="key" id="cfgSave">Save and sync</button>
             <button class="key" id="cfgSync">Sync now</button>
@@ -3650,7 +3652,7 @@
             <button class="ghost" id="keysClose" type="button">Close</button>
           </div>
           <dl class="keys">
-            <dt><kbd>1</kbd> to <kbd>8</kbd></dt><dd>Today, Timer, Calendar, Log, Progress, Goals, Setup, Wishlist</dd>
+            <dt><kbd>1</kbd> to <kbd>5</kbd></dt><dd>Today, Focus, Career, Learning, More</dd>
             <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Previous or next day on Today</dd>
             <dt><kbd>N</kbd></dt><dd>Add a todo for today</dd>
             <dt><kbd>Space</kbd></dt><dd>Start or pause the timer</dd>
@@ -3663,63 +3665,26 @@
       </div>
 
       <nav class="tabs" aria-label="Sections">
-      <div role="tablist" id="tabbar">
-        <div class="brand" aria-hidden="true">NIGHTLY</div>
-        <button class="tab" role="tab" data-tab="today">
-          <svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10" /></svg>
-          <span>Today</span>
-        </button>
-        <button class="tab" role="tab" data-tab="timer">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="13" r="7.5" />
-            <path d="M12 9v4l2.5 2M9.5 3h5" />
-          </svg>
-          <span>Timer</span>
-        </button>
-        <button class="tab wide-only" role="tab" data-tab="calendar">
-          <svg viewBox="0 0 24 24">
-            <rect x="4" y="5" width="16" height="15" rx="2" />
-            <path d="M4 10h16M9 3v4M15 3v4M9 14h2M13 14h2M9 17h2" />
-          </svg>
-          <span>Calendar</span>
-        </button>
-        <button class="tab" role="tab" data-tab="log">
-          <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>
-          <span>Log</span>
-        </button>
-        <button class="tab" role="tab" data-tab="progress">
-          <svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg>
-          <span>Progress</span>
-        </button>
-        <button class="tab" role="tab" data-tab="goals">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="8" />
-            <circle cx="12" cy="12" r="3.5" />
-          </svg>
-          <span>Goals</span>
-        </button>
-        <button class="tab wide-only" role="tab" data-tab="wishlist">
-          <svg viewBox="0 0 24 24">
-            <rect x="4" y="9" width="16" height="11" rx="2" />
-            <path d="M12 9v11M4 13h16M12 9c-2.5 0-4-1-4-2.5S9.5 4 12 9zM12 9c2.5 0 4-1 4-2.5S14.5 4 12 9z" />
-          </svg>
-          <span>Wishlist</span>
-        </button>
-        <button class="tab wide-only" role="tab" data-tab="setup">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="3" />
-            <path
-              d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"
-            />
-          </svg>
-          <span>Setup</span>
-        </button>
-      </div>
-    </nav>
+        <div role="tablist" id="tabbar">
+          <button class="tab" role="tab" data-tab="today">
+            <svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10" /></svg><span>Today</span>
+          </button>
+          <button class="tab" role="tab" data-tab="timer">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M9.5 3h5" /></svg><span>Focus</span>
+          </button>
+          <button class="tab" role="tab" data-tab="career">
+            <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12h18M10 12v2h4v-2" /></svg><span>Career</span>
+          </button>
+          <button class="tab" role="tab" data-tab="learning">
+            <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22zM4 5.5v14A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 11h6" /></svg><span>Learning</span>
+          </button>
+          <button class="tab" role="tab" data-tab="more">
+            <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg><span>More</span>
+          </button>
+        </div>
+      </nav>
 
     <script>
-      /* Change this line to whatever you want on top. */
-      const QUOTE = "Don't coast into the dark. Spend this night like the hours are running out.";
 
       const BASE = [
         { k: "read", t: "Read 10 pages", n: "Read" },
@@ -3747,47 +3712,6 @@
         EXAMKEEP = 3,
         LCGOAL = 3,
         WEEKS = 17;
-      const PSTAGES = ["Target", "Referral", "Applied", "OA", "Interview", "Offer", "Rejected"];
-      const DEFAULT_PLAN = "plans/summer-2027.md";
-      const PLAN_PASTE_MAX = 15000;
-      const planFileOk = (f) =>
-        typeof f === "string" && /^[\w./-]+\.md$/.test(f) && !f.includes("..") && !f.includes("//") && !f.startsWith("/");
-      /* The plan setting that syncs: on or off, which file, a pasted copy, and your ticks per plan id. */
-      function normPlan(p) {
-        p = p && typeof p === "object" ? p : {};
-        const clean = (o, f) => {
-          const out = {};
-          if (o && typeof o === "object")
-            Object.keys(o)
-              .slice(0, 400)
-              .forEach((k) => {
-                if (k === "__proto__") return;
-                const v = f(o[k]);
-                if (v !== undefined) out[k] = v;
-              });
-          return out;
-        };
-        const st = {};
-        if (p.st && typeof p.st === "object")
-          Object.keys(p.st)
-            .slice(0, 30)
-            .forEach((id) => {
-              const v = p.st[id];
-              if (id === "__proto__" || !v || typeof v !== "object") return;
-              st[id] = {
-                chk: clean(v.chk, (x) => (x ? 1 : undefined)),
-                tst: clean(v.tst, (x) => (PSTAGES.includes(x) && x !== "Target" ? x : undefined)),
-                sg: clean(v.sg, (x) => (x !== "" && x !== null && Number(x) >= 0 && Number(x) <= 10 ? Number(x) : undefined)),
-              };
-            });
-        return {
-          on: p.on === undefined ? 1 : p.on ? 1 : 0,
-          src: p.src === "paste" ? "paste" : "file",
-          file: planFileOk(p.file) ? p.file : DEFAULT_PLAN,
-          paste: String(p.paste || "").slice(0, PLAN_PASTE_MAX),
-          st,
-        };
-      }
       const WISH_PRI = ["need", "want", "dream"];
       const WISH_ST = ["open", "bought", "dropped"];
       /* The wishlist setting that syncs: items with their saving history, plus how you plan and fund. */
@@ -3892,7 +3816,7 @@
         pipe: [],
         exam: 0,
       };
-      let cfg = { url: "", token: "", gh: "kaus-thetaa", lc: "zMUiC6AML7", cal: "" };
+      let cfg = { url: "", token: "", gh: "kaus-thetaa", lc: "zMUiC6AML7", cal: "", gmailClient: "" };
       let sel = todayStr(),
         lastToday = todayStr(),
         editing = false,
@@ -3919,7 +3843,7 @@
           : ["DSA", "College", "Project", "Reading", "Other"];
       S.pipe = Array.isArray(S.pipe) ? S.pipe.filter((p) => p && p.id && p.co) : [];
       S.exam = S.exam ? 1 : 0;
-      S.plan = normPlan(S.plan);
+      delete S.plan;
       S.wish = normWish(S.wish);
       S.sched = normSched(S.sched);
       const rebuild = () => {
@@ -3928,6 +3852,317 @@
       rebuild();
       cfg = Object.assign(cfg, lsRead("nt_cfg", {}));
       const persist = () => lsWrite("nt_state", S);
+      const APP_STAGES = ["Interested", "Preparing", "Applied", "Assessment", "Interview", "Offer", "Rejected"];
+      const OUTREACH_STAGES = ["Draft", "Sent", "Replied", "Meeting", "Closed"];
+      const LEARNING_STAGES = ["Next", "Learning", "Building", "Done"];
+      const cleanLink = (v) => (/^https:\/\/\S{1,490}$/i.test(String(v || "").trim()) ? String(v).trim() : "");
+      const cleanDate = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
+      function normCareer(c) {
+        c = c && typeof c === "object" ? c : {};
+        const clean = (rows, kind, max) =>
+          (Array.isArray(rows) ? rows : []).slice(0, max).filter((x) => x && typeof x === "object" && x.id).map((x) => ({
+            id: String(x.id).slice(0, 48),
+            company: String(x.company || "").trim().slice(0, 80),
+            role: String(x.role || "").trim().slice(0, 80),
+            stage: (kind === "application" ? APP_STAGES : OUTREACH_STAGES).includes(x.stage) ? x.stage : (kind === "application" ? "Interested" : "Draft"),
+            contact: String(x.contact || "").trim().slice(0, 100),
+            channel: ["Email", "LinkedIn", "Instagram", "Other"].includes(x.channel) ? x.channel : "Email",
+            subject: String(x.subject || "").trim().slice(0, 120),
+            applied: cleanDate(x.applied),
+            followup: cleanDate(x.followup),
+            next: String(x.next || "").trim().slice(0, 120),
+            link: cleanLink(x.link),
+            notes: String(x.notes || "").trim().slice(0, 500),
+            updated: Number(x.updated) || 0,
+          })).filter((x) => kind === "application" ? x.company && x.role : x.contact);
+        const learning = (Array.isArray(c.learning) ? c.learning : []).slice(0, 300)
+          .filter((x) => x && typeof x === "object" && x.id && typeof x.title === "string" && x.title.trim())
+          .map((x) => ({
+            id: String(x.id).slice(0, 48),
+            title: x.title.trim().slice(0, 100),
+            track: String(x.track || "").trim().slice(0, 60),
+            stage: LEARNING_STAGES.includes(x.stage) ? x.stage : "Next",
+            date: cleanDate(x.date),
+            link: cleanLink(x.link),
+            notes: String(x.notes || "").trim().slice(0, 500),
+            updated: Number(x.updated) || 0,
+          }));
+        return { applications: clean(c.applications, "application", 300), outreach: clean(c.outreach, "outreach", 500), learning };
+      }
+      let careerInitialized = false;
+      try {
+        careerInitialized = localStorage.getItem("nt_career") !== null;
+      } catch (e) {
+        careerInitialized = true;
+      }
+      let Career = normCareer(lsRead("nt_career", {}));
+      function saveCareer() {
+        try {
+          localStorage.setItem("nt_career", JSON.stringify(Career));
+          $("careerSaveStatus").textContent = "Saved locally on this device";
+          $("careerSaveStatus").classList.remove("bad");
+          return true;
+        } catch (e) {
+          $("careerSaveStatus").textContent = "Could not save — browser storage is full or unavailable";
+          $("careerSaveStatus").classList.add("bad");
+          return false;
+        }
+      }
+      function migrateLegacyPipeline(rows) {
+        if (careerInitialized || !Array.isArray(rows) || !rows.length) return;
+        const stage = { Target: "Interested", Referral: "Interested", Applied: "Applied", OA: "Assessment", Interview: "Interview", Offer: "Offer", Rejected: "Rejected" };
+        Career.applications = normCareer({ applications: rows.map((p) => ({
+          id: p.id || uid("app-"),
+          company: p.co,
+          role: p.role || "Internship",
+          stage: stage[p.st] || "Interested",
+          next: p.note || "",
+          followup: p.next || "",
+        })) }).applications;
+        careerInitialized = true;
+        saveCareer();
+        renderCareer();
+      }
+      migrateLegacyPipeline(S.pipe);
+      function careerDateLabel(date) {
+        if (!date) return "";
+        const delta = Math.round((parse(date) - parse(todayStr())) / 864e5);
+        return delta < 0 ? `Overdue by ${-delta}d` : delta === 0 ? "Due today" : `Due in ${delta}d`;
+      }
+      function applicationHTML(x) {
+        const due = x.followup ? careerDateLabel(x.followup) : "";
+        return `<article class="career-record">
+          <div class="career-record-head"><b>${esc(x.company)} · ${esc(x.role)}</b><select data-career-status="application" data-id="${esc(x.id)}" aria-label="Status for ${esc(x.company)}">${APP_STAGES.map((s) => `<option${s === x.stage ? " selected" : ""}>${s}</option>`).join("")}</select></div>
+          <div class="career-record-meta">${x.applied ? `Applied ${esc(x.applied)}` : "Not applied"}${x.next ? ` · Next: ${esc(x.next)}` : ""}${due ? ` · <span class="due ${due.startsWith("Overdue") ? "overdue" : ""}">${esc(due)}</span>` : ""}</div>
+          ${x.notes ? `<p>${esc(x.notes)}</p>` : ""}
+          <div class="career-record-actions">${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Open listing</a>` : ""}<button class="ghost" type="button" data-career-edit="application" data-id="${esc(x.id)}">Edit</button><button class="ghost" type="button" data-career-delete="application" data-id="${esc(x.id)}">Remove</button></div>
+        </article>`;
+      }
+      function outreachHTML(x) {
+        const due = x.followup ? careerDateLabel(x.followup) : "";
+        return `<article class="career-record">
+          <div class="career-record-head"><b>${esc(x.contact)}${x.subject ? ` · ${esc(x.subject)}` : ""}</b><select data-career-status="outreach" data-id="${esc(x.id)}" aria-label="Status for ${esc(x.contact)}">${OUTREACH_STAGES.map((s) => `<option${s === x.stage ? " selected" : ""}>${s}</option>`).join("")}</select></div>
+          <div class="career-record-meta">${esc(x.channel)}${due ? ` · <span class="due ${due.startsWith("Overdue") ? "overdue" : ""}">${esc(due)}</span>` : ""}${x.next ? ` · ${esc(x.next)}` : ""}</div>
+          ${x.notes ? `<p>${esc(x.notes)}</p>` : ""}
+          <div class="career-record-actions">${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Open conversation</a>` : ""}<button class="ghost" type="button" data-career-edit="outreach" data-id="${esc(x.id)}">Edit</button><button class="ghost" type="button" data-career-delete="outreach" data-id="${esc(x.id)}">Remove</button></div>
+        </article>`;
+      }
+      function learningHTML(x) {
+        const due = x.date ? careerDateLabel(x.date) : "";
+        return `<article class="career-record">
+          <div class="career-record-head"><b>${esc(x.title)}</b><select data-career-status="learning" data-id="${esc(x.id)}" aria-label="Status for ${esc(x.title)}">${LEARNING_STAGES.map((s) => `<option${s === x.stage ? " selected" : ""}>${s}</option>`).join("")}</select></div>
+          <div class="career-record-meta">${x.track ? `${esc(x.track)} · ` : ""}${due ? `<span class="due ${due.startsWith("Overdue") ? "overdue" : ""}">${esc(due)}</span>` : "No target date"}</div>
+          ${x.notes ? `<p>${esc(x.notes)}</p>` : ""}
+          <div class="career-record-actions">${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Open resource</a>` : ""}<button class="ghost" type="button" data-career-edit="learning" data-id="${esc(x.id)}">Edit</button><button class="ghost" type="button" data-career-delete="learning" data-id="${esc(x.id)}">Remove</button></div>
+        </article>`;
+      }
+      function renderCareer() {
+        const dueCount = [...Career.applications, ...Career.outreach].filter((x) => x.followup && x.followup <= todayStr() && !["Rejected", "Offer", "Closed"].includes(x.stage)).length;
+        const activeApps = Career.applications.filter((x) => !["Rejected", "Offer"].includes(x.stage)).length;
+        setHTML("careerSummary", `<div class="career-stat"><b>${activeApps}</b><span>active applications</span></div><div class="career-stat"><b>${Career.outreach.length}</b><span>conversations logged</span></div><div class="career-stat"><b>${dueCount}</b><span>follow-ups due</span></div>`);
+        $("applicationCount").textContent = Career.applications.length ? Career.applications.length : "Start with one";
+        $("outreachCount").textContent = Career.outreach.length ? Career.outreach.length : "Nothing logged";
+        $("learningCount").textContent = Career.learning.length ? `${Career.learning.filter((x) => x.stage === "Done").length}/${Career.learning.length} complete` : "Start with one skill";
+        setHTML("applicationList", Career.applications.length ? Career.applications.slice().sort((a,b) => (a.followup || "9999").localeCompare(b.followup || "9999")).map(applicationHTML).join("") : '<p class="empty">No applications yet. Add a role and track the next action, not just the status.</p>');
+        setHTML("outreachList", Career.outreach.length ? Career.outreach.slice().sort((a,b) => (a.followup || "9999").localeCompare(b.followup || "9999")).map(outreachHTML).join("") : '<p class="empty">Log a brand pitch, referral ask or follow-up here. Message content stays in your mail or social app.</p>');
+        setHTML("learningList", Career.learning.length ? Career.learning.slice().sort((a,b) => (a.date || "9999").localeCompare(b.date || "9999")).map(learningHTML).join("") : '<p class="empty">Add a skill, then attach a project or other proof that you can use it.</p>');
+      }
+      let gmailAccessToken = "", gmailMessages = [], gmailTokenClient = null, gisLoadPromise = null;
+      function gmailStatus(text, bad) {
+        $("gmailStatus").textContent = text;
+        $("gmailStatus").classList.toggle("bad", !!bad);
+      }
+      function renderGmail() {
+        $("gmailRefresh").disabled = !gmailAccessToken;
+        $("gmailDisconnect").hidden = !gmailAccessToken;
+        $("gmailSetupStatus").textContent = cfg.gmailClient ? (gmailAccessToken ? "Connected for this session" : "Ready to connect") : "Not configured";
+        setHTML("gmailList", gmailMessages.length ? gmailMessages.map((m) => `<article class="mail-item">
+          <div class="mail-item-head"><b>${esc(m.subject || "(no subject)")}</b><time>${esc(m.date)}</time></div>
+          <p>${esc(m.from)}</p><p>${esc(m.snippet)}</p>
+          <div class="mail-item-actions"><a href="https://mail.google.com/mail/u/0/#all/${encodeURIComponent(m.threadId || m.id)}" target="_blank" rel="noopener noreferrer">Open in Gmail</a><button class="chip" type="button" data-gmail-log="${esc(m.id)}">Track conversation</button></div>
+        </article>`).join("") : "");
+      }
+      function loadGis() {
+        if (window.google?.accounts?.oauth2) return Promise.resolve();
+        if (gisLoadPromise) return gisLoadPromise;
+        gisLoadPromise = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://accounts.google.com/gsi/client";
+          script.async = true;
+          script.onload = () => window.google?.accounts?.oauth2 ? resolve() : reject(new Error("Google sign-in did not initialize."));
+          script.onerror = () => reject(new Error("Could not load Google sign-in. Check your connection."));
+          document.head.appendChild(script);
+        }).catch((e) => { gisLoadPromise = null; throw e; });
+        return gisLoadPromise;
+      }
+      async function gmailFetch() {
+        if (!gmailAccessToken) throw new Error("Connect Gmail first.");
+        gmailStatus("Loading recent inbox messages…");
+        const listRes = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=15&q=" + encodeURIComponent("in:inbox newer_than:14d"), {
+          headers: { Authorization: "Bearer " + gmailAccessToken },
+        });
+        if (listRes.status === 401) {
+          gmailAccessToken = "";
+          renderGmail();
+          throw new Error("Gmail access expired. Connect again to continue.");
+        }
+        if (!listRes.ok) throw new Error("Gmail returned HTTP " + listRes.status + ".");
+        const list = await listRes.json();
+        const rows = await Promise.all((list.messages || []).slice(0, 15).map(async (m) => {
+          const url = "https://gmail.googleapis.com/gmail/v1/users/me/messages/" + encodeURIComponent(m.id) + "?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date";
+          const res = await fetch(url, { headers: { Authorization: "Bearer " + gmailAccessToken } });
+          if (!res.ok) throw new Error("Could not load an inbox message (HTTP " + res.status + ").");
+          const msg = await res.json(), headers = (msg.payload?.headers || []).reduce((o, h) => { o[h.name.toLowerCase()] = h.value; return o; }, {});
+          return { id: msg.id, threadId: msg.threadId, from: headers.from || "Unknown sender", subject: headers.subject || "", date: headers.date ? new Date(headers.date).toLocaleDateString() : "", snippet: msg.snippet || "" };
+        }));
+        gmailMessages = rows;
+        gmailStatus(rows.length ? `Showing ${rows.length} messages from the last 14 days. Mail is not saved by this app.` : "No inbox messages found in the last 14 days.");
+        renderGmail();
+      }
+      async function connectGmail() {
+        if (!cfg.gmailClient) {
+          gmailStatus("Add your Google OAuth client ID in Setup first.", true);
+          return;
+        }
+        if (location.protocol !== "https:") {
+          gmailStatus("Open the app on its HTTPS GitHub Pages address to connect Gmail.", true);
+          return;
+        }
+        try {
+          await loadGis();
+          gmailTokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: cfg.gmailClient,
+            scope: "https://www.googleapis.com/auth/gmail.readonly",
+            callback: async (response) => {
+              if (response.error) {
+                gmailStatus("Google authorization failed: " + response.error, true);
+                return;
+              }
+              gmailAccessToken = response.access_token || "";
+              try {
+                await gmailFetch();
+              } catch (e) {
+                gmailStatus(e.message || "Could not load Gmail.", true);
+              }
+            },
+            error_callback: (error) => gmailStatus(error.message || "Google authorization was closed.", true),
+          });
+          gmailStatus("Waiting for Google sign-in…");
+          gmailTokenClient.requestAccessToken({ prompt: "" });
+        } catch (e) {
+          gmailStatus(e.message || "Could not start Google sign-in.", true);
+        }
+      }
+      $("gmailConnect").addEventListener("click", connectGmail);
+      $("gmailRefresh").addEventListener("click", async () => {
+        try { await gmailFetch(); } catch (e) { gmailStatus(e.message || "Could not refresh Gmail.", true); }
+      });
+      $("gmailDisconnect").addEventListener("click", () => {
+        if (gmailAccessToken && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(gmailAccessToken, () => {});
+        gmailAccessToken = "";
+        gmailMessages = [];
+        gmailStatus("Disconnected. No Gmail data was saved.");
+        renderGmail();
+      });
+      function saveCareerForm(type) {
+        const application = type === "application", learning = type === "learning";
+        const idField = $(application ? "applicationId" : learning ? "learningId" : "outreachId");
+        const id = idField.value;
+        let record;
+        if (application) record = {
+          id: id || uid("app-"), company: $("applicationCompany").value, role: $("applicationRole").value,
+          stage: $("applicationStage").value, applied: $("applicationDate").value, next: $("applicationNext").value,
+          followup: $("applicationFollowup").value, link: $("applicationLink").value, notes: $("applicationNotes").value, updated: Date.now(),
+        };
+        else if (learning) record = {
+          id: id || uid("learn-"), title: $("learningTitle").value, track: $("learningTrack").value,
+          stage: $("learningStage").value, date: $("learningDate").value, link: $("learningLink").value,
+          notes: $("learningNotes").value, updated: Date.now(),
+        };
+        else record = {
+          id: id || uid("touch-"), contact: $("outreachContact").value, channel: $("outreachChannel").value,
+          stage: $("outreachStage").value, subject: $("outreachSubject").value, followup: $("outreachFollowup").value,
+          link: $("outreachLink").value, notes: $("outreachNotes").value, updated: Date.now(),
+        };
+        const field = application ? "applications" : learning ? "learning" : "outreach";
+        const normalized = normCareer({ [field]: [record] })[field][0];
+        if (!normalized) return false;
+        const index = Career[field].findIndex((x) => x.id === id);
+        if (index >= 0) Career[field][index] = normalized;
+        else Career[field].unshift(normalized);
+        saveCareer();
+        renderCareer();
+        return true;
+      }
+      [["applicationForm", "application"], ["outreachForm", "outreach"], ["learningForm", "learning"]].forEach(([formId, type]) => {
+        $(formId).addEventListener("submit", (e) => {
+          e.preventDefault();
+          if (!saveCareerForm(type)) return;
+          $(formId).reset();
+          $(formId).querySelector('input[type="hidden"]').value = "";
+          $(formId).closest(".career-add").open = false;
+          $(formId).querySelector('[type="submit"]').textContent = type === "application" ? "Save application" : type === "learning" ? "Save milestone" : "Save conversation";
+        });
+      });
+      document.addEventListener("change", (e) => {
+        const el = e.target.closest("[data-career-status]");
+        if (!el) return;
+        const group = el.dataset.careerStatus === "application" ? "applications" : el.dataset.careerStatus === "learning" ? "learning" : "outreach";
+        const record = Career[group].find((x) => x.id === el.dataset.id);
+        if (!record) return;
+        record.stage = el.value;
+        record.updated = Date.now();
+        saveCareer();
+        renderCareer();
+      });
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.hasAttribute("data-career-cancel")) {
+          const form = b.closest("form");
+          form.reset();
+          form.querySelector('input[type="hidden"]').value = "";
+          form.closest(".career-add").open = false;
+          return;
+        }
+        if (b.dataset.careerDelete) {
+          const group = b.dataset.careerDelete === "application" ? "applications" : b.dataset.careerDelete === "learning" ? "learning" : "outreach";
+          Career[group] = Career[group].filter((x) => x.id !== b.dataset.id);
+          saveCareer();
+          renderCareer();
+          return;
+        }
+        if (b.dataset.careerEdit) {
+          const type = b.dataset.careerEdit, group = type === "application" ? "applications" : type === "learning" ? "learning" : "outreach";
+          const x = Career[group].find((r) => r.id === b.dataset.id);
+          if (!x) return;
+          const values = type === "application"
+            ? { applicationId: x.id, applicationCompany: x.company, applicationRole: x.role, applicationStage: x.stage, applicationDate: x.applied, applicationNext: x.next, applicationFollowup: x.followup, applicationLink: x.link, applicationNotes: x.notes }
+            : type === "learning"
+              ? { learningId: x.id, learningTitle: x.title, learningTrack: x.track, learningStage: x.stage, learningDate: x.date, learningLink: x.link, learningNotes: x.notes }
+              : { outreachId: x.id, outreachContact: x.contact, outreachChannel: x.channel, outreachStage: x.stage, outreachSubject: x.subject, outreachFollowup: x.followup, outreachLink: x.link, outreachNotes: x.notes };
+          Object.entries(values).forEach(([id, value]) => { $(id).value = value || ""; });
+          const form = $(type === "application" ? "applicationForm" : type === "learning" ? "learningForm" : "outreachForm");
+          form.closest(".career-add").open = true;
+          form.querySelector('[type="submit"]').textContent = "Update";
+          form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          return;
+        }
+        if (b.dataset.gmailLog) {
+          const mail = gmailMessages.find((m) => m.id === b.dataset.gmailLog);
+          if (!mail) return;
+          const entry = normCareer({ outreach: [{
+            id: uid("mail-"), contact: mail.from, channel: "Email", stage: "Replied", subject: mail.subject,
+            link: `https://mail.google.com/mail/u/0/#all/${encodeURIComponent(mail.threadId || mail.id)}`,
+            notes: "Logged from Gmail. Add a follow-up date or next action.",
+          }] }).outreach[0];
+          Career.outreach.unshift(entry);
+          saveCareer();
+          renderCareer();
+          gmailStatus("Conversation added to your local outreach tracker.");
+        }
+      });
+      renderCareer();
 
       const isExam = (k, r) => (k === todayStr() ? !!S.exam : !!(r || {}).ex);
       const needFor = (k, r) => Math.min(isExam(k, r) ? EXAMKEEP : KEEP, ITEMS.length);
@@ -4134,7 +4369,6 @@
               labels: S.labels,
               pipe: S.pipe,
               exam: S.exam,
-              plan: S.plan,
               wish: S.wish,
               sched: S.sched,
               u: S.cu,
@@ -4188,12 +4422,11 @@
             S.targets = (c.targets || []).filter((t) => t && t.id && t.title && t.date);
             if (Array.isArray(c.labels) && c.labels.length)
               S.labels = c.labels.filter((x) => typeof x === "string" && x);
-            if (Array.isArray(c.pipe)) S.pipe = c.pipe.filter((p) => p && p.id && p.co);
-            S.exam = c.exam ? 1 : 0;
-            if (c.plan && typeof c.plan === "object") {
-              S.plan = normPlan(c.plan);
-              planPick = S.plan.file;
+            if (Array.isArray(c.pipe)) {
+              migrateLegacyPipeline(c.pipe);
+              S.pipe = c.pipe.filter((p) => p && p.id && p.co);
             }
+            S.exam = c.exam ? 1 : 0;
             if (c.wish && typeof c.wish === "object") S.wish = normWish(c.wish);
             if (Array.isArray(c.sched)) S.sched = normSched(c.sched);
             S.cu = Number(c.u);
@@ -4203,11 +4436,6 @@
           persist();
           releaseSched();
           render();
-          if (planSig() !== PLAN_SIG) loadPlan();
-          else {
-            renderCgInputs();
-            renderPlanSetup();
-          }
           await push();
         } catch (e) {
           setSync(
@@ -4345,7 +4573,6 @@
           if (lc.error) throw new Error(lc.error);
           LCSTAT = { total: Number(lc.total) || 0, at: Date.now() };
           lsWrite("nt_lc", LCSTAT);
-          renderPlan();
           $("lcStats").innerHTML = [
             ["Solved", lc.total],
             ["Today", lc.today],
@@ -4420,784 +4647,6 @@
         }
         return best;
       }
-      /* ---------- plan (the data lives in plans/*.md, see plans/README.md) ---------- */
-      /* PLAN-PARSER:start */
-      const planSlug = (s) =>
-        String(s)
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "")
-          .slice(0, 48) || "x";
-      const planDateOk = (s) => {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-        const [y, m, d] = s.split("-").map(Number),
-          t = new Date(y, m - 1, d);
-        return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d;
-      };
-      const planNum = (s, allowK) => {
-        const m = (allowK ? /^(\d+(?:\.\d+)?)k?$/i : /^(\d+(?:\.\d+)?)$/).exec(String(s || "").trim());
-        return m ? Number(m[1]) : null;
-      };
-      function parsePlan(text) {
-        const warn = [];
-        const bad = (err) => ({ ok: false, err, warn });
-        const w = (n, m) => {
-          if (warn.length < 30) warn.push("Line " + n + ": " + m);
-        };
-        if (typeof text !== "string" || !text.trim()) return bad("The plan is empty.");
-        const L = text.replace(/^﻿/, "").replace(/\r\n?/g, "\n").split("\n");
-        const P = {
-          id: "",
-          title: "",
-          goal: "",
-          goalDate: "",
-          phases: [],
-          deadlines: [],
-          groups: [],
-          cgpa: null,
-          rules: [],
-          notes: [],
-        };
-        const uniq = (key, taken) => {
-          let k = key,
-            c = 2;
-          while (taken(k)) k = key + "-" + c++;
-          return k;
-        };
-        let i = 0;
-        while (i < L.length && !L[i].trim()) i++;
-        if (!L[i] || L[i].trim() !== "---")
-          return bad("The file must start with a --- line, then id and title, then another --- line.");
-        for (i++; i < L.length && L[i].trim() !== "---"; i++) {
-          const t = L[i].trim();
-          if (!t || t[0] === ">") continue;
-          const m = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(t);
-          if (!m) {
-            w(i + 1, "header line not understood, skipped.");
-            continue;
-          }
-          const k = m[1].toLowerCase(),
-            v = m[2].trim();
-          if (k === "id") P.id = v;
-          else if (k === "title") P.title = v.slice(0, 80);
-          else if (k === "goal") P.goal = v.slice(0, 200);
-          else if (k === "goal-date") {
-            if (planDateOk(v)) P.goalDate = v;
-            else w(i + 1, "goal-date must look like 2027-06-01, skipped.");
-          } else w(i + 1, "unknown header key '" + k + "', skipped.");
-        }
-        if (i >= L.length) return bad("The header is never closed. Add a second --- line after the title and goal.");
-        if (!/^[A-Za-z0-9-]{1,40}$/.test(P.id))
-          return bad("The header needs an id with only letters, digits and hyphens, for example summer-2027.");
-        if (!P.title) return bad("The header needs a title.");
-
-        let sec = "",
-          ph = null,
-          grp = null,
-          nTargets = 0;
-        const targetKeys = new Set();
-        for (i++; i < L.length; i++) {
-          const t = L[i].trim(),
-            n = i + 1;
-          if (!t || t[0] === ">") continue;
-          let m;
-          if ((m = /^##\s+(.*)$/.exec(t))) {
-            ph = null;
-            grp = null;
-            const head = m[1].trim(),
-              pm = /^phase\s*:\s*(.+)$/i.exec(head);
-            if (pm) {
-              if (P.phases.length >= 40) {
-                w(n, "more than 40 phases, the rest are skipped.");
-                sec = "skip";
-                continue;
-              }
-              sec = "phase";
-              ph = {
-                key: uniq(planSlug(pm[1]), (k) => P.phases.some((p) => p.key === k)),
-                name: pm[1].trim().slice(0, 60),
-                start: "",
-                end: "",
-                priority: "",
-                floor: "",
-                exam: null,
-                lc: 0,
-                items: [],
-              };
-              P.phases.push(ph);
-            } else {
-              const s = head.toLowerCase();
-              if (["deadlines", "targets", "cgpa", "rules", "notes"].includes(s)) sec = s;
-              else {
-                sec = "skip";
-                w(n, "unknown section '" + head + "', skipped.");
-              }
-            }
-            continue;
-          }
-          if (t[0] === "#") continue;
-
-          if (sec === "phase" && ph) {
-            const im = /^[-*]\s+(?:\[[ xX]?\]\s*)?(.+)$/.exec(t);
-            if (im) {
-              let text = im[1].trim(),
-                gate = false;
-              if (/\s!gate\s*$/i.test(text) || /^!gate$/i.test(text)) {
-                gate = true;
-                text = text.replace(/\s*!gate\s*$/i, "").trim();
-              }
-              if (!text) continue;
-              if (ph.items.length >= 40) {
-                w(n, "more than 40 items in one phase, the rest are skipped.");
-                continue;
-              }
-              ph.items.push({
-                key: uniq(ph.key + ":" + planSlug(text), (k) => ph.items.some((x) => x.key === k)),
-                text: text.slice(0, 200),
-                gate,
-              });
-              continue;
-            }
-            const km = /^([A-Za-z]+)\s*:\s*(.*)$/.exec(t);
-            if (!km) {
-              w(n, "not understood in phase '" + ph.name + "', skipped.");
-              continue;
-            }
-            const k = km[1].toLowerCase(),
-              v = km[2].trim();
-            if (k === "dates") {
-              const dm = /^(\d{4}-\d{2}-\d{2})\s*(?:to|-|–|—|→)\s*(\d{4}-\d{2}-\d{2})$/.exec(v);
-              if (!dm || !planDateOk(dm[1]) || !planDateOk(dm[2]))
-                w(n, "dates must look like '2026-12-01 to 2026-12-31', skipped.");
-              else if (dm[1] > dm[2]) w(n, "the end date is before the start date, skipped.");
-              else {
-                ph.start = dm[1];
-                ph.end = dm[2];
-              }
-            } else if (k === "priority") ph.priority = v.slice(0, 300);
-            else if (k === "floor") ph.floor = v.slice(0, 300);
-            else if (k === "exam") {
-              if (/^(on|yes|true)$/i.test(v)) ph.exam = 1;
-              else if (/^(off|no|false)$/i.test(v)) ph.exam = 0;
-              else w(n, "exam must be on or off, skipped.");
-            } else if (k === "lc") {
-              if (/^\d{1,4}$/.test(v)) ph.lc = Number(v);
-              else w(n, "lc must be a whole number, skipped.");
-            } else if (k === "done") {
-              /* the items follow as a list */
-            } else w(n, "unknown phase key '" + k + "', skipped.");
-            continue;
-          }
-
-          if (sec === "deadlines") {
-            const dm = /^[-*]\s+(\d{4}-\d{2}-\d{2})\s*\|\s*(.+)$/.exec(t);
-            if (dm && planDateOk(dm[1]) && P.deadlines.length < 40)
-              P.deadlines.push({ date: dm[1], title: dm[2].trim().slice(0, 120) });
-            else w(n, "a deadline looks like '- 2027-02-15 | Title', skipped.");
-            continue;
-          }
-
-          if (sec === "targets") {
-            const gm = /^group\s*:\s*(.+)$/i.exec(t);
-            if (gm) {
-              const parts = gm[1].split("|").map((s) => s.trim());
-              grp = {
-                name: (parts[0] || "Targets").slice(0, 60),
-                dim: parts.slice(1).some((s) => s.toLowerCase() === "dim"),
-                items: [],
-              };
-              P.groups.push(grp);
-              continue;
-            }
-            const im = /^[-*]\s+(.+)$/.exec(t);
-            if (!im) {
-              w(n, "a target looks like '- Name | stipend | cutoff | note', skipped.");
-              continue;
-            }
-            const parts = im[1].split("|").map((s) => s.trim());
-            if (!parts[0]) continue;
-            if (nTargets >= 80) {
-              w(n, "more than 80 targets, the rest are skipped.");
-              continue;
-            }
-            if (!grp) {
-              grp = { name: "Targets", dim: false, items: [] };
-              P.groups.push(grp);
-            }
-            const stip = parts[1] || "-",
-              cut = parts[2] || "-";
-            if (stip !== "-" && planNum(stip, true) === null) w(n, "stipend '" + stip + "' is not a number, ignored.");
-            if (cut !== "-" && planNum(cut) === null) w(n, "cutoff '" + cut + "' is not a number, ignored.");
-            const key = uniq(planSlug(parts[0]), (k) => targetKeys.has(k));
-            targetKeys.add(key);
-            nTargets++;
-            grp.items.push({
-              key,
-              name: parts[0].slice(0, 80),
-              stipend: planNum(stip, true),
-              cutoff: planNum(cut),
-              note: parts.slice(3).join(" | ").slice(0, 240),
-            });
-            continue;
-          }
-
-          if (sec === "cgpa") {
-            const cm = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(t);
-            if (!cm) {
-              w(n, "not understood in the CGPA section, skipped.");
-              continue;
-            }
-            const k = cm[1].toLowerCase(),
-              v = cm[2].trim();
-            P.cgpa = P.cgpa || { baseline: null, done: 0, upcoming: [] };
-            if (k === "baseline") {
-              const x = planNum(v);
-              if (x !== null && x <= 10) P.cgpa.baseline = x;
-              else w(n, "baseline must be a number from 0 to 10, skipped.");
-            } else if (k === "semesters-done") {
-              if (/^\d{1,2}$/.test(v)) P.cgpa.done = Number(v);
-              else w(n, "semesters-done must be a whole number, skipped.");
-            } else if (k === "upcoming") {
-              v.split(",").forEach((part) => {
-                const um = /^(.+?)\s*=\s*(\d+(?:\.\d+)?)$/.exec(part.trim());
-                if (um && Number(um[2]) <= 10 && P.cgpa.upcoming.length < 12)
-                  P.cgpa.upcoming.push({
-                    key: uniq(planSlug(um[1]), (x) => P.cgpa.upcoming.some((u) => u.key === x)),
-                    name: um[1].trim().slice(0, 30),
-                    target: Number(um[2]),
-                  });
-                else if (part.trim()) w(n, "'" + part.trim() + "' should look like 'Sem 3 = 8.2', skipped.");
-              });
-            } else w(n, "unknown CGPA key '" + k + "', skipped.");
-            continue;
-          }
-
-          if (sec === "rules" || sec === "notes") {
-            const im = /^[-*]\s+(.+)$/.exec(t),
-              list = sec === "rules" ? P.rules : P.notes;
-            if (im && list.length < 30) list.push(im[1].trim().slice(0, 400));
-            else w(n, "write each " + (sec === "rules" ? "rule" : "note") + " as a '- ' bullet, skipped.");
-          }
-        }
-
-        if (P.cgpa && P.cgpa.baseline === null) {
-          warn.push("The CGPA section needs a 'baseline:' line, so the CGPA calculator is off.");
-          P.cgpa = null;
-        }
-        P.phases = P.phases.filter((p) => {
-          if (p.start && p.end) return true;
-          warn.push("Phase '" + p.name + "' has no valid 'dates:' line, so it is skipped.");
-          return false;
-        });
-        if (!P.phases.length)
-          return bad("The plan needs at least one '## Phase: Name' section with a 'dates: YYYY-MM-DD to YYYY-MM-DD' line.");
-        P.phases.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
-        P.deadlines.sort((a, b) => a.date.localeCompare(b.date));
-        return { ok: true, plan: P, warn };
-      }
-      /* PLAN-PARSER:end */
-
-      let PLAN = null,
-        PLANERR = "",
-        PLANWARN = [],
-        PLANFROM = "",
-        PLAN_SIG = "";
-      let LCSTAT = lsRead("nt_lc", { total: null });
-      let PLANIDX = lsRead("nt_plan_idx", []);
-      if (!Array.isArray(PLANIDX)) PLANIDX = [];
-      let planPick = S.plan.file;
-      const PG_OPEN = new Set();
-      const EMPTY_PS = { chk: {}, tst: {}, sg: {} };
-      const psr = () => (PLAN && S.plan.st[PLAN.id]) || EMPTY_PS;
-      const psw = () => S.plan.st[PLAN.id] || (S.plan.st[PLAN.id] = { chk: {}, tst: {}, sg: {} });
-      const planSig = () => [S.plan.on, S.plan.src, S.plan.file, S.plan.src === "paste" ? S.plan.paste : ""].join("|");
-      const planShort = (s, y) =>
-        parse(s).toLocaleDateString("en-IN", y ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short" });
-      const planDiff = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
-      const planCut = (x) => x.toFixed(2).replace(/0$/, "");
-      const planFloor = (p) => (p.floor && !/^none\.?$/i.test(p.floor.trim()) ? p.floor : "");
-
-      function planSave() {
-        if (PLAN) {
-          const e = S.plan.st[PLAN.id];
-          if (e && !Object.keys(e.chk).length && !Object.keys(e.tst).length && !Object.keys(e.sg).length)
-            delete S.plan.st[PLAN.id];
-        }
-        touchConfig();
-      }
-      function togglePlanChk(key) {
-        if (!PLAN) return;
-        const c = psw().chk;
-        if (c[key]) delete c[key];
-        else c[key] = 1;
-        planSave();
-      }
-      function cyclePlanTarget(key) {
-        if (!PLAN) return;
-        const t = psw().tst,
-          nx = PSTAGES[(PSTAGES.indexOf(t[key] || "Target") + 1) % PSTAGES.length];
-        if (nx === "Target") delete t[key];
-        else t[key] = nx;
-        planSave();
-      }
-
-      /* where today sits in the plan */
-      function planNow(T) {
-        const ph = PLAN.phases;
-        let cur = null;
-        ph.forEach((p) => {
-          if (p.start <= T && T <= p.end) cur = p;
-        });
-        const next = ph.find((p) => p.start > T) || null;
-        return { cur, next };
-      }
-      /* the nearest LeetCode checkpoint that has not ended yet, and how you are doing against it */
-      function planLc(T) {
-        const p = PLAN.phases.find((x) => x.lc && x.end >= T);
-        if (!p) return null;
-        const total = LCSTAT && LCSTAT.total != null ? LCSTAT.total : null,
-          left = Math.max(1, planDiff(p.end, T) + 1),
-          need = total == null ? null : Math.max(0, p.lc - total);
-        return {
-          p,
-          total,
-          need,
-          own: p.start <= T,
-          perDay: need == null ? null : Math.ceil(need / left),
-          pct: total == null ? 0 : Math.min(100, Math.round((total / p.lc) * 100)),
-        };
-      }
-      function planLcShort(l) {
-        if (l.total == null) return "LeetCode " + l.p.lc + " by " + planShort(l.p.end);
-        if (l.need === 0) return "LeetCode " + l.p.lc + " reached";
-        return l.total + "/" + l.p.lc + (l.own ? " · " + l.perDay + " a day" : "");
-      }
-      function planLcLong(l) {
-        const by = planShort(l.p.end);
-        if (l.total == null) return "Target: " + l.p.lc + " solved by " + by + ". Your total loads once the sheet is connected.";
-        if (l.need === 0) return l.total + " solved. The target of " + l.p.lc + " is reached.";
-        return l.total + " of " + l.p.lc + " solved by " + by + (l.own ? " · about " + l.perDay + " a day" : "");
-      }
-
-      /* CGPA calculator: a plain average of semester SGPAs, shown as a guide */
-      function cgCalc() {
-        const c = PLAN && PLAN.cgpa;
-        if (!c) return null;
-        const sg = psr().sg,
-          rows = c.upcoming.map((u) => ({
-            key: u.key,
-            name: u.name,
-            target: u.target,
-            val: sg[u.key] !== undefined ? Number(sg[u.key]) : u.target,
-          })),
-          n = c.done + rows.length;
-        return {
-          base: c.baseline,
-          done: c.done,
-          rows,
-          proj: n ? (c.baseline * c.done + rows.reduce((a, r) => a + r.val, 0)) / n : c.baseline,
-        };
-      }
-      function renderCgInputs() {
-        const c = PLAN && PLAN.cgpa;
-        if (!c) {
-          $("cgIn").innerHTML = "";
-          return;
-        }
-        if ($("cgIn").contains(document.activeElement)) return;
-        const sg = psr().sg;
-        $("cgNote").textContent =
-          "Baseline " +
-          c.baseline +
-          " after " +
-          c.done +
-          " semester" +
-          (c.done === 1 ? "" : "s") +
-          ". Set what you expect each semester to score. This is a plain average of semester SGPAs. Your real CGPA is credit weighted, so use it as a guide.";
-        $("cgIn").innerHTML = c.upcoming
-          .map(
-            (u) =>
-              `<label>${esc(u.name)}<input type="number" inputmode="decimal" step="0.01" min="0" max="10" data-cg="${u.key}" value="${sg[u.key] !== undefined ? sg[u.key] : u.target}" /></label>`,
-          )
-          .join("");
-      }
-
-      const planStages = () => {
-        if (!PLAN || !S.plan.on) return [];
-        const tst = psr().tst;
-        return PLAN.groups.flatMap((g) => g.items.map((t) => tst[t.key] || "Target"));
-      };
-      const planGate = () => (PLAN ? PLAN.phases.flatMap((p) => p.items.filter((i) => i.gate && !psr().chk[i.key])) : []);
-      function planBadge(cut, cg) {
-        if (cut == null) return "";
-        if (!cg) return `<i>Cutoff ${planCut(cut)}</i>`;
-        if (cut <= cg.base) return `<i class="clears">Clears ${planCut(cut)}</i>`;
-        if (cut <= cg.proj + 1e-9) return `<i class="reach">Reachable ${planCut(cut)}</i>`;
-        return `<i class="out">Needs ${planCut(cut)}</i>`;
-      }
-      function planTargetsHTML() {
-        if (!PLAN || !PLAN.groups.some((g) => g.items.length)) return "";
-        const cg = cgCalc(),
-          tst = psr().tst,
-          gate = planGate();
-        let h = "";
-        if (gate.length)
-          h += `<p class="gate-note">Plan rule: "${esc(gate[0].text)}" is not ticked yet. Finish it before you apply anywhere.</p>`;
-        PLAN.groups.forEach((g) => {
-          if (!g.items.length) return;
-          const rows = g.items
-            .map((t) => {
-              const st = tst[t.key] || "Target";
-              return `<div class="target ptarget"><div class="target-copy"><b>${esc(t.name)}</b>${t.note ? `<span>${esc(t.note)}</span>` : ""}</div><div class="pt-meta">${t.stipend != null ? `<i>${t.stipend}k/mo</i>` : ""}${planBadge(t.cutoff, cg)}<button class="chip st s-${st}" data-plan-st="${t.key}" aria-label="Change status of ${esc(t.name)}">${st}</button></div></div>`;
-            })
-            .join("");
-          const gk = planSlug(g.name);
-          h += g.dim
-            ? `<details class="pg" data-pg="${gk}"${PG_OPEN.has(gk) ? " open" : ""}><summary>${esc(g.name)} <span>${g.items.length}</span></summary><div class="pg-rows">${rows}</div></details>`
-            : `<div class="pgroup"><h3>${esc(g.name)} <span>${g.items.length}</span></h3>${rows}</div>`;
-        });
-        return h;
-      }
-
-      function planCardHTML(pn, T) {
-        const ps = psr(),
-          p = pn.cur || pn.next;
-        if (!p) {
-          const all = PLAN.phases.flatMap((x) => x.items),
-            d = all.filter((i) => ps.chk[i.key]).length;
-          return `<div class="plan-card"><div class="pp-head"><b>Plan finished</b><span>${d} of ${all.length} items done</span></div><p>Every phase has ended. Disable the plan in Setup, or activate the next one.</p></div>`;
-        }
-        const cur = !!pn.cur;
-        let h = `<div class="plan-card"><div class="pp-head"><b>${esc(p.name)}</b><span>`;
-        if (cur) h += `${planShort(p.start)} to ${planShort(p.end)} · day ${planDiff(T, p.start) + 1} of ${planDiff(p.end, p.start) + 1}`;
-        else {
-          const d = planDiff(p.start, T);
-          h += `Up next · starts ${planShort(p.start, true)} · in ${d} day${d === 1 ? "" : "s"}`;
-        }
-        h += "</span></div>";
-        if (p.priority) h += `<p class="pp-pri">${esc(p.priority)}</p>`;
-        if (planFloor(p)) h += `<p class="pp-floor"><i>Floor</i>${esc(planFloor(p))}</p>`;
-        const lc = planLc(T);
-        if (lc && lc.p === p) h += `<div class="pp-lc"><div class="pbar"><i style="width:${lc.pct}%"></i></div><small>${esc(planLcLong(lc))}</small></div>`;
-        else if (lc && cur)
-          h += `<p class="pp-floor"><i>Next LeetCode</i>${lc.p.lc} by ${planShort(lc.p.end)}${lc.total != null ? " (you have " + lc.total + ")" : ""}</p>`;
-        if (cur && p.items.length)
-          h +=
-            '<div class="pp-items">' +
-            p.items
-              .map((it) => {
-                const on = !!ps.chk[it.key];
-                return `<button class="key item todo ${on ? "on" : ""}" data-plan-chk="${it.key}" aria-pressed="${on}"><span class="box">${on ? "✓" : ""}</span><span class="t">${esc(it.text)}${it.gate ? "<small>Do this before you apply anywhere</small>" : ""}</span></button>`;
-              })
-              .join("") +
-            "</div>";
-        if (cur && p.exam !== null && !!S.exam !== !!p.exam)
-          h += `<div class="pp-nudge"><span>${p.exam ? "This phase suggests exam mode." : "This phase is past exam mode."}</span><button class="key" type="button" data-plan-exam="${p.exam ? 1 : 0}">${p.exam ? "Turn on" : "Turn off"}</button></div>`;
-        if (cur && pn.next) h += `<p class="pp-next">Next: ${esc(pn.next.name)} from ${planShort(pn.next.start)}</p>`;
-        return h + "</div>";
-      }
-
-      function renderPlan() {
-        const on = !!S.plan.on,
-          ok = on && !!PLAN,
-          T = todayStr(),
-          pn = ok ? planNow(T) : { cur: null, next: null },
-          ps = psr();
-        /* Goals: the mission card and the goal countdown only exist while a plan is on */
-        $("mission").hidden = !ok;
-        $("goalTile").hidden = !(ok && PLAN.goalDate);
-        document.querySelector(".countdowns").classList.toggle("two", $("goalTile").hidden);
-        if (ok) {
-          $("goalText").textContent = PLAN.goal || PLAN.title;
-          const dl = PLAN.goalDate ? planDiff(PLAN.goalDate, T) : 0;
-          $("left").textContent = PLAN.goalDate && dl > 0 ? dl + " days to " + planShort(PLAN.goalDate) + "." : "";
-          $("goalSmall").textContent = PLAN.goalDate ? planShort(PLAN.goalDate, true) : "";
-          $("focus").textContent = pn.cur
-            ? pn.cur.name + (pn.cur.priority ? ": " + pn.cur.priority : "")
-            : pn.next
-              ? "Up next: " + pn.next.name + " from " + planShort(pn.next.start) + "."
-              : "The plan has finished.";
-        }
-
-        /* Today: one quiet line */
-        const showLine = ok && sel === T && !!(pn.cur || pn.next);
-        $("planLine").hidden = !showLine;
-        if (showLine) {
-          let name, sub, floor = "";
-          if (pn.cur) {
-            const lc = planLc(T);
-            name = pn.cur.name;
-            sub = "until " + planShort(pn.cur.end) + (lc && lc.p === pn.cur ? " · " + planLcShort(lc) : "");
-            floor = planFloor(pn.cur);
-          } else {
-            name = "Up next: " + pn.next.name;
-            sub = "from " + planShort(pn.next.start);
-          }
-          setHTML(
-            "planLine",
-            `<span class="pl-top"><b>${esc(name)}</b><em>${esc(sub)}</em></span>${floor ? `<span class="pl-floor">${esc(floor)}</span>` : ""}`,
-          );
-        }
-
-        /* Goals: the plan section */
-        $("planSec").hidden = !on;
-        if (on) {
-          if (!PLAN) {
-            $("planHint").textContent = PLANERR ? "Problem" : "Loading";
-            setHTML(
-              "planCard",
-              PLANERR
-                ? `<div class="plan-card"><p class="plan-err">${esc(PLANERR)}</p><p>Fix the file, or switch to another plan or turn it off in Setup.</p></div>`
-                : '<p class="empty">Loading the plan…</p>',
-            );
-            ["roadBox", "cgBox", "rulesBox"].forEach((id) => ($(id).hidden = true));
-          } else {
-            $("planHint").textContent = PLAN.title;
-            setHTML("planCard", planCardHTML(pn, T));
-            $("roadBox").hidden = false;
-            $("roadSum").textContent = PLAN.phases.length + " phases";
-            setHTML(
-              "road",
-              PLAN.phases
-                .map((p) => {
-                  const d = p.items.filter((i) => ps.chk[i.key]).length,
-                    bits = [p.items.length ? d + "/" + p.items.length : "", p.lc ? "LeetCode " + p.lc : ""].filter(Boolean).join(" · ");
-                  return `<div class="rd ${pn.cur === p ? "now" : p.end < T ? "past" : ""}"><b>${esc(p.name)}</b><span>${planShort(p.start)} to ${planShort(p.end, true)}</span><em>${esc(bits)}</em></div>`;
-                })
-                .join(""),
-            );
-            const cg = cgCalc();
-            $("cgBox").hidden = !cg;
-            if (cg) {
-              $("cgSum").textContent = "Projected " + cg.proj.toFixed(2);
-              const cuts = PLAN.groups.flatMap((g) => g.items.map((t) => t.cutoff)).filter((c) => c != null),
-                clear = cuts.filter((c) => c <= cg.base).length,
-                reach = cuts.filter((c) => c > cg.base && c <= cg.proj + 1e-9).length;
-              setHTML(
-                "cgOut",
-                `<div class="cg-tiles"><div class="tile hot"><b>${cg.proj.toFixed(2)}</b><span>projected CGPA</span></div><div class="tile"><b>${clear}</b><span>clear today</span></div><div class="tile"><b>${reach}</b><span>reachable</span></div><div class="tile"><b>${cuts.length - clear - reach}</b><span>out of reach</span></div></div>`,
-              );
-            }
-            const rn = PLAN.rules.length + PLAN.notes.length;
-            $("rulesBox").hidden = !rn;
-            $("rulesSum").textContent = PLAN.rules.length ? PLAN.rules.length + " rules" : "";
-            setHTML(
-              "rules",
-              (PLAN.rules.length ? `<h3>Rules</h3><ul>${PLAN.rules.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "") +
-                (PLAN.notes.length ? `<h3>Notes</h3><ul>${PLAN.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""),
-            );
-          }
-        }
-
-        /* pipeline box: the plan's target companies sit above your own entries */
-        setHTML("planTargets", ok ? planTargetsHTML() : "");
-
-        /* week review: one line */
-        const rv = $("revPlan");
-        rv.hidden = !(ok && pn.cur);
-        if (ok && pn.cur) {
-          const items = pn.cur.items,
-            d = items.filter((i) => ps.chk[i.key]).length,
-            lc = planLc(T);
-          rv.textContent =
-            "Plan: " +
-            pn.cur.name +
-            (items.length ? " · " + d + " of " + items.length + " done" : "") +
-            (lc && lc.p === pn.cur && lc.total != null ? " · LeetCode " + lc.total + " of " + lc.p.lc : "");
-        }
-      }
-
-      /* ---------- plan: loading and Setup ---------- */
-      function seedPlan() {
-        if (!S.plan.on) return;
-        let text = "";
-        if (S.plan.src === "paste") text = S.plan.paste;
-        else {
-          const c = lsRead("nt_plan_text", null);
-          if (c && c.file === S.plan.file) text = c.text;
-        }
-        if (!text) return;
-        const out = parsePlan(text);
-        if (out.ok) {
-          PLAN = out.plan;
-          PLANWARN = out.warn;
-        }
-      }
-      function afterPlan() {
-        renderCgInputs();
-        renderPlanSetup();
-        render();
-      }
-      async function loadPlan() {
-        const sig = planSig();
-        PLAN_SIG = sig;
-        PLANFROM = "";
-        if (!S.plan.on) {
-          PLAN = null;
-          PLANERR = "";
-          PLANWARN = [];
-          afterPlan();
-          return;
-        }
-        let text = "";
-        if (S.plan.src === "paste") {
-          text = S.plan.paste;
-          PLANFROM = "paste";
-        } else {
-          const file = S.plan.file;
-          try {
-            const res = await fetch(file, { cache: "no-cache" });
-            if (!res.ok)
-              throw new Error(
-                res.status === 404
-                  ? "File not found: " + file + ". Check the path in plans/index.json."
-                  : "Could not load " + file + " (HTTP " + res.status + ").",
-              );
-            text = await res.text();
-            PLANFROM = "file";
-          } catch (e) {
-            const c = lsRead("nt_plan_text", null);
-            if (c && c.file === file && c.text) {
-              text = c.text;
-              PLANFROM = "cache";
-            } else {
-              if (sig !== planSig()) return;
-              PLAN = null;
-              PLANWARN = [];
-              PLANERR =
-                e && e.message && e.message !== "Failed to fetch"
-                  ? e.message
-                  : "Could not load " + file + ". Open the app from its web address, or check your connection.";
-              afterPlan();
-              return;
-            }
-          }
-        }
-        if (sig !== planSig()) return;
-        const out = parsePlan(text);
-        if (!out.ok) {
-          PLAN = null;
-          PLANWARN = out.warn;
-          PLANERR = out.err;
-          afterPlan();
-          return;
-        }
-        if (PLANFROM === "file") lsWrite("nt_plan_text", { file: S.plan.file, text });
-        PLAN = out.plan;
-        PLANWARN = out.warn;
-        PLANERR = "";
-        afterPlan();
-      }
-      async function loadPlanIndex() {
-        try {
-          const res = await fetch("plans/index.json", { cache: "no-cache" });
-          if (!res.ok) throw new Error("no index");
-          const j = await res.json();
-          PLANIDX = (Array.isArray(j.plans) ? j.plans : [])
-            .filter((p) => p && planFileOk(p.file))
-            .slice(0, 20)
-            .map((p) => ({ file: p.file, title: String(p.title || p.file).slice(0, 60) }));
-          lsWrite("nt_plan_idx", PLANIDX);
-        } catch (e) {}
-        renderPlanSetup();
-      }
-      function renderPlanSetup() {
-        const opts = PLANIDX.slice();
-        if (S.plan.src === "file" && !opts.some((o) => o.file === S.plan.file))
-          opts.unshift({ file: S.plan.file, title: PLAN ? PLAN.title : S.plan.file });
-        if (!opts.length) opts.push({ file: DEFAULT_PLAN, title: DEFAULT_PLAN });
-        if (!opts.some((o) => o.file === planPick)) planPick = opts[0].file;
-        setHTML("planSelect", opts.map((o) => `<option value="${esc(o.file)}">${esc(o.title)}</option>`).join(""));
-        $("planSelect").value = planPick;
-        let label = "Off",
-          msg = "The plan is off, so nothing from it shows in the app. Your ticks are kept for when you turn it back on.",
-          bad = false;
-        if (S.plan.on) {
-          if (PLAN) {
-            const nt = PLAN.groups.reduce((a, g) => a + g.items.length, 0);
-            label = "Active";
-            msg = `<b>${esc(PLAN.title)}</b> · ${PLAN.phases.length} phases · ${nt} targets · ${PLAN.deadlines.length} deadlines`;
-            if (PLANFROM === "cache") msg += "<br>Could not reach the file, so this is the copy saved on this device.";
-            if (PLANFROM === "paste") msg += "<br>Using the plan you pasted.";
-          } else if (PLANERR) {
-            label = "Error";
-            msg = esc(PLANERR);
-            bad = true;
-          } else {
-            label = "Loading";
-            msg = "Loading…";
-          }
-          if (PLANWARN.length)
-            msg += `<br>${PLANWARN.length} line${PLANWARN.length === 1 ? "" : "s"} skipped:<ul>${PLANWARN.slice(0, 5)
-              .map((x) => `<li>${esc(x)}</li>`)
-              .join("")}</ul>`;
-        }
-        $("planStatus").textContent = label;
-        $("planStatus").classList.toggle("connected", label === "Active");
-        $("planMsg").className = "plan-msg" + (bad ? " bad" : "");
-        setHTML("planMsg", msg);
-      }
-      $("planSelect").onchange = () => {
-        planPick = $("planSelect").value;
-      };
-      $("planActivate").onclick = () => {
-        if (!planFileOk(planPick)) return;
-        S.plan.on = 1;
-        S.plan.src = "file";
-        S.plan.file = planPick;
-        S.plan.paste = "";
-        touchConfig();
-        loadPlan();
-      };
-      $("planDisable").onclick = () => {
-        S.plan.on = 0;
-        touchConfig();
-        loadPlan();
-      };
-      $("planUsePaste").onclick = () => {
-        const t = $("planPaste").value,
-          m = $("planPasteMsg");
-        m.className = "plan-msg bad";
-        if (t.length > PLAN_PASTE_MAX) {
-          m.textContent = "That is too long. Keep a pasted plan under " + PLAN_PASTE_MAX.toLocaleString("en-IN") + " characters, or put it in a file.";
-          return;
-        }
-        const out = parsePlan(t);
-        if (!out.ok) {
-          m.textContent = out.err;
-          return;
-        }
-        m.className = "plan-msg";
-        m.textContent = "Using " + out.plan.title + ".";
-        S.plan.on = 1;
-        S.plan.src = "paste";
-        S.plan.paste = t;
-        touchConfig();
-        loadPlan();
-      };
-      $("cgBody").addEventListener("input", (e) => {
-        const el = e.target;
-        if (!PLAN || !el.dataset || !el.dataset.cg) return;
-        const v = el.value.trim(),
-          x = Number(v),
-          sg = psw().sg;
-        if (v === "") delete sg[el.dataset.cg];
-        else if (Number.isFinite(x) && x >= 0 && x <= 10) sg[el.dataset.cg] = x;
-        else return;
-        planSave();
-      });
-      document.addEventListener(
-        "toggle",
-        (e) => {
-          const el = e.target;
-          if (el && el.matches && el.matches("details.pg")) {
-            if (el.open) PG_OPEN.add(el.dataset.pg);
-            else PG_OPEN.delete(el.dataset.pg);
-          }
-        },
-        true,
-      );
-
       /* ---------- wishlist ---------- */
       /* WISH-LOGIC:start */
       const WISH_DAY = 30.4375;
@@ -5762,6 +5211,8 @@
         noteT = 0,
         bannerT = 0;
       const POP = new Set();
+      const todoPriorities = new Map();
+      const TODO_PRIORITIES = ["high", "medium", "low"];
       const REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       const schedShort = (iso) =>
         parse(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
@@ -5788,10 +5239,11 @@
           .filter(([, k]) => (seen.has(k) ? false : seen.add(k)));
       }
       function todoRow(t, day) {
+        const priority = todoPriorities.get(t.id) || "medium";
         const sub = [t.at ? formatTodoTime(t.at) : "", t.sch ? (t.sch === day ? "Scheduled" : "Due " + schedShort(t.sch)) : ""]
           .filter(Boolean)
           .join(" · ");
-        let h = `<li class="item-row${POP.has(t.id) ? " pop" : ""}" data-row="${t.id}"><button class="key item todo ${t.d ? "on" : ""}" data-todo="${t.id}" aria-pressed="${!!t.d}"><span class="box">${t.d ? "✓" : ""}</span><span class="t">${esc(t.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>${t.d ? "" : `<button class="key sched-btn" data-sched-open="${t.id}" aria-label="Send to a later day" aria-expanded="${schedOpen === t.id}">${CLOCK_SVG}</button>`}<button class="key" data-del-todo="${t.id}" aria-label="Remove todo">×</button></li>`;
+        let h = `<li class="item-row${POP.has(t.id) ? " pop" : ""}" data-row="${t.id}"><button class="key item todo ${t.d ? "on" : ""}" data-todo="${t.id}" aria-pressed="${!!t.d}"><span class="box">${t.d ? "✓" : ""}</span><span class="t">${esc(t.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button><select class="todo-priority ${priority}" data-todo-priority="${t.id}" aria-label="${priority} priority for ${esc(t.t)}"><option value="high"${priority === "high" ? " selected" : ""}>High</option><option value="medium"${priority === "medium" ? " selected" : ""}>Med</option><option value="low"${priority === "low" ? " selected" : ""}>Low</option></select>${t.d ? "" : `<button class="key sched-btn" data-sched-open="${t.id}" aria-label="Send to a later day" aria-expanded="${schedOpen === t.id}">${CLOCK_SVG}</button>`}<button class="key" data-del-todo="${t.id}" aria-label="Remove todo">×</button></li>`;
         if (schedOpen === t.id)
           h += `<li class="sched-pop"><span>Send to</span>${schedChoices()
             .map(([l, k]) => `<button class="chip" data-sched-to="${t.id}" data-due="${k}">${esc(l)}</button>`)
@@ -5945,6 +5397,12 @@
           touchConfig();
         } else el.value = x.due;
       });
+      $("todos").addEventListener("change", (e) => {
+        const el = e.target.closest("[data-todo-priority]");
+        if (!el || !TODO_PRIORITIES.includes(el.value)) return;
+        todoPriorities.set(el.dataset.todoPriority, el.value);
+        el.className = "todo-priority " + el.value;
+      });
       setInterval(releaseSched, 60000);
 
       /* ---------- countdowns and targets ---------- */
@@ -5964,31 +5422,19 @@
         weekEnd.setHours(0, 0, 0, 0);
         $("dayLeft").textContent = formatDuration(tomorrow - now);
         $("weekLeft").textContent = formatDuration(weekEnd - now);
-        if (PLAN && S.plan.on && PLAN.goalDate)
-          $("goalLeft").textContent = Math.max(0, Math.ceil((parse(PLAN.goalDate) - now) / 864e5)) + "d";
         document.querySelectorAll("[data-target-date]").forEach((el) => {
           const left = Math.ceil((parse(el.dataset.targetDate) - new Date(new Date().toDateString())) / 864e5);
           el.textContent = left < 0 ? "Past due" : left === 0 ? "Today" : left + "d left";
         });
       }
       function renderTargets() {
-        const planRows =
-          PLAN && S.plan.on
-            ? [
-                ...(PLAN.goalDate ? [{ id: "plan-goal", title: PLAN.goal || PLAN.title, date: PLAN.goalDate, plan: 1 }] : []),
-                ...PLAN.deadlines.map((d, i) => ({ id: "plan-d" + i, title: d.title, date: d.date, plan: 1 })),
-              ]
-            : [];
-        const all = [...planRows, ...S.targets].sort((a, b) => a.date.localeCompare(b.date));
+        const all = [...S.targets].sort((a, b) => a.date.localeCompare(b.date));
         setHTML(
           "targets",
           all.length
             ? all
                 .map((t) => {
-                  const remove = t.plan
-                    ? ""
-                    : `<button class="key" data-remove-target="${t.id}" aria-label="Remove ${esc(t.title)}">×</button>`;
-                  return `<div class="target"><div class="target-copy"><b>${esc(t.title)}</b><span>${t.date}${t.plan ? " · plan" : ""}</span></div><em data-target-date="${t.date}">--</em>${remove}</div>`;
+                  return `<div class="target"><div class="target-copy"><b>${esc(t.title)}</b><span>${t.date}</span></div><em data-target-date="${t.date}">--</em><button class="key" data-remove-target="${t.id}" aria-label="Remove ${esc(t.title)}">×</button></div>`;
                 })
                 .join("")
             : '<p class="empty">No deadlines yet. Tap + Add to set one.</p>',
@@ -6027,7 +5473,117 @@
             : '<p class="empty">Days you tick will show up here with what you did.</p>',
         );
       }
+      const routineStart = "2026-12-05";
+      function medicineFor(date) {
+        if (date < routineStart) return [];
+        const start = parse(routineStart);
+        const routine = [];
+        if (date < fmt(addDays(start, 90))) {
+          routine.push(["b12", "B12", "Morning · 1 tablet"]);
+          const firstSunday = addDays(start, (7 - start.getDay()) % 7);
+          if (parse(date).getDay() === 0 && date < fmt(addDays(firstSunday, 12 * 7))) {
+            routine.push(["vitd", "Vitamin D", "Sunday · 1 tablet"]);
+          }
+        }
+        return [...routine, ["minoxAM", "Minox", "Morning · 1 mL"],
+          ["iron", "Iron-rich food", "With meals"],
+          ["minoxPM", "Minox", "Before sleep · 1 mL"]];
+      }
+      let medicine = lsRead("nt_medicine_sync", null);
+      if (!medicine) {
+        medicine = { entries: {} };
+        try {
+          for (const storageKey of Object.keys(localStorage)) {
+            const date = /^nt_medicine_(\d{4}-\d{2}-\d{2})$/.exec(storageKey)?.[1];
+            if (!date) continue;
+            const previous = lsRead(storageKey, {}) || {};
+            for (const [item] of medicineFor(date)) {
+              if (typeof previous[item] !== "boolean") continue;
+              const key = date + "/" + item;
+              medicine.entries[key] = { key, checked: previous[item], updated: 0, pending: true };
+            }
+          }
+          localStorage.setItem("nt_medicine_sync", JSON.stringify(medicine));
+        } catch {}
+      }
+      let medicineBusy = false;
+      const medicineConnected = () => configured() && cfg.medicine;
+      function medicineStatus(message) {
+        $("medicineStatus").textContent = message;
+      }
+      async function syncMedicine() {
+        if (!medicineConnected() || medicineBusy) return;
+        medicineBusy = true;
+        const connection = cfg;
+        const pending = Object.values(medicine.entries).filter(entry => entry.pending);
+        const sent = new Map(pending.map(entry => [entry.key, entry]));
+        medicineStatus("Syncing…");
+        try {
+          const response = await fetch(connection.url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "medicine", token: connection.token, entries: pending }),
+            signal: AbortSignal.timeout(30000),
+          });
+          const result = await response.json();
+          if (!result.ok) throw new Error(result.error || "Sync failed");
+          if (!Array.isArray(result.medicine)) throw new Error("Update the Apps Script deployment to sync medicine");
+          if (cfg !== connection) return;
+          const entries = { ...medicine.entries };
+          for (const row of result.medicine) {
+            const current = entries[row.key];
+            if (current?.pending && current !== sent.get(row.key)) continue;
+            entries[row.key] = row;
+          }
+          localStorage.setItem("nt_medicine_sync", JSON.stringify({ entries }));
+          medicine = { entries };
+          renderMedicine();
+          medicineStatus("Synced with Google Sheets");
+        } catch (error) {
+          if (cfg === connection) medicineStatus(
+            error.message.startsWith("Update the Apps Script") ? error.message :
+              error.message === "bad token" ? "Check the token in Setup" : "Saved here · Sync will retry",
+          );
+        } finally {
+          medicineBusy = false;
+          if (cfg !== connection || Object.values(medicine.entries).some(entry => entry.pending && entry !== sent.get(entry.key))) {
+            syncMedicine();
+          }
+        }
+      }
+      function renderMedicine() {
+        const items = medicineFor(sel);
+        $("medicineBox").hidden = !items.length;
+        const checked = key => medicine.entries[sel + "/" + key]?.checked;
+        $("medicineCount").textContent = items.filter(([key]) => checked(key)).length + "/" + items.length;
+        setHTML("medicineList", items.map(([key, label, detail]) =>
+          '<label><input type="checkbox" data-med="' + key + '">' +
+          '<span>' + label + '<small>' + detail + '</small></span></label>'
+        ).join(""));
+        $("medicineList").querySelectorAll("input").forEach(input => {
+          input.checked = !!checked(input.dataset.med);
+        });
+      }
+      $("medicineList").addEventListener("change", event => {
+        const input = event.target;
+        const key = sel + "/" + input.dataset.med;
+        const updated = Math.max(Date.now(), (medicine.entries[key]?.updated || 0) + 1);
+        const entry = { key, checked: input.checked, updated, pending: true };
+        const next = { entries: { ...medicine.entries, [key]: entry } };
+        try {
+          localStorage.setItem("nt_medicine_sync", JSON.stringify(next));
+          medicine = next;
+          $("medicineStatus").textContent = "Saved on this device";
+          syncMedicine();
+        } catch {
+          input.checked = !input.checked;
+          $("medicineStatus").textContent = "Could not save on this device";
+        }
+        const count = $("medicineList").querySelectorAll(":checked").length;
+        $("medicineCount").textContent = count + "/" + medicineFor(sel).length;
+      });
       function render() {
+        renderMedicine();
         const d = parse(sel),
           T = todayStr(),
           isToday = sel === T,
@@ -6183,7 +5739,6 @@
         );
 
         renderTargets();
-        renderPlan();
         renderWish();
         renderSched();
         renderTimerNote();
@@ -6700,52 +6255,6 @@
         render();
         schedulePush();
       }
-      function renderPipe() {
-        const stOf = (p) => (PSTAGES.includes(p.st) ? p.st : "Target");
-        const rank = (p) => (stOf(p) === "Rejected" ? 2 : stOf(p) === "Offer" ? 0 : 1);
-        const list = [...S.pipe].sort((a, b) => rank(a) - rank(b) || (a.next || "9").localeCompare(b.next || "9"));
-        const pst = planStages(),
-          off = S.pipe.filter((p) => stOf(p) === "Offer").length + pst.filter((s) => s === "Offer").length,
-          active =
-            S.pipe.filter((p) => !["Offer", "Rejected"].includes(stOf(p))).length +
-            pst.filter((s) => !["Target", "Offer", "Rejected"].includes(s)).length,
-          parts = [];
-        if (pst.length) parts.push(pst.length + " in plan");
-        if (active || S.pipe.length) parts.push(active + " active");
-        if (off) parts.push(off + " offer" + (off > 1 ? "s" : ""));
-        $("pipeSum").textContent = parts.length ? parts.join(" · ") : "Empty";
-        setHTML(
-          "pipe",
-          list.length
-            ? list
-                .map((p) => {
-                  const st = stOf(p),
-                    nx = /^\d{4}-\d{2}-\d{2}$/.test(p.next || "") && st !== "Rejected";
-                  return `<div class="target"><div class="target-copy"><b>${esc(p.co)}</b><span>${esc([p.role, p.note].filter(Boolean).join(" · "))}</span></div><button class="chip st s-${st}" data-pipe-st="${esc(p.id)}" aria-label="Change status of ${esc(p.co)}">${st}</button>${nx ? `<em data-target-date="${p.next}">--</em>` : ""}<button class="key" data-pipe-del="${esc(p.id)}" aria-label="Remove ${esc(p.co)}">×</button></div>`;
-                })
-                .join("")
-            : pst.length
-              ? ""
-              : '<p class="empty">No companies yet. Add the ones you are going after and tap the status to move them along.</p>',
-        );
-        updateCountdowns();
-      }
-      function addPipe() {
-        const co = $("pipeCo").value.trim();
-        if (!co) return;
-        S.pipe.push({
-          id: uid("p"),
-          co,
-          role: $("pipeRole").value.trim(),
-          note: $("pipeNote").value.trim(),
-          next: $("pipeDate").value,
-          st: "Target",
-        });
-        ["pipeCo", "pipeRole", "pipeNote", "pipeDate"].forEach((i) => ($(i).value = ""));
-        $("pipeForm").hidden = true;
-        $("pipeToggle").textContent = "+ Add";
-        touchConfig();
-      }
       let EV = lsRead("nt_ev", { d: "", ev: [], err: "" });
       function renderEvents(isToday) {
         const ev = EV.d === todayStr() ? EV.ev : [],
@@ -6793,7 +6302,6 @@
       function renderExtras(r, isToday) {
         renderLabels();
         renderReview();
-        renderPipe();
         renderEvents(isToday);
         renderRisk(isToday);
         const keys = [];
@@ -6830,16 +6338,6 @@
         $("labelInput").value = "";
         $("labelForm").hidden = true;
         touchConfig();
-      });
-      $("pipeToggle").onclick = () => {
-        const f = $("pipeForm");
-        f.hidden = !f.hidden;
-        $("pipeToggle").textContent = f.hidden ? "+ Add" : "Close";
-        if (!f.hidden) $("pipeCo").focus();
-      };
-      $("pipeForm").addEventListener("submit", (e) => {
-        e.preventDefault();
-        addPipe();
       });
       $("revNudge").onclick = () => {
         showTab("log");
@@ -7002,17 +6500,13 @@
       $("tPop").hidden = !canPop();
 
       /* ---------- tabs ---------- */
-      const TABS = ["today", "timer", "calendar", "log", "progress", "goals", "setup", "wishlist"];
+      const TABS = ["today", "timer", "career", "learning", "more", "calendar", "log", "progress", "goals", "wishlist", "setup"];
       function showTab(name) {
         if (!TABS.includes(name)) name = "today";
         if (name !== "timer") exitFull();
         document.querySelectorAll(".view").forEach((v) => (v.hidden = v.dataset.view !== name));
-        document
-          .querySelectorAll(".tab")
-          .forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
-        document
-          .querySelectorAll(".hdr-btn")
-          .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === name)));
+        const selectedTab = ["today", "timer", "career", "learning", "more"].includes(name) ? name : "more";
+        document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === selectedTab)));
         try {
           localStorage.setItem("nt_tab", name);
         } catch (e) {}
@@ -7076,15 +6570,6 @@
           const f = $("labelForm");
           f.hidden = !f.hidden;
           if (!f.hidden) $("labelInput").focus();
-        } else if (b.dataset.pipeSt) {
-          const p = S.pipe.find((x) => x.id === b.dataset.pipeSt);
-          if (p) {
-            p.st = PSTAGES[(PSTAGES.indexOf(p.st) + 1) % PSTAGES.length];
-            touchConfig();
-          }
-        } else if (b.dataset.pipeDel) {
-          S.pipe = S.pipe.filter((x) => x.id !== b.dataset.pipeDel);
-          touchConfig();
         } else if (b.dataset.removeTarget) {
           S.targets = S.targets.filter((t) => t.id !== b.dataset.removeTarget);
           touchConfig();
@@ -7092,18 +6577,6 @@
           S.tasks = S.tasks.filter((t) => t.k !== b.dataset.removeTask);
           rebuild();
           touchConfig();
-        } else if (b.dataset.planChk) togglePlanChk(b.dataset.planChk);
-        else if (b.dataset.planSt) cyclePlanTarget(b.dataset.planSt);
-        else if (b.dataset.planExam !== undefined) {
-          S.exam = Number(b.dataset.planExam) ? 1 : 0;
-          patchDay(todayStr(), () => {});
-          touchConfig();
-        } else if (b.dataset.cgReset !== undefined) {
-          if (PLAN) {
-            psw().sg = {};
-            planSave();
-            renderCgInputs();
-          }
         } else if (Object.keys(b.dataset).some((k) => k.startsWith("sched"))) schedClick(b);
         else if (Object.keys(b.dataset).some((k) => k.startsWith("wish"))) wishClick(b);
         else if (b.dataset.todoUndo) undoTodo(b.dataset.todoUndo);
@@ -7164,6 +6637,7 @@
       $("cfgGh").value = cfg.gh;
       $("cfgLc").value = cfg.lc;
       $("cfgCal").value = cfg.cal || "";
+      $("cfgGmailClient").value = cfg.gmailClient || "";
       function updateSetupStatus() {
         const states = {
           sync: !!(cfg.url && cfg.token),
@@ -7172,13 +6646,14 @@
           calendar: !!cfg.cal,
         };
         document.querySelectorAll("[data-setup-status]").forEach((el) => {
-          if (el.dataset.setupStatus === "plan") return;
           const connected = states[el.dataset.setupStatus];
           el.textContent = connected ? "Connected" : "Not connected";
           el.classList.toggle("connected", connected);
         });
+        renderGmail();
       }
       updateSetupStatus();
+      $("cfgMedicine").checked = !!cfg.medicine;
       $("cfgSave").onclick = () => {
         cfg = {
           url: $("cfgUrl").value.trim(),
@@ -7186,6 +6661,8 @@
           gh: $("cfgGh").value.trim(),
           lc: $("cfgLc").value.trim(),
           cal: $("cfgCal").value.trim(),
+          gmailClient: $("cfgGmailClient").value.trim(),
+          medicine: $("cfgMedicine").checked,
         };
         calKey = "";
         lsWrite("nt_cfg", cfg);
@@ -7195,17 +6672,22 @@
         S.dirtyC = 1;
         persist();
         pull();
+        medicineStatus("Saved on this device");
+        syncMedicine();
         loadStats(true);
         loadEvents();
       };
       $("cfgSync").onclick = () => {
         pull();
+        syncMedicine();
         loadStats(true);
         loadEvents();
       };
       setInterval(updateCountdowns, 1000);
       setInterval(tick, 250);
       setInterval(() => loadStats(), 15 * 60 * 1000);
+      setInterval(() => { if (!document.hidden) syncMedicine(); }, 60000);
+      window.addEventListener("online", syncMedicine);
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
           saveWin();
@@ -7217,20 +6699,16 @@
           releaseSched();
           render();
           pull();
+          syncMedicine();
           loadStats();
           loadEvents();
         }
       });
 
       /* ---------- start ---------- */
-      $("quote").textContent = QUOTE;
-      seedPlan();
-      renderCgInputs();
+      syncMedicine();
       releaseSched();
       render();
-      renderPlanSetup();
-      loadPlan();
-      loadPlanIndex();
       tick();
       /* ---------- streak at risk ---------- */
       function renderRisk(isToday) {
@@ -7251,7 +6729,7 @@
       setInterval(() => renderRisk(sel === todayStr()), 60000);
 
       /* ---------- keyboard shortcuts ---------- */
-      const TAB_KEYS = ["today", "timer", "calendar", "log", "progress", "goals", "setup", "wishlist"];
+      const TAB_KEYS = ["today", "timer", "career", "learning", "more"];
       const curTab = () => {
         const v = document.querySelector(".view:not([hidden])");
         return v ? v.dataset.view : "today";
