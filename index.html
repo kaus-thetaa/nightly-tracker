@@ -2952,6 +2952,7 @@
       .more-grid .more-link { display: grid; width: 100%; grid-template-columns: minmax(5.25rem, 1fr) minmax(0, 2fr) auto; align-items: center; gap: var(--s2); min-height: 52px; border: 0; border-radius: 0; }
       .more-grid .more-link + .more-link { border-top: 1px solid var(--line); }
       .more-grid .more-link::after { content: "›"; color: var(--muted); }
+      #deleteToast { position: fixed; z-index: 30; inset-inline-end: 1rem; bottom: calc(5rem + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .75rem; padding: .35rem .65rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); }
     </style>
   </head>
   <body>
@@ -3646,6 +3647,7 @@
         </section>
       </div>
     </main>
+    <aside id="deleteToast" hidden><span role="status" id="deleteMessage"></span><button class="key" id="deleteUndo" type="button">Undo</button></aside>
 
     <div class="sheet" id="keysSheet" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" hidden>
         <div class="sheet-card">
@@ -4147,9 +4149,10 @@
         }
         if (b.dataset.careerDelete) {
           const group = b.dataset.careerDelete === "application" ? "applications" : b.dataset.careerDelete === "learning" ? "learning" : "outreach";
-          Career[group] = Career[group].filter((x) => x.id !== b.dataset.id);
-          saveCareer();
-          renderCareer();
+          removeWithUndo(Career[group], b.dataset.id, () => {
+            saveCareer();
+            renderCareer();
+          });
           return;
         }
         if (b.dataset.careerEdit) {
@@ -4248,10 +4251,49 @@
         $("targetToggle").textContent = "+ Add";
         touchConfig();
       }
-      const delTodo = (id) =>
-        patchDay(sel, (r) => {
-          r.todos = (r.todos || []).filter((x) => x.id !== id);
+      const deletions = [];
+      let deleteTimer;
+      function renderDeleteToast() {
+        clearTimeout(deleteTimer);
+        const now = Date.now();
+        while (deletions.length && deletions.at(-1).until <= now) deletions.pop();
+        const latest = deletions.at(-1);
+        $("deleteToast").hidden = !latest;
+        $("deleteMessage").textContent = latest ? "Deleted" : "";
+        if (latest) deleteTimer = setTimeout(renderDeleteToast, latest.until - now);
+      }
+      function offerDeleteUndo(restore) {
+        deletions.push({ restore, until: Date.now() + 5000 });
+        renderDeleteToast();
+      }
+      $("deleteUndo").onclick = () => {
+        const deletion = deletions.pop();
+        if (deletion && deletion.until > Date.now()) deletion.restore();
+        renderDeleteToast();
+      };
+      function removeWithUndo(list, id, save, current = () => list) {
+        const index = list.findIndex(item => item.id === id);
+        if (index < 0) return;
+        const [item] = list.splice(index, 1);
+        save();
+        offerDeleteUndo(() => {
+          const records = current();
+          if (!records.some(record => record.id === id)) records.splice(index, 0, item);
+          save();
         });
+      }
+      function delTodo(id) {
+        const date = sel;
+        const list = rec(date).todos || [];
+        const index = list.findIndex(todo => todo.id === id);
+        if (index < 0) return;
+        const todo = list[index];
+        patchDay(date, r => { r.todos.splice(index, 1); });
+        offerDeleteUndo(() => patchDay(date, r => {
+          r.todos ||= [];
+          if (!r.todos.some(t => t.id === id)) r.todos.splice(index, 0, todo);
+        }));
+      }
       function carryOver() {
         const prev = rec(fmt(addDays(parse(sel), -1))),
           undone = (prev.todos || []).filter((t) => !t.d);
@@ -5403,8 +5445,7 @@
           if (v && v > todayStr()) scheduleTodo(d.schedGo, v);
         } else if (d.schedNow) bringNow(d.schedNow);
         else if (d.schedDel) {
-          S.sched = S.sched.filter((s) => s.id !== d.schedDel);
-          touchConfig();
+          removeWithUndo(S.sched, d.schedDel, touchConfig, () => S.sched);
         }
       }
       $("todoShow").onclick = () => {
@@ -6611,14 +6652,19 @@
           f.hidden = !f.hidden;
           if (!f.hidden) $("labelInput").focus();
         } else if (b.dataset.removeTarget) {
-          S.targets = S.targets.filter((t) => t.id !== b.dataset.removeTarget);
-          touchConfig();
+          removeWithUndo(S.targets, b.dataset.removeTarget, touchConfig, () => S.targets);
         } else if (b.dataset.removeTask) {
           const habit = S.tasks.find(t => t.k === b.dataset.removeTask);
           if (!habit) return;
           habit.until = todayStr();
           rebuild();
           touchConfig();
+          offerDeleteUndo(() => {
+            const current = S.tasks.find(t => t.k === habit.k);
+            if (current && current.until === habit.until) delete current.until;
+            rebuild();
+            touchConfig();
+          });
         } else if (Object.keys(b.dataset).some((k) => k.startsWith("sched"))) schedClick(b);
         else if (Object.keys(b.dataset).some((k) => k.startsWith("wish"))) wishClick(b);
         else if (b.dataset.todoUndo) undoTodo(b.dataset.todoUndo);
