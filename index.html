@@ -2980,6 +2980,16 @@
       .habit-editor { display: grid; gap: var(--s2); padding-block: var(--s2); border-bottom: 1px solid var(--line); }
       .habit-editor .habit-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
       .habit-editor .habit-actions .key { min-height: 44px; }
+      #todos .item-row { position: relative; min-width: 0; }
+      #todos .todo .t { min-width: 0; overflow-wrap: anywhere; }
+      .todo-mark { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--dim); }
+      .todo-mark.high { background: var(--accent-strong); }
+      .todo-mark.medium { background: var(--accent); opacity: .55; }
+      .todo-options { position: absolute; z-index: 15; inset-inline-end: 0; top: calc(100% + 4px); width: min(300px, 100%); display: grid; gap: var(--s2); padding: var(--s3); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--r-md); box-shadow: var(--shadow); }
+      .todo-options select, .todo-options input { min-width: 0; width: 100%; }
+      .todo-options .todo-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2); }
+      .todo-options .todo-remove { color: var(--bad); }
+      .todo-options .sched-pop { margin: 0; background: none; padding: 0; border: 0; }
     </style>
   </head>
   <body>
@@ -5441,15 +5451,13 @@
 
       /* ---------- todo: hide done, send to a later day ---------- */
       let showDone = lsRead("nt_showdone", 0) ? 1 : 0,
+        todoMenu = "",
         schedOpen = "",
         noteT = 0,
         bannerT = 0;
       const POP = new Set();
-      const REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       const schedShort = (iso) =>
         parse(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
-      const CLOCK_SVG =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 8v4.5l3 1.8" /></svg>';
       function todoNote(text, btn) {
         const n = $("todoUndo");
         n.innerHTML = `<span class="tu-t">${esc(text)}</span>${btn || ""}`;
@@ -5475,32 +5483,49 @@
         const sub = [t.at ? formatTodoTime(t.at) : "", t.sch ? (t.sch === day ? "Scheduled" : "Due " + schedShort(t.sch)) : ""]
           .filter(Boolean)
           .join(" · ");
-        let h = `<li class="item-row${POP.has(t.id) ? " pop" : ""}" data-row="${t.id}"><button class="key item todo ${t.d ? "on" : ""}" data-todo="${t.id}" aria-pressed="${!!t.d}"><span class="box">${t.d ? "✓" : ""}</span><span class="t">${esc(t.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button><select class="todo-priority ${priority}" data-todo-priority="${t.id}" aria-label="${priority} priority for ${esc(t.t)}"><option value="high"${priority === "high" ? " selected" : ""}>High</option><option value="medium"${priority === "medium" ? " selected" : ""}>Med</option><option value="low"${priority === "low" ? " selected" : ""}>Low</option></select>${t.d ? "" : `<button class="key sched-btn" data-sched-open="${t.id}" aria-label="Send to a later day" aria-expanded="${schedOpen === t.id}">${CLOCK_SVG}</button>`}<button class="key" data-del-todo="${t.id}" aria-label="Remove todo">×</button></li>`;
-        if (schedOpen === t.id)
-          h += `<li class="sched-pop"><span>Send to</span>${schedChoices()
-            .map(([l, k]) => `<button class="chip" data-sched-to="${t.id}" data-due="${k}">${esc(l)}</button>`)
-            .join("")}<input type="date" id="schedPick" min="${fmt(addDays(parse(todayStr()), 1))}" aria-label="Pick a date" /><button class="chip" data-sched-go="${t.id}">Send</button><button class="chip" data-sched-close>Close</button></li>`;
-        return h;
+        const id = esc(t.id);
+        const open = todoMenu === t.id;
+        const schedule = schedOpen === t.id
+          ? `<div class="sched-pop">${schedChoices()
+            .map(([l, k]) => `<button class="chip" data-sched-to="${id}" data-due="${k}">${esc(l)}</button>`)
+            .join("")}<input type="date" id="schedPick" min="${fmt(addDays(parse(todayStr()), 1))}" aria-label="Pick a date" /><button class="chip" data-sched-go="${id}">Send</button></div>` : "";
+        return `<li class="item-row${POP.has(t.id) ? " pop" : ""}" data-row="${id}">
+          <button class="key item todo ${t.d ? "on" : ""}" data-todo="${id}" aria-pressed="${!!t.d}" aria-label="${esc(t.t)}, ${priority} priority${sub ? ", " + esc(sub) : ""}"><span class="box" aria-hidden="true">${t.d ? "✓" : ""}</span><span class="todo-mark ${priority}" aria-hidden="true"></span><span class="t">${esc(t.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>
+          <button class="key" type="button" data-todo-menu="${id}" aria-label="More options for ${esc(t.t)}" aria-expanded="${open}"${open ? ' aria-controls="todoOptions"' : ""}>⋯</button>
+          ${open ? `<div class="todo-options" id="todoOptions">
+            <label>Priority<select data-todo-priority="${id}" aria-label="Priority for ${esc(t.t)}">
+              ${TODO_PRIORITIES.map(p => `<option value="${p}"${p === priority ? " selected" : ""}>${p[0].toUpperCase() + p.slice(1)}</option>`).join("")}
+            </select></label>
+            <div class="todo-actions">${t.d ? "" : `<button class="ghost" data-sched-open="${id}" aria-expanded="${schedOpen === t.id}">Send later</button>`}
+              <button class="ghost todo-remove" data-del-todo="${id}">Delete</button></div>
+            ${schedule}
+          </div>` : ""}</li>`;
       }
+      function closeTodoOptions(restoreFocus = false) {
+        if (!todoMenu) return;
+        const key = todoMenu;
+        todoMenu = schedOpen = "";
+        render();
+        if (restoreFocus) $("todos").querySelector(`[data-todo-menu="${CSS.escape(key)}"]`)?.focus();
+      }
+      $("todos").addEventListener("keydown", event => {
+        if (event.key !== "Escape" || !todoMenu) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeTodoOptions(true);
+      });
+      document.addEventListener("pointerdown", event => {
+        if (todoMenu && !event.target.closest("#todos")) closeTodoOptions();
+      });
       function toggleTodo(id) {
         const t = (rec(sel).todos || []).find((x) => x.id === id);
         if (!t) return;
-        const finishing = !t.d,
-          row = document.querySelector(`#todos [data-row="${id}"]`);
-        if (row && row.classList.contains("leaving")) return;
-        const apply = () => {
-          patchDay(sel, (r) =>
-            (r.todos || []).forEach((x) => {
-              if (x.id === id) x.d = x.d ? 0 : 1;
-            }),
-          );
-          if (finishing && !showDone) todoNote("Done: " + t.t, `<button class="chip" data-todo-undo="${id}">Undo</button>`);
-          else if (!finishing) $("todoUndo").hidden = true;
-        };
-        if (finishing && !showDone && row && !REDUCED) {
-          row.classList.add("leaving");
-          setTimeout(apply, 300);
-        } else apply();
+        const finishing = !t.d;
+        patchDay(sel, r => {
+          r.todos.find(todo => todo.id === id).d = finishing ? 1 : 0;
+        });
+        if (finishing && !showDone) todoNote("Done: " + t.t, `<button class="chip" data-todo-undo="${esc(id)}">Undo</button>`);
+        else if (!finishing) $("todoUndo").hidden = true;
       }
       function undoTodo(id) {
         POP.add(id);
@@ -5543,7 +5568,7 @@
         if (!t) return;
         const sid = uid("s");
         S.sched.push({ id: sid, t: t.t, at: t.at || "", due, priority: todoPriority(t.priority) });
-        schedOpen = "";
+        todoMenu = schedOpen = "";
         patchDay(sel, (r) => {
           r.todos = (r.todos || []).filter((x) => x.id !== id);
         });
@@ -5605,9 +5630,6 @@
         const d = b.dataset;
         if (d.schedOpen) {
           schedOpen = schedOpen === d.schedOpen ? "" : d.schedOpen;
-          render();
-        } else if (d.schedClose !== undefined) {
-          schedOpen = "";
           render();
         } else if (d.schedTo) scheduleTodo(d.schedTo, d.due);
         else if (d.schedGo) {
@@ -6914,11 +6936,24 @@
           changeHabitAvailability(b.dataset.restoreTask, true);
         } else if (b.dataset.habitUp || b.dataset.habitDown) {
           moveHabit(b.dataset.habitUp || b.dataset.habitDown, b.dataset.habitUp ? -1 : 1);
+        } else if (b.dataset.todoMenu) {
+          if (todoMenu === b.dataset.todoMenu) closeTodoOptions(true);
+          else {
+            todoMenu = b.dataset.todoMenu;
+            schedOpen = "";
+            render();
+          }
         } else if (Object.keys(b.dataset).some((k) => k.startsWith("sched"))) schedClick(b);
         else if (Object.keys(b.dataset).some((k) => k.startsWith("wish"))) wishClick(b);
         else if (b.dataset.todoUndo) undoTodo(b.dataset.todoUndo);
-        else if (b.dataset.todo) toggleTodo(b.dataset.todo);
-        else if (b.dataset.delTodo) delTodo(b.dataset.delTodo);
+        else if (b.dataset.todo) {
+          todoMenu = schedOpen = "";
+          toggleTodo(b.dataset.todo);
+        }
+        else if (b.dataset.delTodo) {
+          todoMenu = schedOpen = "";
+          delTodo(b.dataset.delTodo);
+        }
         else if (b.dataset.k) toggle(b.dataset.k);
         else if (b.dataset.lc) bumpLc(Number(b.dataset.lc));
         else if (b.dataset.w) toggleWeek(b.dataset.w);
