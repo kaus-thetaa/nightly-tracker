@@ -6,6 +6,7 @@ const TOKEN = 'CHANGE_ME_TO_A_LONG_RANDOM_STRING';
 const DAY_COLS  = ['date','read','skin','journal','wake','bed','git','focus','lc','win','commits','score','kept','updated','focusmin','todos','exam','focustags','extra'];
 const WEEK_COLS = ['week','flute','guitar','harm','redo','updated','priority','fix'];
 const CONFIG_COLS = ['key','value','updated'];
+const MEDICINE_COLS = ['key','checked','updated'];
 
 function sheet_(name, cols) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -57,6 +58,9 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    if (b.action === 'medicine') {
+      return out_({ ok: true, medicine: syncMedicine_(b.entries), routine: syncRoutine_(b.routine) });
+    }
     (b.days || []).forEach(r => upsert_('days', DAY_COLS, r, 'date'));
     (b.weeks || []).forEach(r => upsert_('weeks', WEEK_COLS, r, 'week'));
     if (b.config) {
@@ -68,6 +72,42 @@ function doPost(e) {
     try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
   }
   return out_({ ok: true });
+}
+function syncMedicine_(entries) {
+  const sh = sheet_('medicine', MEDICINE_COLS);
+  const size = sh.getLastRow() - 1;
+  const rows = size ? sh.getRange(2, 1, size, MEDICINE_COLS.length).getValues() : [];
+  const indexes = new Map(rows.map((row, index) => [row[0], index]));
+  (Array.isArray(entries) ? entries : []).forEach(entry => {
+    if (!entry || typeof entry.key !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}\/[a-zA-Z0-9_-]{1,48}$/.test(entry.key) ||
+        typeof entry.checked !== 'boolean' || !Number.isSafeInteger(entry.updated) || entry.updated < 0) return;
+    const index = indexes.get(entry.key);
+    const row = [entry.key, entry.checked, entry.updated];
+    if (index === undefined) {
+      indexes.set(entry.key, rows.length);
+      rows.push(row);
+      sh.appendRow(row);
+    } else if (entry.updated > Number(rows[index][2])) {
+      rows[index] = row;
+      sh.getRange(index + 2, 1, 1, MEDICINE_COLS.length).setValues([row]);
+    }
+  });
+  return rows.map(([key, checked, updated]) => ({ key, checked, updated }));
+}
+function syncRoutine_(incoming) {
+  const key = 'medicine-routine';
+  const stored = read_('config', CONFIG_COLS).find(row => row.key === key);
+  const updated = stored ? Number(stored.updated) || 0 : 0;
+  if (incoming && Number.isSafeInteger(incoming.updated) && incoming.updated > updated &&
+      Array.isArray(incoming.items) && incoming.items.length <= 100) {
+    const value = JSON.stringify(incoming.items);
+    if (value.length <= 45000) {
+      upsert_('config', CONFIG_COLS, { key, value, updated: incoming.updated }, 'key');
+      return { items: incoming.items, updated: incoming.updated };
+    }
+  }
+  return stored ? { items: JSON.parse(stored.value), updated } : null;
 }
 function upsert_(name, cols, row, key) {
   const sh = sheet_(name, cols), n = sh.getLastRow();

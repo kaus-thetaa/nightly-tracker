@@ -3578,6 +3578,39 @@
             </div>
           </details>
           <details class="setup-card">
+            <summary>Medicine routine</summary>
+            <div class="setup-fields">
+              <div id="routineList"></div>
+              <form id="routineForm" class="career-form">
+                <input id="routineId" type="hidden" />
+                <label>Name<input id="routineName" maxlength="80" required /></label>
+                <label>Note<input id="routineNote" maxlength="160" /></label>
+                <label>Weekday<select id="routineWeekday">
+                  <option value="">Every day</option><option value="0">Sunday</option>
+                  <option value="1">Monday</option><option value="2">Tuesday</option>
+                  <option value="3">Wednesday</option><option value="4">Thursday</option>
+                  <option value="5">Friday</option><option value="6">Saturday</option>
+                </select></label>
+                <div class="career-form-row">
+                  <label>From<input id="routineFrom" type="date" required /></label>
+                  <label>Until (inclusive)<input id="routineUntil" type="date" /></label>
+                </div>
+                <div class="row">
+                  <button class="key" type="submit">Save item</button>
+                  <button class="ghost" id="routineCancel" type="button" hidden>Cancel edit</button>
+                </div>
+              </form>
+              <details>
+                <summary>Import routine JSON</summary>
+                <form id="routineImport" class="career-form">
+                  <label>Routine JSON<textarea id="routineJson" required rows="4"></textarea></label>
+                  <button class="key" type="submit">Import items</button>
+                </form>
+              </details>
+              <small id="routineStatus" role="status"></small>
+            </div>
+          </details>
+          <details class="setup-card">
             <summary>
               <span>
                 GitHub
@@ -5587,22 +5620,90 @@
             : '<p class="empty">Days you tick will show up here with what you did.</p>',
         );
       }
-      const routineStart = "2026-12-05";
-      function medicineFor(date) {
-        if (date < routineStart) return [];
-        const start = parse(routineStart);
-        const routine = [];
-        if (date < fmt(addDays(start, 90))) {
-          routine.push(["b12", "B12", "Morning · 1 tablet"]);
-          const firstSunday = addDays(start, (7 - start.getDay()) % 7);
-          if (parse(date).getDay() === 0 && date < fmt(addDays(firstSunday, 12 * 7))) {
-            routine.push(["vitd", "Vitamin D", "Sunday · 1 tablet"]);
-          }
-        }
-        return [...routine, ["minoxAM", "Minox", "Morning · 1 mL"],
-          ["iron", "Iron-rich food", "With meals"],
-          ["minoxPM", "Minox", "Before sleep · 1 mL"]];
+      const validRoutineId = id => typeof id === "string" && /^[a-zA-Z0-9_-]{1,48}$/.test(id);
+      const validRoutineDate = date => typeof date === "string" && !!cleanDate(date) && fmt(parse(date)) === date;
+      function validRoutine(items) {
+        return Array.isArray(items) && items.length <= 100 &&
+          items.every(item => item && validRoutineId(item.id) &&
+            typeof item.name === "string" && item.name.trim().length > 0 && item.name.length <= 80 &&
+            typeof item.note === "string" && item.note.length <= 160 &&
+            (item.weekday === null || (Number.isInteger(item.weekday) && item.weekday >= 0 && item.weekday <= 6)) &&
+            validRoutineDate(item.from) && (item.until === "" || (validRoutineDate(item.until) && item.until >= item.from))) &&
+          new Set(items.map(item => item.id)).size === items.length;
       }
+      let routine = lsRead("nt_medicine_routine", null);
+      if (!validRoutine(routine?.items)) routine = { items: [], updated: 0, pending: false };
+      let remoteRoutineVersion = 0;
+      function medicineFor(date) {
+        const weekday = parse(date).getDay();
+        return routine.items.filter(item => item.from <= date && (!item.until || date <= item.until) &&
+          (item.weekday === null || item.weekday === weekday)).map(item => [item.id, item.name, item.note]);
+      }
+      function renderRoutine() {
+        setHTML("routineList", routine.items.map(item =>
+          `<button class="ghost" type="button" data-routine-edit="${item.id}">${esc(item.name)}${item.note ? " · " + esc(item.note) : ""} · Edit</button>`
+        ).join(""));
+      }
+      function saveRoutine(items) {
+        if (!validRoutine(items)) {
+          $("routineStatus").textContent = "Check the item names, dates and weekdays. Each item needs a unique ID.";
+          return false;
+        }
+        const next = { items, updated: Math.max(Date.now(), routine.updated + 1, remoteRoutineVersion + 1), pending: true };
+        if (!lsWrite("nt_medicine_routine", next)) return false;
+        routine = next;
+        renderRoutine();
+        renderMedicine();
+        $("routineStatus").textContent = "Saved on this device";
+        syncMedicine();
+        return true;
+      }
+      function resetRoutineForm() {
+        $("routineForm").reset();
+        $("routineId").value = "";
+        $("routineFrom").value = todayStr();
+        $("routineCancel").hidden = true;
+      }
+      $("routineCancel").onclick = resetRoutineForm;
+      $("routineList").addEventListener("click", event => {
+        const item = routine.items.find(entry => entry.id === event.target.dataset.routineEdit);
+        if (!item) return;
+        $("routineId").value = item.id;
+        $("routineName").value = item.name;
+        $("routineNote").value = item.note;
+        $("routineWeekday").value = item.weekday ?? "";
+        $("routineFrom").value = item.from;
+        $("routineUntil").value = item.until;
+        $("routineCancel").hidden = false;
+        $("routineName").focus();
+      });
+      $("routineForm").onsubmit = event => {
+        event.preventDefault();
+        const weekday = $("routineWeekday").value;
+        const item = {
+          id: $("routineId").value || uid("medicine-"),
+          name: $("routineName").value.trim(), note: $("routineNote").value.trim(),
+          weekday: weekday === "" ? null : Number(weekday),
+          from: $("routineFrom").value, until: $("routineUntil").value,
+        };
+        const items = new Map(routine.items.map(entry => [entry.id, entry]));
+        items.set(item.id, item);
+        if (saveRoutine([...items.values()])) resetRoutineForm();
+      };
+      $("routineImport").onsubmit = event => {
+        event.preventDefault();
+        let imported;
+        try { imported = JSON.parse($("routineJson").value); } catch {}
+        if (!validRoutine(imported) || !imported.length) {
+          $("routineStatus").textContent = "Paste a valid routine JSON list.";
+          return;
+        }
+        const items = new Map(routine.items.map(entry => [entry.id, entry]));
+        imported.forEach(item => items.set(item.id, item));
+        if (saveRoutine([...items.values()])) $("routineJson").value = "";
+      };
+      renderRoutine();
+      resetRoutineForm();
       let medicine = lsRead("nt_medicine_sync", null);
       if (!medicine) {
         medicine = { entries: {} };
@@ -5611,10 +5712,10 @@
             const date = /^nt_medicine_(\d{4}-\d{2}-\d{2})$/.exec(storageKey)?.[1];
             if (!date) continue;
             const previous = lsRead(storageKey, {}) || {};
-            for (const [item] of medicineFor(date)) {
-              if (typeof previous[item] !== "boolean") continue;
+            for (const [item, checked] of Object.entries(previous)) {
+              if (!validRoutineId(item) || typeof checked !== "boolean") continue;
               const key = date + "/" + item;
-              medicine.entries[key] = { key, checked: previous[item], updated: 0, pending: true };
+              medicine.entries[key] = { key, checked, updated: 0, pending: true };
             }
           }
           lsWrite("nt_medicine_sync", medicine);
@@ -5629,6 +5730,7 @@
         if (!medicineConnected() || medicineBusy) return;
         medicineBusy = true;
         const connection = cfg;
+        const sentRoutine = routine;
         const pending = Object.values(medicine.entries).filter(entry => entry.pending);
         const sent = new Map(pending.map(entry => [entry.key, entry]));
         medicineStatus("Syncing…");
@@ -5636,7 +5738,8 @@
           const response = await fetch(connection.url, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: "medicine", token: connection.token, entries: pending }),
+            body: JSON.stringify({ action: "medicine", token: connection.token, entries: pending,
+              routine: sentRoutine.pending || sentRoutine.updated ? { items: sentRoutine.items, updated: sentRoutine.updated } : undefined }),
             signal: AbortSignal.timeout(30000),
           });
           const result = await response.json();
@@ -5651,6 +5754,22 @@
           }
           if (!lsWrite("nt_medicine_sync", { entries })) throw new Error("Local storage unavailable");
           medicine = { entries };
+          if (routine === sentRoutine && validRoutine(result.routine?.items) && result.routine.updated >= routine.updated) {
+            const changedElsewhere = routine.pending && result.routine.updated > routine.updated;
+            if (changedElsewhere) {
+              remoteRoutineVersion = result.routine.updated;
+              $("routineStatus").textContent = "Another device saved a newer routine. Your routine on this device is still available to edit.";
+            } else {
+              const incoming = { ...result.routine, pending: false };
+              if (lsWrite("nt_medicine_routine", incoming)) {
+                routine = incoming;
+                renderRoutine();
+                $("routineStatus").textContent = "Synced with Google Sheets";
+              }
+            }
+          } else if (routine.pending && !Object.hasOwn(result, "routine")) {
+            $("routineStatus").textContent = "Update Apps Script to sync the routine. Checkmarks can still sync.";
+          }
           renderMedicine();
           medicineStatus("Synced with Google Sheets");
         } catch (error) {
@@ -5660,7 +5779,8 @@
           );
         } finally {
           medicineBusy = false;
-          if (cfg !== connection || Object.values(medicine.entries).some(entry => entry.pending && entry !== sent.get(entry.key))) {
+          if (cfg !== connection || (routine.pending && routine !== sentRoutine) ||
+              Object.values(medicine.entries).some(entry => entry.pending && entry !== sent.get(entry.key))) {
             syncMedicine();
           }
         }
@@ -5672,7 +5792,7 @@
         $("medicineCount").textContent = items.filter(([key]) => checked(key)).length + "/" + items.length;
         setHTML("medicineList", items.map(([key, label, detail]) =>
           '<label><input type="checkbox" data-med="' + key + '">' +
-          '<span>' + label + '<small>' + detail + '</small></span></label>'
+          '<span>' + esc(label) + '<small>' + esc(detail) + '</small></span></label>'
         ).join(""));
         $("medicineList").querySelectorAll("input").forEach(input => {
           input.checked = !!checked(input.dataset.med);
