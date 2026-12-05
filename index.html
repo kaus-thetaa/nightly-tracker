@@ -2843,8 +2843,10 @@
       #medicineList input { margin: 0; width: 1.15rem; height: 1.15rem; flex: none; }
       #medicineList label span { display: grid; gap: 2px; padding-block: .4rem; }
       #medicineList small, #medicineStatus { color: var(--muted); }
-      .setup-fields .medicine-option { display: flex; align-items: center; gap: .65rem; }
-      .setup-fields .medicine-option input { width: auto; margin: 0; }
+      .setup-fields .medicine-option { display: flex; flex-direction: row; align-items: center; gap: .65rem; min-height: 44px; cursor: pointer; }
+      .setup-fields .medicine-option input { flex: none; width: 1.125rem; height: 1.125rem; min-height: 0; margin: 0; }
+      .setup-fields .medicine-option span { min-width: 0; }
+      #lastSync, #agendaStatus { color: var(--muted); font-size: 12px; }
       .more-grid { display: block; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
       .more-grid .more-link { display: grid; width: 100%; grid-template-columns: minmax(5.25rem, 1fr) minmax(0, 2fr) auto; align-items: center; gap: var(--s2); min-height: 52px; border: 0; border-radius: 0; }
       .more-grid .more-link + .more-link { border-top: 1px solid var(--line); }
@@ -3469,11 +3471,12 @@
       <!-- SETUP -->
       <div class="view" data-view="setup" hidden>
         <section class="block">
-          <div class="sec-head"><h2>Sync</h2></div>
-          <div class="sync" id="sync">
-            <span class="dot"></span>
+          <div class="sec-head"><h2>Google Sheets</h2></div>
+          <div class="sync" id="sync" role="status">
+            <span class="dot" aria-hidden="true"></span>
             <span id="synctext">Local only</span>
           </div>
+          <p id="lastSync"></p>
         </section>
         <section class="block setup">
           <div class="sec-head">
@@ -3506,7 +3509,7 @@
               </label>
               <label class="medicine-option">
                 <input type="checkbox" id="cfgMedicine" />
-                Sync medicine &amp; diet to this sheet
+                <span>Sync medicine &amp; diet to this sheet</span>
               </label>
               <label>Day ends at <input type="time" id="cfgDayEnd" value="04:00" required /></label>
             </div>
@@ -3590,6 +3593,7 @@
                 <input type="text" id="cfgCal" placeholder="you@gmail.com" autocomplete="off" autocapitalize="off" />
                 <small>Use the Gmail address for the calendar you want to display.</small>
               </label>
+              <p id="agendaStatus" hidden></p>
             </div>
           </details>
           <details class="setup-card">
@@ -4395,6 +4399,19 @@
 
       /* ---------- Google Sheet sync (Apps Script web app) ---------- */
       const configured = () => !!(cfg.url && cfg.token);
+      let lastSync = Number(lsRead("nt_last_sync", 0)) || 0;
+      function renderLastSync() {
+        $("lastSync").textContent = lastSync
+          ? "Last synced " + new Date(lastSync).toLocaleString("en-IN", {
+              day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
+            })
+          : "No sync yet";
+      }
+      function recordSync() {
+        lastSync = Date.now();
+        lsWrite("nt_last_sync", lastSync);
+        renderLastSync();
+      }
       const apiUrl = (params) =>
         cfg.url +
         (cfg.url.includes("?") ? "&" : "?") +
@@ -4521,7 +4538,8 @@
           if (dc && S.cu === configVersion) S.dirtyC = 0;
           persist();
           acknowledged = true;
-          setSync("ok", "Synced " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
+          setSync("ok", "Synced");
+          recordSync();
         } catch (e) {
           setSync(
             "err",
@@ -4534,11 +4552,13 @@
       }
       async function pull() {
         if (!configured()) return;
+        const connection = cfg;
         setSync("busy", "Syncing…");
         try {
           const res = await fetch(apiUrl({ token: cfg.token }));
           const j = await res.json();
           if (!j.ok) throw new Error(j.error || "rejected");
+          if (cfg !== connection) return;
           (j.days || []).forEach((row) => {
             const k = String(row.date);
             const r = fromRow(row, rec(k));
@@ -4577,6 +4597,7 @@
           releaseSched();
           render();
           await push();
+          if (cfg === connection && $("sync").classList.contains("ok")) recordSync();
         } catch (e) {
           setSync(
             "err",
@@ -6518,14 +6539,12 @@
       let EV = lsRead("nt_ev", { d: "", ev: [], err: "" });
       function renderEvents(isToday) {
         const ev = EV.d === todayStr() ? EV.ev : [],
-          show = isToday && (ev.length || EV.err);
+          show = isToday && ev.length;
+        const error = configured() && EV.d === todayStr() ? EV.err : "";
+        $("agendaStatus").hidden = !error;
+        $("agendaStatus").textContent = error;
         $("evSec").hidden = !show;
         if (!show) return;
-        if (!ev.length) {
-          setHTML("events", '<p class="empty">' + esc(EV.err) + "</p>");
-          $("evhint").textContent = "";
-          return;
-        }
         const now = Date.now();
         setHTML(
           "events",
@@ -6975,9 +6994,11 @@
         renderGmail();
       }
       updateSetupStatus();
+      renderLastSync();
       $("cfgMedicine").checked = !!cfg.medicine;
       $("cfgDayEnd").value = validDayEnd(cfg.dayEnd);
       $("cfgSave").onclick = () => {
+        const previous = cfg;
         cfg = {
           url: $("cfgUrl").value.trim(),
           token: $("cfgToken").value.trim(),
@@ -6988,6 +7009,11 @@
           medicine: $("cfgMedicine").checked,
           dayEnd: validDayEnd($("cfgDayEnd").value),
         };
+        if (previous.url !== cfg.url || previous.token !== cfg.token) {
+          lastSync = 0;
+          lsWrite("nt_last_sync", lastSync);
+          renderLastSync();
+        }
         calKey = "";
         lsWrite("nt_cfg", cfg);
         checkDayRollover();
