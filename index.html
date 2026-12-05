@@ -2969,6 +2969,9 @@
       #dailySec .lcrow .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #dailySec .lcrow .step { gap: 3px; }
       #dailySec .lcrow .step output { min-width: 29px; font-size: 13px; }
+      .habit-editor { display: grid; gap: var(--s2); padding-block: var(--s2); border-bottom: 1px solid var(--line); }
+      .habit-editor .habit-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+      .habit-editor .habit-actions .key { min-height: 44px; }
     </style>
   </head>
   <body>
@@ -3927,9 +3930,9 @@
           for (const key of S.days[date]?.done || []) if (!firstTick.has(key)) firstTick.set(key, date);
         }
         return (Array.isArray(tasks) ? tasks : []).filter(t => t && t.k && t.t)
-          .map(t => ({ ...t, from: t.from || firstTick.get(t.k) || todayStr() }));
+          .map(t => BASE.some(base => base.k === t.k) ? t : { ...t, from: t.from || firstTick.get(t.k) || todayStr() });
       }
-      const needsHabitMigration = Array.isArray(S.tasks) && S.tasks.some(t => t?.k && t.t && !t.from);
+      const needsHabitMigration = Array.isArray(S.tasks) && S.tasks.some(t => t?.k && t.t && !t.from && !BASE.some(base => base.k === t.k));
       S.tasks = habitLifetimes(S.tasks);
       if (needsHabitMigration) lsWrite("nt_state", S);
       S.targets = Array.isArray(S.targets) ? S.targets.filter((t) => t && t.id && t.title && t.date) : [];
@@ -3941,8 +3944,16 @@
       S.exam = S.exam ? 1 : 0;
       S.wish = normWish(S.wish);
       S.sched = normSched(S.sched);
-      const habitsOn = date => [...BASE, ...S.tasks].filter(habit =>
-        (!habit.from || habit.from <= date) && (!habit.until || date < habit.until));
+      const habitPeriods = habit => habit.periods || [{ from: habit.from || "", until: habit.until || "" }];
+      function allHabits() {
+        const merged = new Map(BASE.map(habit => [habit.k, habit]));
+        for (const habit of S.tasks) merged.set(habit.k, { ...merged.get(habit.k), ...habit });
+        return [...merged.values()].map((habit, index) => ({ habit, index }))
+          .sort((a, b) => (a.habit.order ?? a.index) - (b.habit.order ?? b.index))
+          .map(({ habit }) => habit);
+      }
+      const habitsOn = date => allHabits().filter(habit => habitPeriods(habit)
+        .some(({ from, until }) => (!from || from <= date) && (!until || date < until)));
       const rebuild = () => { ITEMS = habitsOn(todayStr()); };
       rebuild();
       const persist = () => lsWrite("nt_state", S);
@@ -4265,7 +4276,7 @@
       const rec = (k) => S.days[k] || {};
       const isDone = (r, key) => (key === "lc" ? (r.lc || 0) >= LCGOAL : (r.done || []).includes(key));
       const score = (r, date = sel) => habitsOn(date).filter(i => isDone(r, i.k)).length;
-      const kept = (k) => score(rec(k), k) >= needFor(k, rec(k));
+      const kept = k => habitsOn(k).length > 0 && score(rec(k), k) >= needFor(k, rec(k));
       const hasData = (r, date) =>
         score(r, date) > 0 || (r.lc || 0) > 0 || r.win || (r.todos || []).length || (r.fm || 0) > 0 || (r.pushes || r.commits || 0) > 0;
 
@@ -4309,6 +4320,60 @@
         rebuild();
         input.value = "";
         touchConfig();
+      }
+      function updateHabit(habit, changes) {
+        const index = S.tasks.findIndex(task => task.k === habit.k);
+        const record = { ...(S.tasks[index] || { k: habit.k, t: habit.t }), ...changes };
+        if (index < 0) S.tasks.push(record);
+        else S.tasks[index] = record;
+      }
+      function moveHabit(key, direction) {
+        const habits = habitsOn(todayStr());
+        const index = habits.findIndex(habit => habit.k === key);
+        const other = index + direction;
+        if (index < 0 || other < 0 || other >= habits.length) return;
+        [habits[index], habits[other]] = [habits[other], habits[index]];
+        habits.forEach((habit, order) => updateHabit(habit, { order }));
+        rebuild();
+        touchConfig();
+      }
+      function changeHabitAvailability(key, restore) {
+        const habit = allHabits().find(h => h.k === key);
+        if (!habit) return;
+        const today = todayStr();
+        const previous = habitPeriods(habit);
+        const periods = previous.map(period => ({ ...period }));
+        const last = periods.at(-1);
+        if (restore && last.until && last.until < today) periods.push({ from: today, until: "" });
+        else last.until = restore ? "" : today;
+        updateHabit(habit, { periods });
+        rebuild();
+        touchConfig();
+        if (!restore) offerDeleteUndo(() => {
+          const current = S.tasks.find(task => task.k === key);
+          if (current?.periods === periods) updateHabit(current, { periods: previous });
+          rebuild();
+          touchConfig();
+        });
+      }
+      function habitEditorHTML(active) {
+        const ids = active.map(habit => habit.k);
+        const archived = allHabits().filter(habit => !ids.includes(habit.k));
+        return [...active, ...archived].map(habit => {
+          const key = esc(habit.k);
+          const title = esc(habit.t);
+          const index = ids.indexOf(habit.k);
+          const actions = index < 0
+            ? `<button class="key" type="button" data-restore-task="${key}">Restore</button>`
+            : `<button class="key" type="button" data-habit-up="${key}" aria-label="Move ${title} up" ${index === 0 ? "disabled" : ""}>↑</button>
+               <button class="key" type="button" data-habit-down="${key}" aria-label="Move ${title} down" ${index === active.length - 1 ? "disabled" : ""}>↓</button>
+               <button class="ghost" type="button" data-remove-task="${key}">Archive</button>`;
+          return `<li class="habit-editor">
+            <form class="inline-form" data-habit-name="${key}"><input aria-label="Name for ${title}" value="${title}" maxlength="80" required />
+              <button class="key" type="submit">Rename</button></form>
+            ${habit.s ? `<small>${esc(habit.s)}</small>` : ""}
+            <div class="habit-actions">${actions}</div></li>`;
+        }).join("");
       }
       function addTarget() {
         const title = $("targetTitle").value.trim(),
@@ -5845,13 +5910,13 @@
         $("prev").disabled = false;
         $("next").disabled = isToday;
         $("count").textContent = n + "/" + N;
-        $("pr").style.strokeDashoffset = 213.6 * (1 - n / N);
-        $("ring").classList.toggle("full", n === N);
-        const ok = n >= need;
+        $("pr").style.strokeDashoffset = 213.6 * (1 - n / (N || 1));
+        $("ring").classList.toggle("full", N > 0 && n === N);
+        const ok = kept(sel);
         $("keepnote").className = "keepnote" + (ok ? " ok" : "");
         $("keepnote").textContent =
           (isExam(sel, r) && !ok ? "Exam mode. " : "") +
-          (n === N
+          (!N ? "No active habits." : n === N
             ? "Perfect day."
             : ok
               ? "Day kept."
@@ -5859,12 +5924,14 @@
           (r.fm ? " " + fmtHM(r.fm) + " focused." : "");
         $("keeplabel").textContent = need + " of " + N + " ticks keeps a day";
 
-        $("dailySec").classList.toggle("editing", editing);
+        const editingToday = editing && isToday;
+        $("dailySec").classList.toggle("editing", editingToday);
+        $("editToggle").hidden = !isToday;
         $("editToggle").textContent = editing ? "Done" : "Edit";
         $("editToggle").setAttribute("aria-pressed", String(editing));
         setHTML(
           "daily",
-          active.map((it) => {
+          editingToday ? habitEditorHTML(active) : active.map((it) => {
             const on = isDone(r, it.k);
             if (it.lc) {
               const c = r.lc || 0;
@@ -5873,10 +5940,7 @@
             }
             const sub =
               it.k === "git" && r.pushes > 0 ? `${r.pushes} push${r.pushes > 1 ? "es" : ""} that day` : it.s;
-            const remove = isToday && it.k.startsWith("task-")
-              ? `<button class="key editonly" data-remove-task="${it.k}" aria-label="Archive ${esc(it.t)}">×</button>`
-              : "";
-            return `<li class="item-row"><button class="key item ${on ? "on" : ""}" data-k="${it.k}" aria-pressed="${on}"><span class="box">${on ? "✓" : ""}</span><span class="t">${esc(it.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>${remove}</li>`;
+            return `<li class="item-row"><button class="key item ${on ? "on" : ""}" data-k="${esc(it.k)}" aria-pressed="${on}"><span class="box">${on ? "✓" : ""}</span><span class="t">${esc(it.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button></li>`;
           }).join(""),
         );
         $("dailyhint").textContent = (r.lc || 0) > 0 ? r.lc + " LeetCode" : "";
@@ -5911,7 +5975,7 @@
           const dd = addDays(mon, i),
             k = fmt(dd),
             c = score(rec(k), k);
-          strip += `<div class="day ${k === T ? "today" : ""} ${kept(k) ? "kept" : ""}" data-day="${k}" role="button" tabindex="0" aria-label="${k}"><div class="cell"><i style="height:${Math.min(1, c / habitsOn(k).length) * 100}%"></i></div>${"MTWTFSS"[i]}</div>`;
+          strip += `<div class="day ${k === T ? "today" : ""} ${kept(k) ? "kept" : ""}" data-day="${k}" role="button" tabindex="0" aria-label="${k}"><div class="cell"><i style="height:${Math.min(1, c / (habitsOn(k).length || 1)) * 100}%"></i></div>${"MTWTFSS"[i]}</div>`;
         }
         setHTML("strip", strip);
         setHTML(
@@ -5929,7 +5993,7 @@
         $("streakPill").textContent = cur > 0 ? cur + " day streak" : "No streak yet";
         $("streakPill").classList.toggle("hot", cur > 0);
         const keptN = keys.filter(kept).length,
-          perfect = keys.filter((k) => score(rec(k), k) === habitsOn(k).length).length;
+          perfect = keys.filter(k => kept(k) && score(rec(k), k) === habitsOn(k).length).length;
         const winN = keys.filter((k) => rec(k).win).length,
           lcTot = keys.reduce((a, k) => a + (rec(k).lc || 0), 0);
         const fmTot = keys.reduce((a, k) => a + (rec(k).fm || 0), 0);
@@ -6458,7 +6522,7 @@
             r = rec(k);
           keys.push(k);
           if (kept(k)) keptN++;
-          if (score(r, k) === habitsOn(k).length) perfect++;
+          if (kept(k) && score(r, k) === habitsOn(k).length) perfect++;
           lc += r.lc || 0;
           pushes += r.pushes || 0;
           if (r.win) wins.push([k, r.win]);
@@ -6828,17 +6892,11 @@
         } else if (b.dataset.removeTarget) {
           removeWithUndo(S.targets, b.dataset.removeTarget, touchConfig, () => S.targets);
         } else if (b.dataset.removeTask) {
-          const habit = S.tasks.find(t => t.k === b.dataset.removeTask);
-          if (!habit) return;
-          habit.until = todayStr();
-          rebuild();
-          touchConfig();
-          offerDeleteUndo(() => {
-            const current = S.tasks.find(t => t.k === habit.k);
-            if (current && current.until === habit.until) delete current.until;
-            rebuild();
-            touchConfig();
-          });
+          changeHabitAvailability(b.dataset.removeTask, false);
+        } else if (b.dataset.restoreTask) {
+          changeHabitAvailability(b.dataset.restoreTask, true);
+        } else if (b.dataset.habitUp || b.dataset.habitDown) {
+          moveHabit(b.dataset.habitUp || b.dataset.habitDown, b.dataset.habitUp ? -1 : 1);
         } else if (Object.keys(b.dataset).some((k) => k.startsWith("sched"))) schedClick(b);
         else if (Object.keys(b.dataset).some((k) => k.startsWith("wish"))) wishClick(b);
         else if (b.dataset.todoUndo) undoTodo(b.dataset.todoUndo);
@@ -6857,8 +6915,18 @@
       $("editToggle").onclick = () => {
         editing = !editing;
         render();
-        if (editing) $("taskInput").focus();
       };
+      $("daily").addEventListener("submit", event => {
+        const form = event.target.closest("[data-habit-name]");
+        if (!form) return;
+        event.preventDefault();
+        const habit = allHabits().find(h => h.k === form.dataset.habitName);
+        const name = form.querySelector("input").value.trim();
+        if (!habit || !name) return;
+        updateHabit(habit, { t: name, n: "" });
+        rebuild();
+        touchConfig();
+      });
       $("targetToggle").onclick = () => {
         const f = $("targetForm"),
           open = f.hidden;
