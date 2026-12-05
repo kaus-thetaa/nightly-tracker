@@ -2965,6 +2965,10 @@
       [data-view="today"] .ring b { font-size: 16px; }
       [data-view="today"] .nav { gap: 2px; }
       [data-view="today"] .nav .key { width: 44px; min-height: 44px; }
+      #dailySec:not(.editing) .t small { display: none; }
+      #dailySec .lcrow .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #dailySec .lcrow .step { gap: 3px; }
+      #dailySec .lcrow .step output { min-width: 29px; font-size: 13px; }
     </style>
   </head>
   <body>
@@ -3743,7 +3747,7 @@
         { k: "bed", t: "In bed by 12:00", n: "Bed by 12" },
         {
           k: "lc",
-          t: "Solve 3 LeetCode problems",
+          t: "LeetCode",
           s: "Fills in from LeetCode. Tap + if it is missing",
           lc: true,
           n: "LeetCode",
@@ -5864,7 +5868,7 @@
             const on = isDone(r, it.k);
             if (it.lc) {
               const c = r.lc || 0;
-              return `<li><div class="lcrow ${on ? "on" : ""}"><span class="box">${on ? "✓" : ""}</span><span class="t">${it.t}<small>${it.s}</small></span>
+              return `<li><div class="lcrow ${on ? "on" : ""}"><span class="box" aria-hidden="true">${on ? "✓" : ""}</span><span class="t">${esc(it.t)}<small>${esc(it.s)}</small></span>
         <span class="step"><button class="key" data-lc="-1" aria-label="One less problem">−</button><output aria-live="polite">${c}/${LCGOAL}</output><button class="key" data-lc="1" aria-label="One more problem">+</button></span></div></li>`;
             }
             const sub =
