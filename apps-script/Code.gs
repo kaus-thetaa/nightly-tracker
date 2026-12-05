@@ -170,15 +170,32 @@ function removeReminder() {
 }
 function testReminder() { nightlyReminder(true); }
 
+function reminderStreak_(byDate, today) {
+  const kept = key => Number(byDate[key] && byDate[key].kept) === 1;
+  const first = Object.keys(byDate).filter(key => key <= today && /^\d{4}-\d{2}-\d{2}$/.test(key) && kept(key)).sort()[0];
+  let current = 0, spent = false;
+  if (first) {
+    const date = new Date(first + 'T00:00:00Z');
+    for (let key = first; key <= today; date.setUTCDate(date.getUTCDate() + 1), key = date.toISOString().slice(0, 10)) {
+      if (date.getUTCDay() === 1) spent = false;
+      if (kept(key)) current++;
+      else if (key < today) {
+        if (current && !spent) spent = true;
+        else current = 0;
+      }
+    }
+  }
+  return { current, restAvailable: current > 0 && !spent };
+}
+
 function nightlyReminder(force) {
   const tz = Session.getScriptTimeZone(), now = new Date();
   const today = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
   const rows = read_('days', DAY_COLS), byDate = {};
   rows.forEach(function (r) { byDate[String(r.date)] = r; });
   const row = byDate[today];
-  if (!force && row && Number(row.kept) === 1) return;
-  let streak = 0, d = new Date(now.getTime() - 864e5);
-  while (byDate[Utilities.formatDate(d, tz, 'yyyy-MM-dd')] && Number(byDate[Utilities.formatDate(d, tz, 'yyyy-MM-dd')].kept) === 1) { streak++; d = new Date(d.getTime() - 864e5); }
+  const { current: streak, restAvailable } = reminderStreak_(byDate, today);
+  if (!force && ((row && Number(row.kept) === 1) || restAvailable)) return;
   const score = row ? Number(row.score) || 0 : 0;
   const late = Number(Utilities.formatDate(now, tz, 'H')) >= 22;
   const subject = (late ? 'Last call: ' : 'Nightly check-in: ') + (streak ? 'protect your ' + streak + ' day streak' : 'day not kept yet');

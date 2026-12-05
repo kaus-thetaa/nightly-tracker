@@ -2856,6 +2856,7 @@
       [data-view="today"] :is(.ghost, .chip, .key, summary) { min-height: 44px; }
       [data-view="today"] :is(.ghost, .chip, .key) { min-width: 44px; }
       .heat [data-day]:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
+      .heat i.rest, .legend i.rest, .day.rest .cell { box-shadow: inset 0 0 0 1px var(--accent-strong); }
     </style>
   </head>
   <body>
@@ -3174,6 +3175,7 @@
             <i style="background: color-mix(in srgb, var(--ok) 75%, var(--track))"></i>
             <i style="background: var(--ok)"></i>
             All
+            <i class="rest" aria-hidden="true"></i> Rest day
           </div>
         </section>
         <section class="block">
@@ -4761,27 +4763,30 @@
       }
 
       /* ---------- streaks and text ---------- */
-      function currentStreak() {
-        let d = parse(todayStr()),
-          n = 0;
-        if (!kept(fmt(d))) d = addDays(d, -1);
-        while (kept(fmt(d))) {
-          n++;
-          d = addDays(d, -1);
+      function streakStats(today = todayStr()) {
+        const keys = Object.keys(S.days).filter(key => key <= today && kept(key)).sort();
+        const keptDates = new Set(keys);
+        const restDays = new Set();
+        let current = 0, longest = 0, week = "", spent = false;
+        if (keys.length) {
+          for (let date = parse(keys[0]), key = fmt(date); key <= today; date = addDays(date, 1), key = fmt(date)) {
+            const weekStart = fmt(monday(date));
+            if (weekStart !== week) {
+              week = weekStart;
+              spent = false;
+            }
+            if (keptDates.has(key)) {
+              current++;
+              longest = Math.max(longest, current);
+            } else if (key < today) {
+              if (current && !spent) {
+                restDays.add(key);
+                spent = true;
+              } else current = 0;
+            }
+          }
         }
-        return n;
-      }
-      function longestStreak() {
-        const ks = Object.keys(S.days).filter(kept).sort();
-        let best = 0,
-          run = 0,
-          prev = null;
-        for (const k of ks) {
-          run = prev && fmt(addDays(parse(prev), 1)) === k ? run + 1 : 1;
-          best = Math.max(best, run);
-          prev = k;
-        }
-        return best;
+        return { current, longest, restDays, restAvailable: current > 0 && !spent };
       }
       /* ---------- wishlist ---------- */
       /* WISH-LOGIC:start */
@@ -5831,7 +5836,8 @@
           n = score(r),
           active = habitsOn(sel),
           N = active.length,
-          need = needFor(sel, r);
+          need = needFor(sel, r),
+          { current: cur, longest: best, restDays } = streakStats(T);
         $("title").textContent = isToday ? "Tonight" : "Looking back";
         $("date").textContent = d.toLocaleDateString("en-IN", {
           weekday: "short",
@@ -5847,7 +5853,7 @@
         $("keepnote").className = "keepnote" + (ok ? " ok" : "");
         $("keepnote").textContent =
           (isExam(sel, r) && !ok ? "Exam mode. " : "") +
-          (!N ? "No active habits." : n === N
+          (restDays.has(sel) ? "Rest day. Streak held." : !N ? "No active habits." : n === N
             ? "Perfect day."
             : ok
               ? "Day kept."
@@ -5906,7 +5912,8 @@
           const dd = addDays(mon, i),
             k = fmt(dd),
             c = score(rec(k), k);
-          strip += `<div class="day ${k === T ? "today" : ""} ${kept(k) ? "kept" : ""}" data-day="${k}" role="button" tabindex="0" aria-label="${k}"><div class="cell"><i style="height:${Math.min(1, c / (habitsOn(k).length || 1)) * 100}%"></i></div>${"MTWTFSS"[i]}</div>`;
+          const rest = restDays.has(k);
+          strip += `<div class="day ${k === T ? "today" : ""} ${kept(k) ? "kept" : rest ? "rest" : ""}" data-day="${k}" role="button" tabindex="0" aria-label="${k}${rest ? ", rest day" : ""}"><div class="cell"><i style="height:${Math.min(1, c / (habitsOn(k).length || 1)) * 100}%"></i></div>${"MTWTFSS"[i]}</div>`;
         }
         setHTML("strip", strip);
         setHTML(
@@ -5918,9 +5925,7 @@
         );
         renderHistory();
 
-        const keys = Object.keys(S.days),
-          cur = currentStreak(),
-          best = longestStreak();
+        const keys = Object.keys(S.days);
         $("streakPill").textContent = cur > 0 ? cur + " day streak" : "No streak yet";
         $("streakPill").classList.toggle("hot", cur > 0);
         const keptN = keys.filter(kept).length,
@@ -5956,7 +5961,9 @@
               total = habitsOn(k).length,
               f = c / total,
               lv = c === 0 ? 0 : f < 0.5 ? 1 : f < 0.75 ? 2 : f < 1 ? 3 : 4;
-            heat += `<i class="${lv ? "l" + lv : ""} ${k === T ? "now" : ""}" role="button" data-day="${k}" tabindex="${k === T ? 0 : -1}" aria-label="${k}: ${c} of ${total} habits" title="${k}: ${c}/${total}"></i>`;
+            const rest = restDays.has(k);
+            const label = `${k}: ${c} of ${total} habits${rest ? ", rest day" : ""}`;
+            heat += `<i class="${lv ? "l" + lv : ""} ${k === T ? "now" : ""} ${rest ? "rest" : ""}" role="button" data-day="${k}" tabindex="${k === T ? 0 : -1}" aria-label="${label}" title="${label}"></i>`;
           }
         setHTML("heat", heat);
 
@@ -7077,11 +7084,11 @@
           r = rec(todayStr()),
           need = needFor(todayStr(), r),
           n = score(r, todayStr()),
-          show = isToday && (now.getHours() >= 22 || fmt(now) !== todayStr()) && n < need;
+          { current: streak, restAvailable } = streakStats(),
+          show = isToday && !restAvailable && (now.getHours() >= 22 || fmt(now) !== todayStr()) && n < need;
         $("riskBanner").hidden = !show;
         if (!show) return;
-        const streak = currentStreak(),
-          end = dayBoundary(addDays(parse(todayStr()), 1));
+        const end = dayBoundary(addDays(parse(todayStr()), 1));
         $("riskTitle").textContent = streak > 0 ? "Your " + streak + " day streak is at risk" : "Today is not kept yet";
         $("riskText").textContent =
           need - n + " more tick" + (need - n === 1 ? "" : "s") + " to keep it. " + formatDuration(end - now) + " left.";
