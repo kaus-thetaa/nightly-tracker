@@ -2216,14 +2216,22 @@
         margin-top: 4px;
       }
       #todoForm {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      #todoForm .todo-date-options {
+        grid-column: 1 / -1;
+        display: none;
+        align-items: center;
         flex-wrap: wrap;
+        gap: var(--s2);
       }
-      #todoForm #todoInput {
+      #todoForm.show-schedule .todo-date-options, #todoForm.has-schedule .todo-date-options { display: flex; }
+      #todoForm .todo-date-options input {
         flex: 1 1 100%;
-      }
-      #todoForm #todoTime,
-      #todoForm #todoDate {
-        flex: 1 1 110px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
       }
 
       /* ---------- 12. Polish: lighter surfaces, hover reveal, motion ---------- */
@@ -3047,9 +3055,13 @@
           <button class="carry" id="carry" hidden></button>
           <form class="inline-form" id="todoForm">
             <input type="text" id="todoInput" maxlength="100" placeholder="Add a todo" aria-label="Add a todo" />
-            <input type="time" id="todoTime" aria-label="Optional todo time" />
-            <input type="date" id="todoDate" aria-label="Send to a later day (optional)" title="Send to a later day (optional)" />
             <button class="key" type="submit">Add</button>
+            <div class="todo-date-options">
+              <button class="chip" id="todoTimeChip" type="button" aria-controls="todoTime" aria-expanded="false">Time</button>
+              <button class="chip" id="todoDateChip" type="button" aria-controls="todoDate" aria-expanded="false">Date</button>
+              <input type="time" id="todoTime" aria-label="Optional todo time" hidden />
+              <input type="date" id="todoDate" aria-label="Send to a later day (optional)" hidden />
+            </div>
           </form>
           <details class="sub" id="schedBox" hidden>
             <summary>
@@ -5509,6 +5521,11 @@
         input.value = "";
         $("todoTime").value = "";
         $("todoDate").value = "";
+        for (const id of ["todoTime", "todoDate"]) {
+          $(id).hidden = true;
+          $(id + "Chip").setAttribute("aria-expanded", "false");
+        }
+        updateTodoDateOptions();
         if (/^\d{4}-\d{2}-\d{2}$/.test(due) && due > todayStr()) {
           S.sched.push({ id: uid("s"), t, at, due });
           touchConfig();
@@ -6943,6 +6960,32 @@
       $("todoForm").addEventListener("submit", (e) => {
         e.preventDefault();
         addTodo();
+      });
+      function updateTodoDateOptions() {
+        const time = $("todoTime").value;
+        const date = $("todoDate").value;
+        $("todoTimeChip").textContent = time ? formatTodoTime(time) : "Time";
+        $("todoDateChip").textContent = date ? schedShort(date) : "Date";
+        $("todoForm").classList.toggle("has-schedule", !!(time || date));
+      }
+      ["todoTime", "todoDate"].forEach(id => {
+        const input = $(id);
+        const chip = $(id + "Chip");
+        chip.onclick = () => {
+          input.hidden = !input.hidden;
+          chip.setAttribute("aria-expanded", String(!input.hidden));
+          if (!input.hidden) input.focus();
+        };
+        input.addEventListener("change", updateTodoDateOptions);
+      });
+      $("todoInput").addEventListener("focus", () => $("todoForm").classList.add("show-schedule"));
+      function dismissTodoDateOptions(target) {
+        if ($("todoForm").contains(target)) return;
+        $("todoForm").classList.remove("show-schedule");
+      }
+      document.addEventListener("click", event => dismissTodoDateOptions(event.target));
+      document.addEventListener("keyup", event => {
+        if (event.key === "Tab") dismissTodoDateOptions(document.activeElement);
       });
       $("targetForm").addEventListener("submit", (e) => {
         e.preventDefault();
