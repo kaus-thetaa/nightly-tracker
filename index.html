@@ -4347,6 +4347,10 @@
       function setSync(state, text) {
         $("sync").className = "sync " + state;
         $("synctext").textContent = text;
+        const badge = document.querySelector('[data-setup-status="sync"]');
+        badge.textContent = !configured() ? "Not connected" :
+          state === "ok" ? "Connected" : state === "err" ? "Sync unavailable" : "Checking…";
+        badge.classList.toggle("connected", state === "ok");
       }
       const toRow = (k, r) => {
         const o = { date: k };
@@ -4568,6 +4572,7 @@
         }
       }
       function renderGithub(g, err) {
+        setSetupStatus("github", !cfg.gh ? "Not connected" : g ? "Connected" : "Unavailable", !!g);
         if (!g) {
           $("ghTotal").innerHTML = "";
           $("ghMatrix").innerHTML = "";
@@ -4624,6 +4629,7 @@
       }
       async function loadLeetcode() {
         if (!configured()) {
+          setSetupStatus("leetcode", cfg.lc ? "Needs sync" : "Not connected");
           $("lcStats").innerHTML = "";
           $("lcRecent").innerHTML = "";
           $("lcNote").className = "stat-note";
@@ -4631,6 +4637,7 @@
           return;
         }
         if (!cfg.lc) {
+          setSetupStatus("leetcode", "Not connected");
           $("lcNote").textContent = "Add your LeetCode username in Setup.";
           return;
         }
@@ -4642,6 +4649,7 @@
           const lc = j.leetcode;
           if (!lc) throw new Error("Update Code.gs and redeploy to enable LeetCode");
           if (lc.error) throw new Error(lc.error);
+          setSetupStatus("leetcode", "Connected", true);
           LCSTAT = { total: Number(lc.total) || 0, at: Date.now() };
           lsWrite("nt_lc", LCSTAT);
           $("lcStats").innerHTML = [
@@ -4682,6 +4690,7 @@
             });
           return true;
         } catch (e) {
+          setSetupStatus("leetcode", "Unavailable");
           $("lcStats").innerHTML = "";
           $("lcRecent").innerHTML = "";
           $("lcNote").className = "stat-note bad";
@@ -6733,18 +6742,16 @@
         lsWrite("nt_backup_dismissed", true);
         $("backupHint").hidden = true;
       };
+      function setSetupStatus(name, text, connected = false) {
+        const badge = document.querySelector(`[data-setup-status="${name}"]`);
+        badge.textContent = text;
+        badge.classList.toggle("connected", connected);
+      }
       function updateSetupStatus() {
-        const states = {
-          sync: !!(cfg.url && cfg.token),
-          github: !!cfg.gh,
-          leetcode: !!cfg.lc,
-          calendar: !!cfg.cal,
-        };
-        document.querySelectorAll("[data-setup-status]").forEach((el) => {
-          const connected = states[el.dataset.setupStatus];
-          el.textContent = connected ? "Connected" : "Not connected";
-          el.classList.toggle("connected", connected);
-        });
+        setSetupStatus("sync", configured() ? "Checking…" : "Not connected");
+        setSetupStatus("github", cfg.gh ? "Checking…" : "Not connected");
+        setSetupStatus("leetcode", cfg.lc ? (configured() ? "Checking…" : "Needs sync") : "Not connected");
+        setSetupStatus("calendar", cfg.cal ? "Calendar ID saved" : "Not connected");
         renderGmail();
       }
       updateSetupStatus();
