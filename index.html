@@ -3853,7 +3853,6 @@
           : ["DSA", "College", "Project", "Reading", "Other"];
       S.pipe = Array.isArray(S.pipe) ? S.pipe.filter((p) => p && p.id && p.co) : [];
       S.exam = S.exam ? 1 : 0;
-      delete S.plan;
       S.wish = normWish(S.wish);
       S.sched = normSched(S.sched);
       const habitsOn = date => [...BASE, ...S.tasks].filter(habit =>
@@ -4307,6 +4306,7 @@
         o.focusmin = r.fm || 0;
         o.todos = JSON.stringify(r.todos || []);
         o.focustags = JSON.stringify(r.ft || {});
+        o.extra = JSON.stringify({ done: (r.done || []).filter(key => !SIMPLE.includes(key)), carried: !!r.carried });
         return o;
       };
       const toWeekRow = (k, w) => ({
@@ -4327,14 +4327,18 @@
           return {};
         }
       };
-      function fromRow(row) {
+      function fromRow(row, local = {}) {
         let todos = [];
         try {
           const t = JSON.parse(row.todos || "[]");
           if (Array.isArray(t)) todos = t;
         } catch (e) {}
+        const extra = parseJ(row.extra);
+        const custom = Array.isArray(extra.done) ? extra.done : (local.done || []);
         return {
-          done: SIMPLE.filter((x) => Number(row[x]) === 1),
+          done: [...new Set([...SIMPLE.filter(x => Number(row[x]) === 1),
+            ...custom.filter(key => typeof key === "string" && !SIMPLE.includes(key))])],
+          carried: !!(local.carried || extra.carried),
           lc: Number(row.lc) || 0,
           win: String(row.win || ""),
           commits: Number(row.commits) || 0,
@@ -4378,6 +4382,7 @@
               targets: S.targets,
               labels: S.labels,
               pipe: S.pipe,
+              plan: S.plan,
               exam: S.exam,
               wish: S.wish,
               sched: S.sched,
@@ -4412,7 +4417,7 @@
           if (!j.ok) throw new Error(j.error || "rejected");
           (j.days || []).forEach((row) => {
             const k = String(row.date);
-            const r = fromRow(row);
+            const r = fromRow(row, rec(k));
             if (r.u > (rec(k).u || 0)) S.days[k] = Object.assign({}, rec(k).gitOff ? { gitOff: 1 } : {}, r);
           });
           (j.weeks || []).forEach((row) => {
@@ -4437,6 +4442,7 @@
               S.pipe = c.pipe.filter((p) => p && p.id && p.co);
             }
             S.exam = c.exam ? 1 : 0;
+            if (Object.hasOwn(c, "plan")) S.plan = c.plan;
             if (c.wish && typeof c.wish === "object") S.wish = normWish(c.wish);
             if (Array.isArray(c.sched)) S.sched = normSched(c.sched);
             S.cu = Number(c.u);

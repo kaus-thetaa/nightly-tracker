@@ -3,7 +3,7 @@
 // 2. Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone.
 const TOKEN = 'CHANGE_ME_TO_A_LONG_RANDOM_STRING';
 
-const DAY_COLS  = ['date','read','skin','journal','wake','bed','git','focus','lc','win','commits','score','kept','updated','focusmin','todos','exam','focustags'];
+const DAY_COLS  = ['date','read','skin','journal','wake','bed','git','focus','lc','win','commits','score','kept','updated','focusmin','todos','exam','focustags','extra'];
 const WEEK_COLS = ['week','flute','guitar','harm','redo','updated','priority','fix'];
 const CONFIG_COLS = ['key','value','updated'];
 
@@ -17,7 +17,7 @@ function sheet_(name, cols) {
   sh.getRange(1, 1, sh.getMaxRows(), 1).setNumberFormat('@');           // keep dates as plain text
   const w = cols.indexOf('win');
   if (w >= 0) sh.getRange(1, w + 1, sh.getMaxRows(), 1).setNumberFormat('@'); // stop text starting with = from becoming a formula
-  ['todos', 'focustags', 'priority', 'fix'].forEach(function (name) {
+  ['todos', 'focustags', 'priority', 'fix', 'extra'].forEach(function (name) {
     const t = cols.indexOf(name);
     if (t >= 0) sh.getRange(1, t + 1, sh.getMaxRows(), 1).setNumberFormat('@');
   });
@@ -59,15 +59,24 @@ function doPost(e) {
   try {
     (b.days || []).forEach(r => upsert_('days', DAY_COLS, r, 'date'));
     (b.weeks || []).forEach(r => upsert_('weeks', WEEK_COLS, r, 'week'));
-    if (b.config) upsert_('config', CONFIG_COLS, { key: 'config', value: JSON.stringify({ tasks: b.config.tasks || [], targets: b.config.targets || [], labels: b.config.labels || [], pipe: b.config.pipe || [], exam: b.config.exam ? 1 : 0, plan: b.config.plan || null, wish: b.config.wish || null, sched: b.config.sched || [] }), updated: b.config.u || Date.now() }, 'key');
-  } finally { lock.releaseLock(); }
+    if (b.config) {
+      const existing = readConfig_();
+      const plan = Object.prototype.hasOwnProperty.call(b.config, 'plan') ? b.config.plan : existing && existing.plan;
+      upsert_('config', CONFIG_COLS, { key: 'config', value: JSON.stringify({ tasks: b.config.tasks || [], targets: b.config.targets || [], labels: b.config.labels || [], pipe: b.config.pipe || [], exam: b.config.exam ? 1 : 0, plan, wish: b.config.wish || null, sched: b.config.sched || [] }), updated: b.config.u || Date.now() }, 'key');
+    }
+  } finally {
+    try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  }
   return out_({ ok: true });
 }
 function upsert_(name, cols, row, key) {
   const sh = sheet_(name, cols), n = sh.getLastRow();
   const keys = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(r => String(r[0])) : [];
   const idx = keys.indexOf(String(row[key]));
-  const vals = cols.map(c => row[c] === undefined ? '' : row[c]);
+  const extra = cols.indexOf('extra');
+  const previousExtra = idx >= 0 && extra >= 0 && row.extra === undefined
+    ? sh.getRange(idx + 2, extra + 1).getValue() : '';
+  const vals = cols.map(c => c === 'extra' && row[c] === undefined ? previousExtra : row[c] === undefined ? '' : row[c]);
   if (idx < 0) sh.appendRow(vals); else sh.getRange(idx + 2, 1, 1, cols.length).setValues([vals]);
 }
 
