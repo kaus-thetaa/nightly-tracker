@@ -10,6 +10,7 @@
     <title>Nightly Check-in</title>
     <link
       rel="stylesheet"
+      crossorigin="anonymous"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap"
     />
     <style>
@@ -2954,6 +2955,8 @@
       .more-grid .more-link::after { content: "›"; color: var(--muted); }
       #deleteToast { position: fixed; z-index: 30; inset-inline-end: 1rem; bottom: calc(5rem + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .75rem; padding: .35rem .65rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); }
       #backupHint { display: flex; align-items: center; gap: .5rem; font-size: 12px; color: var(--muted); }
+      #storageError, #updateReady { position: fixed; z-index: 30; top: 1rem; inset-inline-end: 1rem; max-width: calc(100vw - 2rem); background: var(--surface-2); border: 1px solid var(--line); padding: .65rem; border-radius: var(--r-md); }
+      #storageError:not([hidden]) + #updateReady { top: 5rem; }
     </style>
   </head>
   <body>
@@ -3649,6 +3652,8 @@
         </section>
       </div>
     </main>
+    <p id="storageError" role="alert" hidden>Could not save on this device. Free some browser storage or enable site storage before closing.</p>
+    <button class="key" id="updateReady" type="button" hidden>Updated · Reload</button>
     <aside id="deleteToast" hidden><span role="status" id="deleteMessage"></span><button class="key" id="deleteUndo" type="button">Undo</button></aside>
 
     <div class="sheet" id="keysSheet" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" hidden>
@@ -3858,10 +3863,18 @@
           return d;
         }
       };
-      const lsWrite = (k, v) => {
+      const failedStorage = new Set();
+      const lsWrite = (k, v, raw = false) => {
         try {
-          localStorage.setItem(k, JSON.stringify(v));
-        } catch (e) {}
+          localStorage.setItem(k, raw ? v : JSON.stringify(v));
+          failedStorage.delete(k);
+          $("storageError").hidden = failedStorage.size === 0;
+          return true;
+        } catch {
+          failedStorage.add(k);
+          $("storageError").hidden = false;
+          return false;
+        }
       };
       cfg = Object.assign(cfg, lsRead("nt_cfg", {}));
       let sel = todayStr(), lastToday = sel, editing = false, ITEMS = [];
@@ -3937,7 +3950,7 @@
       let Career = normCareer(lsRead("nt_career", {}));
       function saveCareer() {
         try {
-          localStorage.setItem("nt_career", JSON.stringify(Career));
+          if (!lsWrite("nt_career", Career)) throw new Error("Local storage unavailable");
           $("careerSaveStatus").textContent = "Saved locally on this device";
           $("careerSaveStatus").classList.remove("bad");
           return true;
@@ -4218,7 +4231,7 @@
         const r = JSON.parse(JSON.stringify(rec(k)));
         fn(r);
         r.done = r.done || [];
-        r.u = Date.now();
+        r.u = Math.max(Date.now(), (Number(r.u) || 0) + 1);
         if (k === todayStr()) r.ex = S.exam ? 1 : 0;
         S.days[k] = r;
         S.dirtyD[k] = 1;
@@ -4240,7 +4253,7 @@
         });
       }
       function touchConfig() {
-        S.cu = Date.now();
+        S.cu = Math.max(Date.now(), (Number(S.cu) || 0) + 1);
         S.dirtyC = 1;
         persist();
         render();
@@ -4337,7 +4350,7 @@
         const s = new Set(w.done || []);
         s.has(key) ? s.delete(key) : s.add(key);
         w.done = [...s];
-        w.u = Date.now();
+        w.u = Math.max(Date.now(), (Number(w.u) || 0) + 1);
         S.weeks[wk] = w;
         S.dirtyW[wk] = 1;
         persist();
@@ -4444,6 +4457,9 @@
           return;
         }
         pushing = true;
+        const connection = cfg;
+        const configVersion = S.cu;
+        let acknowledged = false;
         try {
           const payload = {
             token: cfg.token,
@@ -4469,18 +4485,22 @@
           });
           const j = await res.json();
           if (!j.ok) throw new Error(j.error || "rejected");
-          dk.forEach((k) => delete S.dirtyD[k]);
-          wk.forEach((k) => delete S.dirtyW[k]);
-          if (dc) S.dirtyC = 0;
+          if (cfg !== connection) return;
+          for (const row of payload.days) if ((rec(row.date).u || 0) === row.updated) delete S.dirtyD[row.date];
+          for (const row of payload.weeks) if ((S.weeks[row.week]?.u || 0) === row.updated) delete S.dirtyW[row.week];
+          if (dc && S.cu === configVersion) S.dirtyC = 0;
           persist();
+          acknowledged = true;
           setSync("ok", "Synced " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
         } catch (e) {
           setSync(
             "err",
-            e.message === "bad token" ? "Token does not match Code.gs" : "Offline. Will retry when you reopen.",
+            e.message === "bad token" ? "Token does not match Code.gs" : "Could not sync. Changes are queued.",
           );
+        } finally {
+          pushing = false;
+          if (cfg !== connection || (acknowledged && (Object.keys(S.dirtyD).length || Object.keys(S.dirtyW).length || S.dirtyC))) schedulePush();
         }
-        pushing = false;
       }
       async function pull() {
         if (!configured()) return;
@@ -5596,7 +5616,7 @@
               medicine.entries[key] = { key, checked: previous[item], updated: 0, pending: true };
             }
           }
-          localStorage.setItem("nt_medicine_sync", JSON.stringify(medicine));
+          lsWrite("nt_medicine_sync", medicine);
         } catch {}
       }
       let medicineBusy = false;
@@ -5628,7 +5648,7 @@
             if (current?.pending && current !== sent.get(row.key)) continue;
             entries[row.key] = row;
           }
-          localStorage.setItem("nt_medicine_sync", JSON.stringify({ entries }));
+          if (!lsWrite("nt_medicine_sync", { entries })) throw new Error("Local storage unavailable");
           medicine = { entries };
           renderMedicine();
           medicineStatus("Synced with Google Sheets");
@@ -5664,7 +5684,7 @@
         const entry = { key, checked: input.checked, updated, pending: true };
         const next = { entries: { ...medicine.entries, [key]: entry } };
         try {
-          localStorage.setItem("nt_medicine_sync", JSON.stringify(next));
+          if (!lsWrite("nt_medicine_sync", next)) throw new Error("Local storage unavailable");
           medicine = next;
           $("medicineStatus").textContent = "Saved on this device";
           syncMedicine();
@@ -6356,7 +6376,7 @@
         w.pri = pri;
         w.fix = fix;
         w.done = w.done || [];
-        w.u = Date.now();
+        w.u = Math.max(Date.now(), (Number(w.u) || 0) + 1);
         S.weeks[wk] = w;
         S.dirtyW[wk] = 1;
         persist();
@@ -6615,9 +6635,7 @@
         document.querySelectorAll(".view").forEach((v) => (v.hidden = v.dataset.view !== name));
         const selectedTab = ["today", "timer", "career", "learning", "more"].includes(name) ? name : "more";
         document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === selectedTab)));
-        try {
-          localStorage.setItem("nt_tab", name);
-        } catch (e) {}
+        lsWrite("nt_tab", name, true);
         if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
         if (name === "calendar") renderCal();
         renderMini();
@@ -6834,6 +6852,7 @@
       setInterval(checkDayRollover, 60000);
       setInterval(() => { if (!document.hidden) syncMedicine(); }, 60000);
       window.addEventListener("online", syncMedicine);
+      window.addEventListener("online", pull);
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
           saveDayDrafts();
@@ -6936,7 +6955,32 @@
       else setSync("", "Saved on this device. Add the Google Sheet in Setup to back it up.");
       loadStats();
       loadEvents();
-      if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+      if ("serviceWorker" in navigator) {
+        let reloadRequested = false;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (reloadRequested) location.reload();
+        });
+        navigator.serviceWorker.register("sw.js").then(registration => {
+          const offerUpdate = () => {
+            const worker = registration.waiting;
+            if (!worker || !navigator.serviceWorker.controller) return;
+            $("updateReady").hidden = false;
+            $("updateReady").onclick = () => {
+              saveDayDrafts();
+              if (!persist()) return;
+              reloadRequested = true;
+              worker.postMessage("SKIP_WAITING");
+            };
+          };
+          offerUpdate();
+          registration.addEventListener("updatefound", () => {
+            const worker = registration.installing;
+            worker?.addEventListener("statechange", () => {
+              if (worker.state === "installed") offerUpdate();
+            });
+          });
+        }).catch(() => {});
+      }
     </script>
   </body>
 </html>
