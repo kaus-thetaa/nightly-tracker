@@ -2971,7 +2971,7 @@
           <div class="events" id="events"></div>
         </section>
 
-        <details class="career-panel">
+        <details class="career-panel" id="winBox">
           <summary>Win of the day</summary>
           <div class="career-panel-body">
           <textarea
@@ -4241,6 +4241,7 @@
         schedulePush();
       }
       function toggle(key) {
+        const ticking = !isDone(rec(sel), key);
         patchDay(sel, (r) => {
           const s = new Set(r.done);
           if (s.has(key)) {
@@ -4252,6 +4253,7 @@
           }
           r.done = [...s];
         });
+        if (ticking) tickFeedback();
       }
       function touchConfig() {
         S.cu = Math.max(Date.now(), (Number(S.cu) || 0) + 1);
@@ -4388,10 +4390,13 @@
           r.carried = 1;
         });
       }
-      const bumpLc = (n) =>
+      function bumpLc(n) {
+        const count = rec(sel).lc || 0;
         patchDay(sel, (r) => {
           r.lc = Math.max(0, (r.lc || 0) + n);
         });
+        if (count < LCGOAL && count + n >= LCGOAL) tickFeedback();
+      }
       function saveWin() {
         const v = $("win").value.trim().slice(0, 300);
         if (v === (rec(sel).win || "")) return;
@@ -4403,6 +4408,7 @@
         const wk = fmt(monday(parse(sel)));
         const w = JSON.parse(JSON.stringify(S.weeks[wk] || {}));
         const s = new Set(w.done || []);
+        const ticking = !s.has(key);
         s.has(key) ? s.delete(key) : s.add(key);
         w.done = [...s];
         w.u = Math.max(Date.now(), (Number(w.u) || 0) + 1);
@@ -4411,6 +4417,7 @@
         persist();
         render();
         schedulePush();
+        if (ticking) tickFeedback();
       }
       function openDay(k) {
         saveWin();
@@ -5471,6 +5478,7 @@
         patchDay(sel, r => {
           r.todos.find(todo => todo.id === id).d = finishing ? 1 : 0;
         });
+        if (finishing) tickFeedback();
         if (finishing && !showDone) todoNote("Done: " + t.t, `<button class="chip" data-todo-undo="${esc(id)}">Undo</button>`);
         else if (!finishing) $("todoUndo").hidden = true;
       }
@@ -5868,6 +5876,7 @@
           if (!lsWrite("nt_medicine_sync", next)) throw new Error("Local storage unavailable");
           medicine = next;
           $("medicineStatus").textContent = "Saved on this device";
+          if (entry.checked) tickFeedback();
           syncMedicine();
         } catch {
           input.checked = !input.checked;
@@ -5876,8 +5885,36 @@
         const count = $("medicineList").querySelectorAll(":checked").length;
         $("medicineCount").textContent = count + "/" + medicineFor(sel).length;
       });
+      let eveningOpened = "";
+      let previousRingDay = "", previouslyKept = false;
+      const animatedKeptDays = new Set();
+      function tickFeedback() {
+        try { navigator.vibrate?.(10); } catch {}
+      }
+      function openEveningWin(now = new Date()) {
+        const today = logicalToday(now);
+        if (eveningOpened && eveningOpened !== today) {
+          $("winBox").open = false;
+          eveningOpened = "";
+        }
+        if (sel === today && eveningOpened !== today && (now.getHours() >= 21 || fmt(now) !== today)) {
+          $("winBox").open = true;
+          eveningOpened = today;
+        }
+      }
+      function celebrateKeptDay(today, isKept) {
+        const newlyKept = sel === today && previousRingDay === today && !previouslyKept && isKept;
+        previousRingDay = sel;
+        previouslyKept = isKept;
+        if (!newlyKept || document.hidden || $("winBox").closest(".view").hidden ||
+            animatedKeptDays.has(today) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        animatedKeptDays.add(today);
+        $("ring").animate?.([{ transform: "scale(1)" }, { transform: "scale(1.045)" }, { transform: "scale(1)" }],
+          { duration: 420, easing: "ease-in-out" });
+      }
       function render() {
         renderMedicine();
+        openEveningWin();
         $("backupHint").hidden = configured() || !!lsRead("nt_backup_dismissed", false);
         const d = parse(sel),
           T = todayStr(),
@@ -5900,6 +5937,7 @@
         $("pr").style.strokeDashoffset = 213.6 * (1 - n / (N || 1));
         $("ring").classList.toggle("full", N > 0 && n === N);
         const ok = kept(sel);
+        celebrateKeptDay(T, ok);
         $("keepnote").className = "keepnote" + (ok ? " ok" : "");
         $("keepnote").textContent =
           (isExam(sel, r) && !ok ? "Exam mode. " : "") +
@@ -7284,6 +7322,7 @@
           rebuild();
           render();
         }
+        openEveningWin();
         releaseSched();
       }
       function saveDayDrafts() {
