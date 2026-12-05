@@ -3281,9 +3281,9 @@
               <p class="stat-note" id="lcNote"></p>
             </div>
             <div class="stat-card">
-              <h3>GitHub commits, 12 weeks</h3>
+              <h3>GitHub pushes, 12 weeks</h3>
               <div class="stat-values" id="ghTotal"><span>Waiting</span></div>
-              <div class="heat" id="ghMatrix" aria-label="GitHub commit map"></div>
+              <div class="heat" id="ghMatrix" aria-label="GitHub push map"></div>
               <p class="stat-note" id="ghNote"></p>
             </div>
           </div>
@@ -3581,7 +3581,7 @@
             <summary>
               <span>
                 GitHub
-                <small>Public push activity and commit heatmap</small>
+                <small>Public pushes and activity heatmap</small>
               </span>
               <span class="status" data-setup-status="github">Not connected</span>
             </summary>
@@ -4225,7 +4225,7 @@
       const score = (r, date = sel) => habitsOn(date).filter(i => isDone(r, i.k)).length;
       const kept = (k) => score(rec(k), k) >= needFor(k, rec(k));
       const hasData = (r, date) =>
-        score(r, date) > 0 || (r.lc || 0) > 0 || r.win || (r.todos || []).length || (r.fm || 0) > 0 || (r.commits || 0) > 0;
+        score(r, date) > 0 || (r.lc || 0) > 0 || r.win || (r.todos || []).length || (r.fm || 0) > 0 || (r.pushes || r.commits || 0) > 0;
 
       function patchDay(k, fn) {
         const r = JSON.parse(JSON.stringify(rec(k)));
@@ -4393,7 +4393,7 @@
         o.focusmin = r.fm || 0;
         o.todos = JSON.stringify(r.todos || []);
         o.focustags = JSON.stringify(r.ft || {});
-        o.extra = JSON.stringify({ done: (r.done || []).filter(key => !SIMPLE.includes(key)), carried: !!r.carried });
+        o.extra = JSON.stringify({ done: (r.done || []).filter(key => !SIMPLE.includes(key)), carried: !!r.carried, pushes: r.pushes });
         return o;
       };
       const toWeekRow = (k, w) => ({
@@ -4429,6 +4429,7 @@
           lc: Number(row.lc) || 0,
           win: String(row.win || ""),
           commits: Number(row.commits) || 0,
+          pushes: Number.isInteger(extra.pushes) ? extra.pushes : local.pushes,
           fm: Number(row.focusmin) || 0,
           todos,
           ft: parseJ(row.focustags),
@@ -4559,7 +4560,7 @@
       async function ghFetch(force) {
         if (!cfg.gh) throw new Error("no user");
         const c = lsRead("nt_gh", null);
-        if (!force && c && c.dayEnd === validDayEnd(cfg.dayEnd) && c.user === cfg.gh && Date.now() - c.at < 10 * 60 * 1000) return c;
+        if (!force && c?.unit === "pushes" && c.dayEnd === validDayEnd(cfg.dayEnd) && c.user === cfg.gh && Date.now() - c.at < 10 * 60 * 1000) return c;
         const days = {};
         let total = 0;
         for (let page = 1; page <= 3; page++) {
@@ -4573,15 +4574,14 @@
           if (!ev.length) break;
           ev.forEach((e) => {
             if (e.type === "PushEvent") {
-              const n = (e.payload && e.payload.size) || 1,
-                k = logicalToday(new Date(e.created_at));
-              days[k] = (days[k] || 0) + n;
-              total += n;
+              const k = logicalToday(new Date(e.created_at));
+              days[k] = (days[k] || 0) + 1;
+              total++;
             }
           });
           if (ev.length < 100) break;
         }
-        const out = { user: cfg.gh, dayEnd: validDayEnd(cfg.dayEnd), at: Date.now(), days, total };
+        const out = { user: cfg.gh, unit: "pushes", dayEnd: validDayEnd(cfg.dayEnd), at: Date.now(), days, total };
         lsWrite("nt_gh", out);
         return out;
       }
@@ -4589,12 +4589,12 @@
         try {
           const g = await ghFetch(force),
             t = todayStr(),
-            commits = g.days[t] || 0,
+            pushes = g.days[t] || 0,
             r = rec(t);
-          const needTick = commits > 0 && !isDone(r, "git") && !r.gitOff;
-          if (commits !== (r.commits || 0) || needTick)
+          const needTick = pushes > 0 && !isDone(r, "git") && !r.gitOff;
+          if (pushes !== (r.pushes || 0) || needTick)
             patchDay(t, (x) => {
-              x.commits = commits;
+              x.pushes = pushes;
               if (needTick) {
                 const s = new Set(x.done);
                 s.add("git");
@@ -4616,7 +4616,7 @@
           return;
         }
         $("ghTotal").innerHTML =
-          `<span><b>${g.total}</b>commits in the last 90 days</span><span><b>${Object.keys(g.days).length}</b>active days</span>`;
+          `<span><b>${g.total}</b>recent public pushes</span><span><b>${Object.keys(g.days).length}</b>active days</span>`;
         const start = addDays(monday(new Date()), -11 * 7),
           T = todayStr();
         let h = "";
@@ -4628,7 +4628,7 @@
               continue;
             }
             const n = g.days[k] || 0;
-            h += `<i class="${n >= 6 ? "l4" : n >= 4 ? "l3" : n >= 2 ? "l2" : n ? "l1" : ""} ${k === T ? "now" : ""}" title="${k}: ${n} commit${n === 1 ? "" : "s"}"></i>`;
+            h += `<i class="${n >= 6 ? "l4" : n >= 4 ? "l3" : n >= 2 ? "l2" : n ? "l1" : ""} ${k === T ? "now" : ""}" title="${k}: ${n} push${n === 1 ? "" : "es"}"></i>`;
           }
         setHTML("ghMatrix", h);
         $("ghNote").className = "stat-note";
@@ -5575,7 +5575,8 @@
                     if (isDone(r, it.k)) chips.push(`<i>${esc(it.n || it.t.slice(0, 14))}</i>`);
                   });
                   if (r.lc) chips.push(`<i class="x">${r.lc} LC solved</i>`);
-                  if (r.commits) chips.push(`<i class="x">${r.commits} commit${r.commits > 1 ? "s" : ""}</i>`);
+                  if (r.pushes) chips.push(`<i class="x">${r.pushes} push${r.pushes > 1 ? "es" : ""}</i>`);
+                  else if (r.commits) chips.push(`<i class="x">GitHub activity logged</i>`);
                   if (r.fm) chips.push(`<i class="x">${r.fm} min focus</i>`);
                   const td = r.todos || [];
                   if (td.length) chips.push(`<i class="x">${td.filter((t) => t.d).length}/${td.length} todos</i>`);
@@ -5743,7 +5744,7 @@
         <span class="step"><button class="key" data-lc="-1" aria-label="One less problem">−</button><output aria-live="polite">${c}/${LCGOAL}</output><button class="key" data-lc="1" aria-label="One more problem">+</button></span></div></li>`;
             }
             const sub =
-              it.k === "git" && r.commits > 0 ? `${r.commits} commit${r.commits > 1 ? "s" : ""} pushed today` : it.s;
+              it.k === "git" && r.pushes > 0 ? `${r.pushes} push${r.pushes > 1 ? "es" : ""} that day` : it.s;
             const remove = isToday && it.k.startsWith("task-")
               ? `<button class="key editonly" data-remove-task="${it.k}" aria-label="Archive ${esc(it.t)}">×</button>`
               : "";
@@ -6322,7 +6323,7 @@
         let keptN = 0,
           perfect = 0,
           lc = 0,
-          commits = 0;
+          pushes = 0;
         const wins = [];
         for (let i = 0; i < 7; i++) {
           const k = fmt(addDays(mon, i)),
@@ -6331,7 +6332,7 @@
           if (kept(k)) keptN++;
           if (score(r, k) === habitsOn(k).length) perfect++;
           lc += r.lc || 0;
-          commits += r.commits || 0;
+          pushes += r.pushes || 0;
           if (r.win) wins.push([k, r.win]);
         }
         const tt = tagTotals(keys),
@@ -6343,7 +6344,7 @@
             [keptN + "/7", "days kept"],
             [perfect, "perfect days"],
             [lc, "LeetCode solved"],
-            [commits, "commits"],
+            [pushes, "GitHub pushes"],
             [Math.round(tt.total / 6) / 10 + "h", "focused"],
             [wd + "/" + WEEKLY.length, "weekly goals"],
           ]
