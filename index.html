@@ -1737,9 +1737,6 @@
       .today-cols .col > * {
         order: 3;
       }
-      #evSec {
-        order: 1;
-      }
       #dailySec {
         order: 2;
       }
@@ -2957,6 +2954,17 @@
       #backupHint { display: flex; align-items: center; gap: .5rem; font-size: 12px; color: var(--muted); }
       #storageError, #updateReady { position: fixed; z-index: 30; top: 1rem; inset-inline-end: 1rem; max-width: calc(100vw - 2rem); background: var(--surface-2); border: 1px solid var(--line); padding: .65rem; border-radius: var(--r-md); }
       #storageError:not([hidden]) + #updateReady { top: 5rem; }
+      [data-view="today"] { gap: var(--s4); }
+      [data-view="today"] .top { gap: var(--s2); padding: var(--s3); background: var(--surface); box-shadow: none; }
+      [data-view="today"] .top h1 { font-size: clamp(24px, 7vw, 34px); }
+      [data-view="today"] .date { margin-block-start: 3px; font-size: 13px; }
+      [data-view="today"] .pill { margin-block-start: 4px; padding: 0; background: none; }
+      [data-view="today"] .pill.hot { color: var(--accent-strong); }
+      [data-view="today"] .top .keepnote { margin: 4px 0 0; padding: 0; font-size: 12px; }
+      [data-view="today"] .ring { width: 64px; height: 64px; }
+      [data-view="today"] .ring b { font-size: 16px; }
+      [data-view="today"] .nav { gap: 2px; }
+      [data-view="today"] .nav .key { width: 44px; min-height: 44px; }
     </style>
   </head>
   <body>
@@ -2967,10 +2975,6 @@
       <button class="mini-btn quiet" id="miniX" aria-label="Reset timer" title="Reset" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
     </div>
     <main>
-      <div class="topline">
-        <button class="kbd-hint" id="keysOpen" type="button" aria-haspopup="dialog">Shortcuts <kbd>?</kbd></button>
-      </div>
-
       <!-- TODAY -->
       <div class="view" data-view="today">
         <div class="top">
@@ -2978,6 +2982,7 @@
             <h1 id="title">Tonight</h1>
             <div class="date" id="date"></div>
             <span class="pill" id="streakPill"></span>
+            <p class="keepnote" id="keepnote"></p>
           </div>
           <div class="ring" id="ring" role="img" aria-label="Tonight progress">
             <svg viewBox="0 0 80 80" aria-hidden="true">
@@ -2990,15 +2995,6 @@
             <button class="key" id="prev" aria-label="Previous day">&#8249;</button>
             <button class="key" id="next" aria-label="Next day">&#8250;</button>
           </div>
-        </div>
-        <p class="keepnote" id="keepnote"></p>
-        <div id="backupHint" hidden><button class="ghost" type="button" data-tab="setup">Back up your data</button><button class="ghost" id="backupDismiss" type="button" aria-label="Dismiss backup hint">×</button></div>
-        <p class="keepnote" id="wkpri" hidden></p>
-        <button class="bannerline" id="wishLine" data-tab="wishlist" hidden></button>
-        <button class="carry" id="revNudge" hidden>Sunday night: do your weekly review</button>
-        <div class="risk" id="riskBanner" role="status" hidden>
-          <b id="riskTitle"></b>
-          <span id="riskText"></span>
         </div>
         <div class="today-cols">
           <div class="col">
@@ -3022,16 +3018,16 @@
             <small id="medicineStatus" role="status">Saved on this device</small>
           </div>
         </details>
+        <div id="backupHint" hidden><button class="ghost" type="button" data-tab="setup">Back up your data</button><button class="ghost" id="backupDismiss" type="button" aria-label="Dismiss backup hint">×</button></div>
+        <p class="keepnote" id="wkpri" hidden></p>
+        <button class="bannerline" id="wishLine" data-tab="wishlist" hidden></button>
+        <button class="carry" id="revNudge" hidden>Sunday night: do your weekly review</button>
+        <div class="risk" id="riskBanner" role="status" hidden>
+          <b id="riskTitle"></b>
+          <span id="riskText"></span>
+        </div>
           </div>
           <div class="col">
-          <section class="block" id="evSec" hidden>
-          <div class="sec-head">
-            <h2>Schedule</h2>
-            <span id="evhint"></span>
-          </div>
-          <div class="events" id="events"></div>
-        </section>
-
         <section class="block">
           <div class="sec-head">
             <h2>Todo</h2>
@@ -3055,6 +3051,14 @@
             </summary>
             <div class="sub-body"><div class="targets" id="sched"></div></div>
           </details>
+        </section>
+
+        <section class="block" id="evSec" hidden>
+          <div class="sec-head">
+            <h2>Schedule</h2>
+            <span id="evhint"></span>
+          </div>
+          <div class="events" id="events"></div>
         </section>
 
         <details class="career-panel">
@@ -3453,6 +3457,7 @@
       <!-- MORE -->
       <div class="view" data-view="more" hidden>
         <section class="career-intro"><h1>More</h1></section>
+        <button class="kbd-hint" id="keysOpen" type="button" aria-haspopup="dialog">Keyboard shortcuts <kbd>?</kbd></button>
         <div class="more-grid">
           <button class="more-link" data-tab="calendar"><b>Calendar</b><span>See your schedule</span></button>
           <button class="more-link" data-tab="log"><b>Log</b><span>Review days and weeks</span></button>
@@ -5829,10 +5834,9 @@
           need = needFor(sel, r);
         $("title").textContent = isToday ? "Tonight" : "Looking back";
         $("date").textContent = d.toLocaleDateString("en-IN", {
-          weekday: "long",
+          weekday: "short",
           day: "numeric",
-          month: "long",
-          year: "numeric",
+          month: "short",
         });
         $("prev").disabled = false;
         $("next").disabled = isToday;
@@ -5846,8 +5850,8 @@
           (n === N
             ? "Perfect day."
             : ok
-              ? "Day kept. Streak is safe."
-              : need - n + " more to keep this day (" + need + " of " + N + ").") +
+              ? "Day kept."
+              : need - n + " more to keep this day.") +
           (r.fm ? " " + fmtHM(r.fm) + " focused." : "");
         $("keeplabel").textContent = need + " of " + N + " ticks keeps a day";
 
