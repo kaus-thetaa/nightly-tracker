@@ -2857,6 +2857,11 @@
       [data-view="today"] :is(.ghost, .chip, .key) { min-width: 44px; }
       .heat [data-day]:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
       .heat i.rest, .legend i.rest, .day.rest .cell { box-shadow: inset 0 0 0 1px var(--accent-strong); }
+      #backupDialog { width: min(420px, calc(100% - 32px)); max-width: 100%; padding: var(--s5); color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md); }
+      #backupDialog::backdrop { background: rgba(0, 0, 0, .75); }
+      #backupDialog p { margin: var(--s3) 0; color: var(--muted); }
+      #backupDialog .row, #backupPreview .row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+      #backupFile { max-width: 100%; }
     </style>
   </head>
   <body>
@@ -3593,11 +3598,33 @@
             private repos. LeetCode problems you solve fill the counter for the day you solved them.
           </p>
         </section>
+        <details class="setup-card">
+          <summary>Backup</summary>
+          <div class="setup-fields">
+            <p>Save or restore a JSON copy of this device’s data. Connection credentials stay on this device.</p>
+            <button class="key" id="backupExport" type="button">Export JSON</button>
+            <label>Choose a backup file<input id="backupFile" type="file" accept=".json,application/json" /></label>
+            <p id="backupStatus" role="status"></p>
+            <div id="backupPreview" hidden>
+              <p id="backupCounts"></p>
+              <div class="row"><button class="key big" id="backupImport" type="button">Import backup</button>
+                <button class="ghost" id="backupCancel" type="button">Cancel</button></div>
+            </div>
+          </div>
+        </details>
       </div>
     </main>
     <p id="storageError" role="alert" hidden>Could not save on this device. Free some browser storage or enable site storage before closing.</p>
     <button class="key" id="updateReady" type="button" hidden>Updated · Reload</button>
     <aside id="deleteToast" hidden><span role="status" id="deleteMessage"></span><button class="key" id="deleteUndo" type="button">Undo</button></aside>
+    <dialog id="backupDialog" aria-labelledby="backupDialogTitle">
+      <h2 id="backupDialogTitle">Backup imported</h2>
+      <p id="backupDialogStatus" role="status">Open the restored data or undo this import.</p>
+      <div class="row">
+        <button class="key big" id="backupOpen" type="button">Open restored data</button>
+        <button class="key" id="backupUndo" type="button">Undo import</button>
+      </div>
+    </dialog>
 
       <div class="sheet" id="keysSheet" role="dialog" aria-modal="true" aria-labelledby="keysTitle" hidden>
         <div class="sheet-card">
@@ -3807,7 +3834,30 @@
         }
       };
       const failedStorage = new Set();
+      const backupJournalKey = "nightly-restore-in-progress";
+      let backupLocked = false;
+      function putBackupEntries(entries) {
+        const pairs = Object.entries(entries);
+        pairs.sort(([a, av], [b, bv]) =>
+          (av?.length || 0) - (localStorage.getItem(a)?.length || 0) -
+          ((bv?.length || 0) - (localStorage.getItem(b)?.length || 0)));
+        for (const [key, value] of pairs) {
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        }
+      }
+      try {
+        const interrupted = sessionStorage.getItem(backupJournalKey);
+        if (interrupted) {
+          putBackupEntries(JSON.parse(interrupted));
+          sessionStorage.removeItem(backupJournalKey);
+          $("backupStatus").textContent = "The unfinished import was undone.";
+        }
+      } catch {
+        $("storageError").hidden = false;
+      }
       const lsWrite = (k, v, raw = false) => {
+        if (backupLocked) return false;
         try {
           localStorage.setItem(k, raw ? v : JSON.stringify(v));
           failedStorage.delete(k);
@@ -4370,7 +4420,7 @@
       }
 
       /* ---------- Google Sheet sync (Apps Script web app) ---------- */
-      const configured = () => !!(cfg.url && cfg.token);
+      const configured = () => !backupLocked && !!(cfg.url && cfg.token);
       let lastSync = Number(lsRead("nt_last_sync", 0)) || 0;
       function renderLastSync() {
         $("lastSync").textContent = lastSync
@@ -7027,6 +7077,194 @@
         loadStats(true);
         loadEvents();
       };
+
+      /* ---------- portable local backup ---------- */
+      const backupObject = value => !!value && typeof value === "object" && !Array.isArray(value);
+      const privateBackupKey = key => /^(?:oauth.*|gmailclient|clientid|clientsecret|token|accesstoken|refreshtoken|password|authorization)$/
+        .test(key.toLowerCase().replace(/^nt_/, "").replace(/[_-]/g, ""));
+      function scrubBackup(value) {
+        if (Array.isArray(value)) return value.map(scrubBackup);
+        if (!backupObject(value)) return value;
+        return Object.fromEntries(Object.entries(value).filter(([key]) => !privateBackupKey(key))
+          .map(([key, field]) => [key, scrubBackup(field)]));
+      }
+      function exportedValue(key, raw) {
+        let original;
+        try { original = JSON.parse(raw); } catch { return raw; }
+        const value = scrubBackup(original);
+        if (key === "nt_cfg" && backupObject(value) && value.url) {
+          try {
+            const endpoint = new URL(value.url);
+            value.url = endpoint.origin + endpoint.pathname;
+          } catch { value.url = ""; }
+        }
+        return JSON.stringify(value);
+      }
+      function backupEntries() {
+        return Object.fromEntries(Object.keys(localStorage).sort()
+          .filter(key => key.startsWith("nt_") && !privateBackupKey(key))
+          .map(key => [key, exportedValue(key, localStorage.getItem(key))]));
+      }
+      function validateBackupValue(key, raw) {
+        const id = value => typeof value === "string" && /^[\w-]{1,100}$/.test(value);
+        const iso = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && fmt(parse(value)) === value;
+        const optional = (o, name, check) => !Object.hasOwn(o, name) || check(o[name]);
+        const list = check => value => Array.isArray(value) && value.every(check);
+        const records = (check, keyCheck = () => true) => value => backupObject(value) &&
+          Object.entries(value).every(([id, item]) => keyCheck(id) && check(item));
+        const row = check => value => backupObject(value) && check(value);
+        const text = value => typeof value === "string";
+        const todo = row(o => id(o.id) && text(o.t) && optional(o, "at", value => text(value) && /^$|^\d{2}:\d{2}$/.test(value)));
+        const day = row(o => optional(o, "done", list(text)) && optional(o, "todos", list(todo)) &&
+          optional(o, "win", text) && optional(o, "ft", backupObject));
+        const period = row(o => optional(o, "from", value => value === "" || iso(value)) &&
+          optional(o, "until", value => value === "" || iso(value)));
+        const state = row(o => optional(o, "days", records(day, iso)) &&
+          optional(o, "weeks", records(row(w => optional(w, "done", list(text)) && optional(w, "pri", text) && optional(w, "fix", text)), iso)) &&
+          optional(o, "dirtyD", records(() => true, iso)) && optional(o, "dirtyW", records(() => true, iso)) &&
+          optional(o, "tasks", list(row(t => id(t.k) && text(t.t) && period(t) && optional(t, "periods", p => !!p.length && list(period)(p))))) &&
+          optional(o, "targets", list(row(t => id(t.id) && text(t.title) && iso(t.date)))) &&
+          optional(o, "sched", list(row(t => todo(t) && iso(t.due)))));
+        const valid = {
+          nt_tab: value => TABS.includes(value) || Object.hasOwn(tabAliases, value),
+          nt_state: state,
+          nt_cfg: row(o => ["url", "gh", "lc", "cal", "dayEnd"].every(field => optional(o, field, text)) &&
+            optional(o, "url", value => !value || /^https?:\/\/[^\s]+$/.test(value))),
+          nt_career: row(o => ["applications", "outreach", "learning"].every(field => optional(o, field, list(backupObject)))),
+          nt_medicine_sync: row(o => records(row(entry => text(entry.key) && typeof entry.checked === "boolean" &&
+            Number.isSafeInteger(entry.updated)), k => /^\d{4}-\d{2}-\d{2}\/[\w-]{1,48}$/.test(k))(o.entries)),
+          nt_medicine_routine: row(o => validRoutine(o.items) && Number.isSafeInteger(o.updated)),
+          nt_timer: row(o => optional(o, "mode", value => ["timer", "watch"].includes(value)) &&
+            ["total", "base", "startAt", "logged"].every(field => optional(o, field, Number.isFinite))),
+          nt_ev: row(o => list(backupObject)(o.ev)),
+          nt_gh: row(o => backupObject(o.days)),
+          nt_lc: backupObject,
+          nt_wishview: backupObject,
+        };
+        const check = /^nt_medicine_\d{4}-\d{2}-\d{2}$/.test(key)
+          ? records(value => typeof value === "boolean", id)
+          : valid[key];
+        if (!check) return;
+        const value = key === "nt_tab" && check(raw) ? raw : JSON.parse(raw);
+        if (backupObject(value) && Object.hasOwn(value, "__proto__")) throw new Error("Invalid property");
+        if (!check(value)) throw new Error("Invalid " + key);
+      }
+      function readBackup(fileText) {
+        const backup = JSON.parse(fileText);
+        if (!backupObject(backup) || backup.format !== "nightly-check-in" || backup.version !== 1 ||
+            !backupObject(backup.entries) || !Object.keys(backup.entries).length) throw new Error("Invalid backup");
+        const pairs = Object.entries(backup.entries);
+        if (pairs.some(([key, raw]) => !/^nt_[\w-]{1,120}$/.test(key) || typeof raw !== "string")) throw new Error("Invalid entry");
+        return Object.fromEntries(pairs.filter(([key]) => !privateBackupKey(key)).map(([key, raw]) => {
+          const safe = exportedValue(key, raw);
+          validateBackupValue(key, safe);
+          return [key, safe];
+        }));
+      }
+      let pendingBackup = null;
+      $("backupExport").onclick = () => {
+        try {
+          saveDayDrafts();
+          const data = JSON.stringify({ format: "nightly-check-in", version: 1, entries: backupEntries() }, null, 2);
+          const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+          const download = document.createElement("a");
+          download.href = url;
+          download.download = "nightly-check-in-" + fmt(new Date()) + ".json";
+          download.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          $("backupStatus").textContent = "Backup downloaded.";
+        } catch {
+          $("backupStatus").textContent = "Could not export this device’s data.";
+        }
+      };
+      function clearBackupPreview() {
+        pendingBackup = null;
+        $("backupPreview").hidden = true;
+        $("backupStatus").textContent = "";
+      }
+      $("backupCancel").onclick = () => {
+        clearBackupPreview();
+        $("backupFile").value = "";
+        $("backupFile").focus();
+      };
+      $("backupFile").onchange = async () => {
+        clearBackupPreview();
+        const file = $("backupFile").files[0];
+        if (!file) return;
+        try {
+          if (file.size > 16 * 1024 * 1024) throw new Error("Backup too large");
+          const entries = readBackup(await file.text());
+          if ($("backupFile").files[0] !== file) return;
+          if (!Object.keys(entries).length) throw new Error("No entries");
+          const state = JSON.parse(entries.nt_state || "{}");
+          const career = JSON.parse(entries.nt_career || "{}");
+          const keys = Object.keys(entries);
+          const replaced = keys.filter(key => localStorage.getItem(key) !== null).length;
+          $("backupCounts").textContent = [
+            [Object.keys(state.days || {}).length, "day"], [Object.keys(state.weeks || {}).length, "week"],
+            [career.applications?.length || 0, "application"], [career.outreach?.length || 0, "outreach record"],
+            [career.learning?.length || 0, "learning item"],
+            [Object.keys(JSON.parse(entries.nt_medicine_sync || "{}").entries || {}).length, "medicine checkmark"],
+          ].map(([count, label]) => count + " " + label + (count === 1 ? "" : "s")).join(" · ") +
+            ". " + replaced + " of " + keys.length + " entries will replace existing data.";
+          pendingBackup = entries;
+          $("backupPreview").hidden = false;
+        } catch {
+          if ($("backupFile").files[0] === file) $("backupStatus").textContent = "This file is not a valid Nightly Check-in backup.";
+        }
+      };
+      $("backupImport").onclick = () => {
+        if (!pendingBackup || backupLocked) return;
+        let journaled = false, before;
+        try {
+          saveDayDrafts();
+          const entries = { ...pendingBackup };
+          if (Object.hasOwn(entries, "nt_cfg")) {
+            const existing = lsRead("nt_cfg", {});
+            const imported = JSON.parse(entries.nt_cfg);
+            if (existing.token) imported.url = existing.url;
+            const credentials = Object.fromEntries(Object.entries(existing).filter(([key]) => privateBackupKey(key)));
+            entries.nt_cfg = JSON.stringify({ ...imported, ...credentials });
+          }
+          before = Object.fromEntries(Object.keys(entries).map(key => [key, localStorage.getItem(key)]));
+          sessionStorage.setItem(backupJournalKey, JSON.stringify(before));
+          journaled = backupLocked = true;
+          putBackupEntries(entries);
+          $("backupDialog").showModal();
+        } catch {
+          let undone = !journaled;
+          if (journaled) {
+            try {
+              putBackupEntries(before);
+              sessionStorage.removeItem(backupJournalKey);
+              undone = true;
+            } catch {}
+          }
+          backupLocked = !undone;
+          $("backupStatus").textContent = undone ? "Could not import the file. Your data was kept." :
+            "Import interrupted. Reload this tab to retry restoring your original data.";
+        }
+      };
+      function finishBackupImport(undo) {
+        try {
+          if (undo) {
+            const before = JSON.parse(sessionStorage.getItem(backupJournalKey));
+            putBackupEntries(before);
+          }
+          sessionStorage.removeItem(backupJournalKey);
+        } catch {
+          $("backupDialogStatus").textContent = "Could not finish. Free some browser storage and try again.";
+          return;
+        }
+        location.reload();
+      }
+      $("backupOpen").onclick = () => finishBackupImport(false);
+      $("backupUndo").onclick = () => finishBackupImport(true);
+      $("backupDialog").oncancel = event => {
+        event.preventDefault();
+        finishBackupImport(true);
+      };
+
       setInterval(updateCountdowns, 1000);
       setInterval(tick, 250);
       setInterval(() => loadStats(), 15 * 60 * 1000);
@@ -7123,7 +7361,7 @@
         if (!$("keysSheet").hidden && !$("keysSheet").contains(event.target)) $("keysClose").focus();
       });
       document.addEventListener("keydown", (e) => {
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if ($("backupDialog").open || e.ctrlKey || e.metaKey || e.altKey) return;
         if (!$("keysSheet").hidden) {
           if (e.key === "Tab") {
             e.preventDefault();
