@@ -489,6 +489,7 @@
       }
       .todo-priority {
         flex: none;
+        width: auto;
         min-width: 68px;
         min-height: 40px;
         padding: 0 8px;
@@ -3758,12 +3759,14 @@
         };
       }
       /* Todos sent to a later day wait here until that day comes. */
+      const TODO_PRIORITIES = ["high", "medium", "low"];
+      const todoPriority = value => TODO_PRIORITIES.includes(value) ? value : "medium";
       function normSched(a) {
         return (Array.isArray(a) ? a : [])
           .slice(0, 100)
           .map((x) =>
             x && typeof x.id === "string" && typeof x.t === "string" && x.t.trim() && /^\d{4}-\d{2}-\d{2}$/.test(x.due || "")
-              ? { id: x.id.slice(0, 40), t: x.t.trim().slice(0, 100), at: /^\d{2}:\d{2}$/.test(x.at || "") ? x.at : "", due: x.due }
+              ? { id: x.id.slice(0, 40), t: x.t.trim().slice(0, 100), at: /^\d{2}:\d{2}$/.test(x.at || "") ? x.at : "", due: x.due, priority: todoPriority(x.priority) }
               : null,
           )
           .filter(Boolean);
@@ -4246,7 +4249,7 @@
           undone = (prev.todos || []).filter((t) => !t.d);
         patchDay(sel, (r) => {
           r.todos = r.todos || [];
-          undone.forEach((t) => r.todos.push({ id: uid("t"), t: t.t, d: 0 }));
+          undone.forEach(t => r.todos.push({ id: uid("t"), t: t.t, at: t.at || "", priority: todoPriority(t.priority), d: 0 }));
           r.carried = 1;
         });
       }
@@ -5227,8 +5230,6 @@
         noteT = 0,
         bannerT = 0;
       const POP = new Set();
-      const todoPriorities = new Map();
-      const TODO_PRIORITIES = ["high", "medium", "low"];
       const REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       const schedShort = (iso) =>
         parse(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
@@ -5255,7 +5256,7 @@
           .filter(([, k]) => (seen.has(k) ? false : seen.add(k)));
       }
       function todoRow(t, day) {
-        const priority = todoPriorities.get(t.id) || "medium";
+        const priority = todoPriority(t.priority);
         const sub = [t.at ? formatTodoTime(t.at) : "", t.sch ? (t.sch === day ? "Scheduled" : "Due " + schedShort(t.sch)) : ""]
           .filter(Boolean)
           .join(" · ");
@@ -5321,7 +5322,7 @@
         const t = (rec(sel).todos || []).find((x) => x.id === id);
         if (!t) return;
         const sid = uid("s");
-        S.sched.push({ id: sid, t: t.t, at: t.at || "", due });
+        S.sched.push({ id: sid, t: t.t, at: t.at || "", due, priority: todoPriority(t.priority) });
         schedOpen = "";
         patchDay(sel, (r) => {
           r.todos = (r.todos || []).filter((x) => x.id !== id);
@@ -5339,7 +5340,7 @@
         setTimeout(() => POP.clear(), 1600);
         patchDay(todayStr(), (r) => {
           r.todos = r.todos || [];
-          r.todos.push({ id, t: x.t, at: x.at, d: 0 });
+          r.todos.push({ id, t: x.t, at: x.at, priority: todoPriority(x.priority), d: 0 });
         });
         touchConfig();
         $("todoUndo").hidden = true;
@@ -5355,7 +5356,7 @@
           due.forEach((x) => {
             const id = uid("t");
             POP.add(id);
-            r.todos.push({ id, t: x.t, at: x.at, d: 0, sch: x.due });
+            r.todos.push({ id, t: x.t, at: x.at, priority: todoPriority(x.priority), d: 0, sch: x.due });
           });
         });
         touchConfig();
@@ -5416,8 +5417,10 @@
       $("todos").addEventListener("change", (e) => {
         const el = e.target.closest("[data-todo-priority]");
         if (!el || !TODO_PRIORITIES.includes(el.value)) return;
-        todoPriorities.set(el.dataset.todoPriority, el.value);
-        el.className = "todo-priority " + el.value;
+        patchDay(sel, r => {
+          const todo = (r.todos || []).find(t => t.id === el.dataset.todoPriority);
+          if (todo) todo.priority = el.value;
+        });
       });
       setInterval(releaseSched, 60000);
 
