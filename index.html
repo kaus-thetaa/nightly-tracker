@@ -3568,6 +3568,7 @@
                 <input type="checkbox" id="cfgMedicine" />
                 Sync medicine &amp; diet to this sheet
               </label>
+              <label>Day ends at <input type="time" id="cfgDayEnd" value="04:00" required /></label>
             </div>
           </details>
           <details class="setup-card">
@@ -3802,7 +3803,17 @@
       };
       const esc = (s) =>
         String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-      const todayStr = () => fmt(new Date());
+      const validDayEnd = value => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value || "") ? value : "04:00";
+      function dayBoundary(date) {
+        const [h, m] = validDayEnd(cfg.dayEnd).split(":").map(Number);
+        const day = new Date(date);
+        day.setHours(h, m, 0, 0);
+        return day;
+      }
+      function logicalToday(date = new Date()) {
+        return fmt(date < dayBoundary(date) ? addDays(date, -1) : date);
+      }
+      const todayStr = logicalToday;
       const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
       /* ---------- local state (works offline, survives reloads) ---------- */
@@ -3820,10 +3831,6 @@
         exam: 0,
       };
       let cfg = { url: "", token: "", gh: "kaus-thetaa", lc: "zMUiC6AML7", cal: "", gmailClient: "" };
-      let sel = todayStr(),
-        lastToday = todayStr(),
-        editing = false,
-        ITEMS = [];
       const lsRead = (k, d) => {
         try {
           const v = localStorage.getItem(k);
@@ -3837,6 +3844,8 @@
           localStorage.setItem(k, JSON.stringify(v));
         } catch (e) {}
       };
+      cfg = Object.assign(cfg, lsRead("nt_cfg", {}));
+      let sel = todayStr(), lastToday = sel, editing = false, ITEMS = [];
       S = Object.assign(S, lsRead("nt_state", {}));
       function habitLifetimes(tasks) {
         const firstTick = new Map();
@@ -3862,7 +3871,6 @@
         (!habit.from || habit.from <= date) && (!habit.until || date < habit.until));
       const rebuild = () => { ITEMS = habitsOn(todayStr()); };
       rebuild();
-      cfg = Object.assign(cfg, lsRead("nt_cfg", {}));
       const persist = () => lsWrite("nt_state", S);
       const APP_STAGES = ["Interested", "Preparing", "Applied", "Assessment", "Interview", "Offer", "Rejected"];
       const OUTREACH_STAGES = ["Draft", "Sent", "Replied", "Meeting", "Closed"];
@@ -3938,7 +3946,7 @@
       migrateLegacyPipeline(S.pipe);
       function careerDateLabel(date) {
         if (!date) return "";
-        const delta = Math.round((parse(date) - parse(todayStr())) / 864e5);
+        const delta = Math.round((parse(date) - parse(fmt(new Date()))) / 864e5);
         return delta < 0 ? `Overdue by ${-delta}d` : delta === 0 ? "Due today" : `Due in ${delta}d`;
       }
       function applicationHTML(x) {
@@ -4468,7 +4476,7 @@
       async function ghFetch(force) {
         if (!cfg.gh) throw new Error("no user");
         const c = lsRead("nt_gh", null);
-        if (!force && c && c.user === cfg.gh && Date.now() - c.at < 10 * 60 * 1000) return c;
+        if (!force && c && c.dayEnd === validDayEnd(cfg.dayEnd) && c.user === cfg.gh && Date.now() - c.at < 10 * 60 * 1000) return c;
         const days = {};
         let total = 0;
         for (let page = 1; page <= 3; page++) {
@@ -4483,14 +4491,14 @@
           ev.forEach((e) => {
             if (e.type === "PushEvent") {
               const n = (e.payload && e.payload.size) || 1,
-                k = fmt(new Date(e.created_at));
+                k = logicalToday(new Date(e.created_at));
               days[k] = (days[k] || 0) + n;
               total += n;
             }
           });
           if (ev.length < 100) break;
         }
-        const out = { user: cfg.gh, at: Date.now(), days, total };
+        const out = { user: cfg.gh, dayEnd: validDayEnd(cfg.dayEnd), at: Date.now(), days, total };
         lsWrite("nt_gh", out);
         return out;
       }
@@ -4547,7 +4555,7 @@
       function applyLcHistory(recent) {
         const by = {};
         recent.forEach((s) => {
-          const k = fmt(new Date(Number(s.ts) * 1000));
+          const k = logicalToday(new Date(Number(s.ts) * 1000));
           (by[k] = by[k] || new Set()).add(s.slug);
         });
         let changed = false;
@@ -4583,7 +4591,7 @@
           return;
         }
         try {
-          const since = Math.floor(new Date(new Date().setHours(0, 0, 0, 0)) / 1000);
+          const since = Math.floor(dayBoundary(parse(todayStr())) / 1000);
           const res = await fetch(apiUrl({ token: cfg.token, action: "stats", lc: cfg.lc, since }));
           const j = await res.json();
           if (!j.ok) throw new Error(j.error || "Stats unavailable");
@@ -4950,7 +4958,7 @@
 
         /* Today nudge: the soonest wish that is close and still short */
         const near = P.order.find((id) => P.rows[id].rem > 0 && P.rows[id].left !== null && P.rows[id].left <= 14 && P.rows[id].left >= -14),
-          showNudge = !!near && sel === todayStr();
+          showNudge = !!near && sel === fmt(new Date());
         $("wishLine").hidden = !showNudge;
         if (showNudge) {
           const r = P.rows[near];
@@ -5264,7 +5272,7 @@
         if (schedOpen === t.id)
           h += `<li class="sched-pop"><span>Send to</span>${schedChoices()
             .map(([l, k]) => `<button class="chip" data-sched-to="${t.id}" data-due="${k}">${esc(l)}</button>`)
-            .join("")}<input type="date" id="schedPick" min="${fmt(addDays(new Date(), 1))}" aria-label="Pick a date" /><button class="chip" data-sched-go="${t.id}">Send</button><button class="chip" data-sched-close>Close</button></li>`;
+            .join("")}<input type="date" id="schedPick" min="${fmt(addDays(parse(todayStr()), 1))}" aria-label="Pick a date" /><button class="chip" data-sched-go="${t.id}">Send</button><button class="chip" data-sched-close>Close</button></li>`;
         return h;
       }
       function toggleTodo(id) {
@@ -5369,7 +5377,7 @@
       }
       function renderSched() {
         const L = S.sched.slice().sort((a, b) => a.due.localeCompare(b.due) || a.t.localeCompare(b.t)),
-          tom = fmt(addDays(new Date(), 1));
+          tom = fmt(addDays(parse(todayStr()), 1));
         $("schedBox").hidden = !L.length;
         $("schedSum").textContent = L.length ? String(L.length) : "";
         $("todoDate").min = tom;
@@ -5422,7 +5430,6 @@
           if (todo) todo.priority = el.value;
         });
       });
-      setInterval(releaseSched, 60000);
 
       /* ---------- countdowns and targets ---------- */
       function formatDuration(ms) {
@@ -5435,10 +5442,9 @@
       }
       function updateCountdowns() {
         const now = new Date(),
-          tomorrow = new Date(now);
-        tomorrow.setHours(24, 0, 0, 0);
-        const weekEnd = addDays(monday(now), 7);
-        weekEnd.setHours(0, 0, 0, 0);
+          today = parse(todayStr()),
+          tomorrow = dayBoundary(addDays(today, 1)),
+          weekEnd = dayBoundary(addDays(monday(today), 7));
         $("dayLeft").textContent = formatDuration(tomorrow - now);
         $("weekLeft").textContent = formatDuration(weekEnd - now);
         document.querySelectorAll("[data-target-date]").forEach((el) => {
@@ -5871,18 +5877,27 @@
           }
         });
       }
-      function logFocus() {
-        const mins = Math.floor(tElapsed() / 60000),
+      function logFocus(endedAt = Date.now()) {
+        const elapsed = tElapsed(),
+          mins = Math.floor(elapsed / 60000),
           delta = mins - T.logged;
         if (delta > 0) {
           T.logged = mins;
           tSave();
           const L = curLabel();
-          patchDay(todayStr(), (r) => {
-            r.fm = (r.fm || 0) + delta;
-            r.ft = r.ft || {};
-            r.ft[L] = (r.ft[L] || 0) + delta;
-          });
+          const minutesByDay = {};
+          const completedAt = endedAt - (elapsed % 60000);
+          for (let offset = 0; offset < delta; offset++) {
+            const day = logicalToday(new Date(completedAt - offset * 60000 - 1));
+            minutesByDay[day] = (minutesByDay[day] || 0) + 1;
+          }
+          for (const [day, minutes] of Object.entries(minutesByDay)) {
+            patchDay(day, r => {
+              r.fm = (r.fm || 0) + minutes;
+              r.ft = r.ft || {};
+              r.ft[L] = (r.ft[L] || 0) + minutes;
+            });
+          }
         }
       }
       function beep() {
@@ -5953,11 +5968,12 @@
         if (!silent) tick();
       }
       function tFinish() {
+        const endedAt = T.startAt + Math.max(0, T.total - T.base);
         T.base = T.total;
         T.running = false;
         T.done = true;
         tSave();
-        logFocus();
+        logFocus(endedAt);
         wake(false);
         beep();
         tick();
@@ -6261,10 +6277,13 @@
         if (document.activeElement !== $("revPri")) $("revPri").value = w.pri || "";
       }
       function saveReview() {
+        saveReviewDraft($("revPri").value, $("revFix").value);
+      }
+      function saveReviewDraft(priority, fixText) {
         const wk = fmt(monday(parse(sel))),
           w = JSON.parse(JSON.stringify(S.weeks[wk] || {}));
-        const pri = $("revPri").value.trim().slice(0, 160),
-          fix = $("revFix").value.trim().slice(0, 160);
+        const pri = priority.trim().slice(0, 160),
+          fix = fixText.trim().slice(0, 160);
         if (pri === (w.pri || "") && fix === (w.fix || "")) return;
         w.pri = pri;
         w.fix = fix;
@@ -6677,6 +6696,7 @@
       }
       updateSetupStatus();
       $("cfgMedicine").checked = !!cfg.medicine;
+      $("cfgDayEnd").value = validDayEnd(cfg.dayEnd);
       $("cfgSave").onclick = () => {
         cfg = {
           url: $("cfgUrl").value.trim(),
@@ -6686,9 +6706,11 @@
           cal: $("cfgCal").value.trim(),
           gmailClient: $("cfgGmailClient").value.trim(),
           medicine: $("cfgMedicine").checked,
+          dayEnd: validDayEnd($("cfgDayEnd").value),
         };
         calKey = "";
         lsWrite("nt_cfg", cfg);
+        checkDayRollover();
         updateSetupStatus();
         Object.keys(S.days).forEach((k) => (S.dirtyD[k] = 1));
         Object.keys(S.weeks).forEach((k) => (S.dirtyW[k] = 1));
@@ -6709,17 +6731,40 @@
       setInterval(updateCountdowns, 1000);
       setInterval(tick, 250);
       setInterval(() => loadStats(), 15 * 60 * 1000);
+      function checkDayRollover() {
+        const today = logicalToday();
+        if (today !== lastToday) {
+          const viewingToday = sel === lastToday;
+          saveDayDrafts();
+          lastToday = today;
+          if (viewingToday || sel > today) {
+            sel = today;
+            const week = S.weeks[fmt(monday(parse(sel)))] || {};
+            $("win").value = rec(sel).win || "";
+            $("revPri").value = week.pri || "";
+            $("revFix").value = week.fix || "";
+          }
+          rebuild();
+          render();
+        }
+        releaseSched();
+      }
+      function saveDayDrafts() {
+        const priority = $("revPri").value;
+        const fix = $("revFix").value;
+        saveWin();
+        saveReviewDraft(priority, fix);
+      }
+      setInterval(checkDayRollover, 60000);
       setInterval(() => { if (!document.hidden) syncMedicine(); }, 60000);
       window.addEventListener("online", syncMedicine);
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
-          saveWin();
+          saveDayDrafts();
           push();
         } else {
-          if (sel === lastToday && todayStr() !== lastToday) sel = todayStr();
-          lastToday = todayStr();
+          checkDayRollover();
           if (T.running) wake(true);
-          releaseSched();
           render();
           pull();
           syncMedicine();
@@ -6739,12 +6784,11 @@
           r = rec(todayStr()),
           need = needFor(todayStr(), r),
           n = score(r, todayStr()),
-          show = isToday && now.getHours() >= 22 && n < need;
+          show = isToday && (now.getHours() >= 22 || fmt(now) !== todayStr()) && n < need;
         $("riskBanner").hidden = !show;
         if (!show) return;
         const streak = currentStreak(),
-          end = new Date(now);
-        end.setHours(24, 0, 0, 0);
+          end = dayBoundary(addDays(parse(todayStr()), 1));
         $("riskTitle").textContent = streak > 0 ? "Your " + streak + " day streak is at risk" : "Today is not kept yet";
         $("riskText").textContent =
           need - n + " more tick" + (need - n === 1 ? "" : "s") + " to keep it. " + formatDuration(end - now) + " left.";
