@@ -2953,6 +2953,7 @@
       .more-grid .more-link + .more-link { border-top: 1px solid var(--line); }
       .more-grid .more-link::after { content: "›"; color: var(--muted); }
       #deleteToast { position: fixed; z-index: 30; inset-inline-end: 1rem; bottom: calc(5rem + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .75rem; padding: .35rem .65rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); }
+      #backupHint { display: flex; align-items: center; gap: .5rem; font-size: 12px; color: var(--muted); }
     </style>
   </head>
   <body>
@@ -2988,6 +2989,7 @@
           </div>
         </div>
         <p class="keepnote" id="keepnote"></p>
+        <div id="backupHint" hidden><button class="ghost" type="button" data-tab="setup">Back up your data</button><button class="ghost" id="backupDismiss" type="button" aria-label="Dismiss backup hint">×</button></div>
         <p class="keepnote" id="wkpri" hidden></p>
         <button class="bannerline" id="wishLine" data-tab="wishlist" hidden></button>
         <button class="carry" id="revNudge" hidden>Sunday night: do your weekly review</button>
@@ -5651,6 +5653,7 @@
       });
       function render() {
         renderMedicine();
+        $("backupHint").hidden = configured() || !!lsRead("nt_backup_dismissed", false);
         const d = parse(sel),
           T = todayStr(),
           isToday = sel === T,
@@ -6726,6 +6729,10 @@
       $("cfgLc").value = cfg.lc;
       $("cfgCal").value = cfg.cal || "";
       $("cfgGmailClient").value = cfg.gmailClient || "";
+      $("backupDismiss").onclick = () => {
+        lsWrite("nt_backup_dismissed", true);
+        $("backupHint").hidden = true;
+      };
       function updateSetupStatus() {
         const states = {
           sync: !!(cfg.url && cfg.token),
@@ -6758,6 +6765,7 @@
         lsWrite("nt_cfg", cfg);
         checkDayRollover();
         updateSetupStatus();
+        $("backupHint").hidden = configured() || !!lsRead("nt_backup_dismissed", false);
         Object.keys(S.days).forEach((k) => (S.dirtyD[k] = 1));
         Object.keys(S.weeks).forEach((k) => (S.dirtyW[k] = 1));
         S.dirtyC = 1;
@@ -6898,8 +6906,9 @@
       });
 
       let startTab = location.hash.slice(1);
-      if (!TABS.includes(startTab)) startTab = lsRead("nt_tab", "today");
-      if (!configured() && !lsRead("nt_tab", null)) startTab = "setup";
+      if (!TABS.includes(startTab)) {
+        try { startTab = localStorage.getItem("nt_tab"); } catch { startTab = "today"; }
+      }
       showTab(startTab);
       if (configured()) pull();
       else setSync("", "Saved on this device. Add the Google Sheet in Setup to back it up.");
