@@ -1,141 +1,63 @@
 # Nightly Check-in
 
-One black page for your daily and weekly goals, wins, and consistency streaks. Runs from `index.html` with no build step. Data lives in your own Google Sheet, free.
+Nightly Check-in is a phone-first tracker for habits, todos, focus time, and weekly planning. `index.html` runs on its own with browser-local storage. Google Sheets sync is optional.
 
-## 1. Host it on GitHub Pages (2 minutes)
+## Find your way around
 
-```bash
-cd nightly-tracker
-git init
-git add .
-git commit -m "Nightly check-in"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/nightly-tracker.git
-git push -u origin main
+| Tab | What’s there |
+| --- | --- |
+| **Today** | Daily habits, todos, scheduled tasks, medicine and diet, and Win of the day. |
+| **Focus** | A countdown timer, stopwatch, focus labels, and a small timer that stays visible when you switch views. Pop-out is available where the browser supports it. |
+| **Progress** | **Overview** shows streaks, the 17-week heatmap, focus time, GitHub pushes, and LeetCode solves. **Week** shows the weekly review, weekly habits, and day-by-day history. |
+| **Plan** | **Goals** holds deadlines and Exam mode. **Career** holds internship applications, outreach, and the optional Gmail inbox. **Learning** holds roadmap milestones. |
+| **More** | Calendar, Wishlist, Setup, and keyboard shortcuts. |
+
+On a keyboard, press `1`–`5` to switch tabs, the arrow keys on Today to change days, `N` to focus the todo field, or `?` to see the shortcuts. Older links such as `#log`, `#goals`, and `#career` still work.
+
+## Using Today
+
+- **Habits.** Open **Daily → Edit** to add, rename, reorder, archive, or restore a habit. Adding or archiving applies from the current day and preserves historical scores. A day is kept at six ticks, or three in Exam mode, capped at the number of active habits. A missed day can protect an active streak once per Monday–Sunday week. It appears outlined and doesn’t add to the streak.
+- **Todos.** Focus the text field to reveal the optional **Time** and **Date** chips. Use a row’s **⋯** menu to set priority, send it to a later day, or delete it. **Scheduled** lets you change a date or bring a task to Today. **Show done** reveals completed tasks.
+- **Evening.** Win of the day opens at 9 PM. The tracking day rolls over at 4 AM by default. Change it under **More → Setup → Sync → Day ends at**. Deadline and Wishlist dates follow calendar days.
+- **Medicine.** Open **More → Setup → Medicine routine** to add or edit items or paste routine JSON. Checkmarks appear on Today for the dates and weekdays you choose.
+
+## Back up and sync
+
+### JSON backup
+
+Under **More → Setup → Backup**, use **Export JSON** to save a copy of this browser’s tracker data, including Career and Learning. Exports exclude the token and OAuth settings. To restore, choose the file, review the counts and replacement summary, then choose **Import backup**. You can undo the import before you open the restored data. On a new device, enter connection credentials separately.
+
+### Connect Google Sheets
+
+1. Open the Google Sheet you want to use and choose **Extensions → Apps Script**.
+2. Paste [`apps-script/Code.gs`](apps-script/Code.gs). In the Apps Script editor, replace the placeholder `TOKEN` with a long, random value and save. Keep that value out of Git and shared files.
+3. Choose **Deploy → New deployment → Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**, then deploy and authorize the script. Copy the URL ending in `/exec`. [Google’s web app guide](https://developers.google.com/apps-script/guides/web)
+4. On each device, open **More → Setup → Sync**, enter the same URL and token, and choose **Save and sync**. Setup shows the connection status and last successful sync.
+
+The script creates `days`, `weeks`, and `config` as needed. Sheet sync covers check-ins, todos, weekly reviews, habit definitions, deadlines, and Wishlist. Career, outreach, Learning, and connection settings are stored in the browser. Enable **Sync medicine & diet to this sheet** on each device that should share its routine and checkmarks. The first medicine sync creates the `medicine` tab.
+
+### Update an existing Apps Script deployment
+
+1. In **Extensions → Apps Script**, copy your existing `const TOKEN` line somewhere private.
+2. Paste the updated [`Code.gs`](apps-script/Code.gs), restore your original `TOKEN` line, and save.
+3. Choose **Deploy → Manage deployments**, edit the existing web app deployment, select **New version**, then **Deploy**. Approve any permissions the features you use require. The existing `/exec` URL is preserved. [Google’s deployment guide](https://developers.google.com/apps-script/concepts/deployments)
+4. Open **More → Setup → Save and sync** on a device with existing check-ins to send its saved data. The script adds the `extra` column for custom habit ticks at the end of the `days` sheet. Keep the existing columns in order.
+
+## Optional connections
+
+- **GitHub** counts recent public pushes and can tick the GitHub habit when it sees a push for the current tracking day. **LeetCode** uses the Sheets connection to load totals and recent accepted solves.
+- **Calendar** under More embeds the calendar address you set in Setup. To see your default calendar’s events on Today, grant Calendar access when deploying Apps Script.
+- **Gmail** under **Plan → Career** uses a Google OAuth web client ID from Setup. Enable the Gmail API for that project and authorize the tracker’s origin on the client. Use **Connect Gmail** to grant read-only access for the session. You can log a conversation to Outreach from the inbox.
+- **Email reminders** use the script’s project time zone. Run `installReminder` in Apps Script to install the evening triggers around 9 PM and 11 PM. A kept day or an available rest day suppresses the reminder. Run `testReminder` for a test email or `removeReminder` to stop them.
+
+## Run locally or host
+
+From the repository root, serve the static files:
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Create the empty repo `nightly-tracker` on GitHub first (public or private). Then: repo **Settings > Pages > Build and deployment > Source: Deploy from a branch > main / (root) > Save**.
-Your page appears at `https://YOUR-USERNAME.github.io/nightly-tracker/` in about a minute. (Pages on a private repo needs a paid plan, so keep the repo public. Your data is not in the repo.)
+Open [the local tracker](http://127.0.0.1:8765/). A local preview and the hosted app use separate browser storage. To publish with GitHub Pages, open **Settings → Pages**, select **Deploy from a branch**, and choose the publishing branch and **/(root)**. Updates to that branch publish the site. [GitHub Pages source settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
-## 2. Connect the Google Sheet backend (5 minutes)
-
-1. Go to sheets.new and create a blank sheet named **Nightly Check-in**.
-2. **Extensions > Apps Script**. Delete the sample code and paste all of `apps-script/Code.gs`.
-3. On the line `const TOKEN = '...'`, replace the text with a long random string (a password you make up). Keep it private. Press **Save**.
-4. **Deploy > New deployment > gear icon > Web app**.
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-   - Click **Deploy**, then **Authorize access** and accept the Google prompts (choose Advanced > Go to project if it warns).
-5. Copy the **Web app URL** (ends in `/exec`).
-6. Open your page. In **Setup**, paste the URL and your token, add your GitHub username, press **Save and sync**.
-
-The sheet creates three tabs by itself: `days` (one row per day, with todos and focus minutes), `weeks`, and `config` (your custom daily tasks and deadlines). You can add charts on top of them.
-
-If you edit Code.gs later, use **Deploy > Manage deployments > edit > New version** so the URL stays the same.
-
-## 3. Put it on your phone
-
-Open the Pages link in Chrome (Android) or Safari (iPhone), then **Add to Home Screen**. It opens full screen and works offline; ticks sync when you are back online.
-Do the Setup step once on each device.
-
-## Updating Code.gs (do this after every new version of the project)
-
-Your deployed Code.gs holds your real token, so do not paste the zip's copy over it blindly.
-
-1. Open the sheet, **Extensions > Apps Script**.
-2. Copy your real `TOKEN = '...'` line somewhere. Select all, paste the new `apps-script/Code.gs`, then put your real token back in the first line.
-3. Save, then **Deploy > Manage deployments > pencil icon > Version: New version > Deploy**. Allow the "connect to an external service" permission if asked. The web app URL stays the same.
-4. Open the page, go to Setup, press **Sync now**. Old sheets get the new columns (`focusmin`, `todos`) added automatically.
-
-
-## Reminders, calendar events and the other new bits (Code.gs update needed)
-
-After pasting the new Code.gs and redeploying (steps above), do these once:
-
-1. **Calendar events on Today**: redeploy and approve the Calendar permission. Today's events from your main Google Calendar then show at the top of Today.
-2. **Email reminders**: in the Apps Script editor pick `installReminder` in the toolbar, press Run, approve. You get an email at 9 PM and 11 PM only if the day is not kept yet, with your streak at risk. Run `testReminder` to send one now. Run `removeReminder` to stop. In Project Settings, set the time zone to Asia/Kolkata so the hours are right.
-3. **Exam mode** (Goals > Mode): a day is kept with 3 ticks instead of 6. Past days keep the rule they were logged under.
-4. **Focus labels** (Timer): pick DSA, College, Project and so on before you start; tap + for your own. Totals show in Progress and the weekly review.
-5. **Week review** (Log): the week's numbers, focus by label, your wins, plus "one thing to fix" and "next week's priority". On Sunday after 5 PM, Today nudges you to do it, and next week's Today shows the priority at the top.
-6. **Internship pipeline** (Goals, tap to expand): company, role, next action and date. Tap the status chip to move Target > Referral > Applied > OA > Interview > Offer > Rejected.
-
-## Plans (a Markdown file you can swap or switch off)
-
-A plan is one file in `plans/`, for example `plans/summer-2027.md`. It holds phases with dates, a daily floor, LeetCode checkpoints, deadlines, target companies with cutoffs, and rules. The app reads it and shows a quiet line on Today, a Plan card, a roadmap and a CGPA calculator on Goals, and the target companies inside the Internship pipeline.
-
-- Switch it on or off: Setup > Plan > Activate or Disable. Disabling hides everything from the plan and keeps your ticks.
-- Swap it: add a new file to `plans/`, list it in `plans/index.json`, push, then pick it in Setup and press Activate.
-- Try one without a file: Setup > Plan > Paste a plan instead.
-- Format and a blank template: `plans/README.md` and `plans/_template.md`.
-- Your ticks and target statuses are saved per plan id. Renaming an item resets its tick.
-- The phase end dates for Finals and Reset in `summer-2027.md` are assumed. Set your real last exam date. Stipends and cutoffs are unverified, so confirm them with the placement cell.
-- Code.gs changed (it now stores the plan setting): paste it over yours, keep your real TOKEN, then Deploy > Manage deployments > pencil > New version.
-
-## Wishlist (header gift icon on phones, a tab on laptop)
-
-Tap **+ Add** and fill name, cost, date and kind. You can still type everything into the name (`AirPods 15000 by 15 jan`, `Laptop 1.2L by march #dream`) and leave cost blank; a preview shows how it was read. Costs take k, L, lakh and the rupee sign. Tags are `#need`, `#want` (default) and `#dream`.
-
-- Set "I can set aside ₹ a month". Money goes to the earliest date first, and each wish gets a realistic finish date, on track or late.
-- Late wishes get a one-tap "Move to <date>". The summary shows the monthly amount needed to hit every date, with a "Use" button.
-- +500, +1,000 and +5,000 add to what you have saved. Edit sets exact numbers, a date and a link.
-- Wants and dreams show "Sleep on it" for their first 7 days. Needs do not.
-- Bought and Dropped are kept. Dropped shows the total you decided not to spend.
-- Funding order: switch between "Earliest date first" and "Needs first". Plan from "My budget" or "My real pace" (what you actually logged in the last 30 days).
-- "Set aside this month's amount" does the monthly check-in in one tap and can be undone. Each card shows % saved, months of saving left and when you last saved.
-- With 3+ wishes you get filter chips and a sort. Insights (collapsed) has a runway chart and your buying habits. Today shows a line when a wish is due within 2 weeks.
-- It syncs through the same config as the plan. Code.gs changed again (paste it over yours, keep your real TOKEN, New version).
-
-## Todo: hide done and send to a later day
-
-- Ticking a todo slides it away; "Show done (n)" brings finished ones back at the bottom. Undo shows for 5 seconds.
-- The clock button on a todo sends it to tomorrow, the weekend, Monday or any date. You can also pick a date when adding. Scheduled items sit in a "Scheduled" box where you can change the date, bring one to today, or cancel.
-- On the day, they pop into Today with a banner. This happens when the app is opened (no push or email).
-- Code.gs changed (adds `sched`): paste over yours, keep your real TOKEN, Manage deployments > pencil > New version.
-
-## Timer that stays on screen
-
-- Start the timer and leave the Timer tab: a small floating pill shows the time with pause/resume. Tap it to go back.
-- The pop-out button (on the pill and next to fullscreen on the Timer tab) opens a real always-on-top mini window on Chrome/Edge desktop. On other browsers that support picture-in-picture it uses a floating video clock instead. Where neither exists, the in-page pill is all you get.
-- If the tab is hidden for a long time the browser may slow the clock display; the time itself stays correct.
-
-## Look and feel
-
-Lighter surfaces, staggered fade-in per screen, smooth open/close on collapsible boxes. On laptops with a mouse, extra detail expands on hover (daily item notes, wish actions, todo buttons) and the tab bar shows only icons until you hover or open a tab. On phones everything stays visible.
-
-## Updating the page on GitHub
-
-```
-cd ~/Desktop/tracker
-unzip -o ~/Downloads/nightly-tracker.zip -d /tmp/nt && cp -r /tmp/nt/nightly-tracker/. .
-git add -A && git commit -m "Add log, timer, todos" && git push
-```
-
-Pages rebuilds in about a minute. Reload twice on your phone to get past the cache.
-
-## Screens
-
-- **Today**: daily checklist, a Todo list for that day (with "bring over unfinished from yesterday"), win of the day. Tap **Edit** by Daily to add or remove your own daily tasks; it stays hidden otherwise.
-- **Timer**: timer with presets and custom minutes, or a stopwatch. The expand button gives a fullscreen clock. Minutes you run are added to the day as focus time.
-- **Calendar**: your Google Calendar inside the app in dark mode (Week, Month, Agenda). Add your Gmail address under Setup first. It uses Google's embed, so you must be signed in to Google in that browser; if your phone blocks it, the Open Google Calendar button opens the real site. Google does not allow the full calendar site to be embedded, so this is the embed view.
-- **Laptop**: Today becomes two columns on wide screens. Press `?` for keyboard shortcuts (1 to 7 switch tabs, arrows change day, N adds a todo, Space starts and pauses the timer, F is fullscreen). After 10 PM, if the day is not kept, a banner shows how many ticks are left and what streak is at risk.
-- **Log**: week strip, weekly goals, and a day by day history showing what you ticked, LeetCode solved, commits, todos, focus minutes and the win. Tap any day (here, on the Progress map) to open it.
-- **Progress**: streaks, 17-week map, LeetCode and GitHub stats, recent LeetCode solves, wins.
-- **Goals**: countdowns and deadlines (tap **+ Add** to add one).
-- **Setup** and **Calendar**: on phones they are the two icons top right; on wide screens everything sits in a left sidebar.
-
-The quote on top is the `QUOTE` line near the top of the script in `index.html`.
-
-## What is automatic
-
-- **Update git projects** ticks itself when your public GitHub activity shows a push today, and shows the commit count. The Progress tab shows 90 days of pushes.
-- **LeetCode**: totals and your latest solves come from your profile. Each solve fills the counter on the day you solved it (LeetCode only exposes your last 20 accepted submissions, so older days cannot be rebuilt).
-- Streaks, longest streak, perfect days, the 17-week map and the countdown are computed from your data.
-- Syncing to the sheet happens a moment after every tap, and again when you reopen the page.
-- The "current focus" line changes by date following the Dec 2026 to Jun 2027 plan.
-
-Not automatic: pushes to private repos (tick by hand). Custom daily tasks and deadlines now sync through the `config` sheet tab, so they follow you across devices.
-
-## Safety notes
-
-- The token is the only thing protecting your sheet endpoint. Do not commit it, and change it in Code.gs (then re-deploy) if it leaks.
-- Settings are saved only in your browser's local storage.
+Open the hosted URL in your phone browser and use **Add to Home Screen** if offered. Once the site has loaded and cached its files, the tracker can open offline. Pending Sheet edits retry when the connection returns. If a new cached version is ready, choose **Updated · Reload**.
