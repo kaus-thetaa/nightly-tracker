@@ -1,5 +1,5 @@
-const CACHE = 'nightly-v2';
-const FILES = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE = 'nightly-v3';
+const FILES = ['./', './index.html', './manifest.json', './icon.svg', './roadmap.js', './roadmap.css'];
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap';
 const scope = new URL(self.registration.scope);
 

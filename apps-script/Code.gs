@@ -58,6 +58,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    if (b.action === 'roadmap') return out_({ ok: true, roadmap: syncRoadmap_(b.entries) });
     if (b.action === 'medicine') {
       return out_({ ok: true, medicine: syncMedicine_(b.entries), routine: syncRoutine_(b.routine) });
     }
@@ -72,6 +73,28 @@ function doPost(e) {
     try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
   }
   return out_({ ok: true });
+}
+function syncRoadmap_(entries) {
+  const sh = sheet_('roadmap', ['id', 'value', 'updated']);
+  const count = sh.getLastRow() - 1;
+  const rows = count ? sh.getRange(2, 1, count, 3).getValues() : [];
+  const indexes = new Map(rows.map((row, i) => [row[0], i]));
+  const idPattern = /^(?:(?:note|answer|date|confirmed)\.[a-z][a-z0-9_]{0,47}|tick\.[a-z][a-z0-9_]{0,47}\.\d{1,2}|lane\.(?:ms|gate|cat|af)|(?:sgpa|credits)\.[1-8]|line\.(?:cgpa|package|dob))$/;
+  let changed = false;
+  (Array.isArray(entries) ? entries : []).forEach(entry => {
+    if (!entry || typeof entry.id !== 'string' || !idPattern.test(entry.id) ||
+        typeof entry.value !== 'string' || entry.value.length > 4000 ||
+        !Number.isSafeInteger(entry.updated) || entry.updated <= 0) return;
+    const i = indexes.get(entry.id);
+    if (i !== undefined && Number(rows[i][2]) >= entry.updated) return;
+    // JSON strings preserve empty resets, numeric text and literal formula-like notes.
+    const row = [entry.id, JSON.stringify(entry.value), entry.updated];
+    if (i === undefined) { indexes.set(entry.id, rows.length); rows.push(row); }
+    else rows[i] = row;
+    changed = true;
+  });
+  if (changed) sh.getRange(2, 1, rows.length, 3).setValues(rows);
+  return rows.map(([id, value, updated]) => ({ id, value: JSON.parse(value), updated }));
 }
 function syncMedicine_(entries) {
   const sh = sheet_('medicine', MEDICINE_COLS);
