@@ -273,9 +273,6 @@
 .rm-bud[aria-expanded='true'] i {
   background: var(--lane);
 }
-.rm-bud.is-off {
-  opacity: 0.56;
-}
 .rm-node {
   position: relative;
   min-height: 64px;
@@ -449,19 +446,6 @@
 }
 .rm-here-label .rm-deadline {
   padding-inline: 0;
-}
-#rmWarning {
-  position: relative;
-  width: max-content;
-  max-width: calc(100% - var(--bank));
-  margin: 4px 0 10px var(--bank) !important;
-  border: 1px solid #b37d3c75;
-  border-radius: 20px;
-  padding: 4px 8px;
-  font-size: 10px;
-  color: #ffd19a;
-  background: #24180e;
-  box-shadow: 0 0 13px #9a50102d;
 }
 #rmToday {
   position: fixed;
@@ -713,4 +697,24 @@
 }
 #rmEdges {
   contain: layout paint;
+}
+#rmBands {
+  overflow: clip;
+}
+#rmView.has-branch {
+  --bank: 142px;
+}
+#rmView:not(.has-branch) {
+  --bank: 108px;
+}
+@media (min-width: 900px) {
+  #rmView.has-right {
+    --bank: calc(var(--river-center) + 177px);
+  }
+  #rmView:not(.has-right) {
+    --bank: calc(var(--river-center) + 94px);
+  }
+  #rmView .rm-node.left-bank .rm-open {
+    padding-right: calc(100% - var(--river-center) + 177px);
+  }
 }

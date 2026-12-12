@@ -136,13 +136,12 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
     for (const [id, v] of [
       ['d_intern28', 'yes'],
       ['d_ppo', 'yes'],
-      ['d_ms_go', 'yes'],
+      ['d_ms_scores', 'yes'],
       ['d_ms_admit', 'yes'],
       ['d_gate28', 'yes'],
       ['d_mtech', 'yes'],
       ['d_cat', 'yes'],
       ['d_mba', 'yes'],
-      ['d_med', 'yes'],
       ['d_af_a', 'yes'],
       ['d_afsb_a', 'yes'],
     ])
@@ -187,13 +186,6 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       await click('#rmFilters [data-filter=gate]');
     }
     assert.equal(await el('#rm-start.dimmed').count(), 1);
-    await openNode('d_pick');
-    await click('#rmSheetBody [data-lane=cat]');
-    await click('#rmSheetBody [data-lane=af]');
-    assert(!(await el('#rmWarning').isVisible()));
-    await click('#rmSheetBody [data-lane=cat]');
-    await click('#rmSheetBody [data-lane=af]');
-    await click('#rmClose');
     await openNode('ms_gre');
     await fill('note.ms_gre', 'Keep this note');
     await field('tick.ms_gre.0').check();
@@ -202,14 +194,14 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
     await click('#rmClose');
     await click('[data-planner=rmLines]');
     await click('#rmLines [data-lane=ms]');
-    assert(!(await live('ms_gre')));
+    assert(await live('ms_gre'));
     await click('#rmLines [data-lane=ms]');
     assert(await live('ms_gre'));
     await click('#rmPlanClose');
     const before = await state();
     await click('#rmWhat');
-    await answer('d_ms_go', 'no');
-    assert(!(await live('ms_apply')));
+    await answer('d_ms_scores', 'no');
+    assert(await live('ms_apply'));
     await click('[data-exit]');
     assert(await live('ms_apply'));
     assert.deepEqual(await state(), before);

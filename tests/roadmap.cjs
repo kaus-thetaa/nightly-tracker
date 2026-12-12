@@ -18,11 +18,46 @@ function visit(id, ancestors = []) {
   for (const target of targets) visit(target, [...ancestors, id]);
 }
 visit('start');
+visit('d_cgpa6');
 for (const fork of forks) {
   assert(visited.has(fork.from));
   visit(fork.to);
 }
 assert.equal(visited.size, nodes.length);
+
+const triggers = {
+  d_intern27: 'j_apply27',
+  d_cgpa4: 'j_intern27',
+  d_intern28: 'j_apply28',
+  d_ppo: 'j_intern28',
+  d_placed: 'j_place',
+  d_late: 'j_late',
+  d_ms_scores: 'ms_english',
+  d_ms_admit: 'ms_apply',
+  d_gate28: 'gate28',
+  d_gate29: 'gate29',
+  d_mtech: 'gate_apply',
+  d_cat: 'cat28',
+  d_mba: 'cat_pi',
+  d_af_a: 'af_exam_a',
+  d_afsb_a: 'afsb_a',
+  d_af_b: 'af_exam_b',
+  d_afsb_b: 'afsb_b',
+};
+for (const node of nodes) {
+  assert(
+    !/should (?:i|you) (?:take|sit|keep)|keep this route|take this exam/i.test(
+      node.title + ' ' + node.detail,
+    ),
+  );
+  if (node.type !== 'decision' || node.id === 'd_final') continue;
+  const trigger = index.get(triggers[node.id]);
+  assert(trigger, node.id + ' needs a result trigger');
+  assert(
+    node.start >= (trigger.type === 'exam' ? trigger.end : trigger.start),
+    node.id + ' precedes ' + trigger.id,
+  );
+}
 
 const sheets = new Map();
 function sheet() {

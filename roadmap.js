@@ -67,7 +67,7 @@ const Roadmap = (() => {
     forks: [
       { from: 'j_apply28', to: 'ms_profile' },
       { from: 'j_apply28', to: 'gate28_reg' },
-      { from: 'j_apply28', to: 'd_med', date: '2028-01-01', trunkTo: 'd_intern28' },
+      { from: 'j_apply28', to: 'af_standards', date: '2028-01-01', trunkTo: 'd_intern28' },
       { from: 'd_intern28', to: 'cat_prep', date: '2028-05-31', trunkTo: 'd_cgpa6' },
     ],
     nodes: [
@@ -160,32 +160,22 @@ const Roadmap = (() => {
         '2028-03',
         '2028-03',
         'Summer 2028 offer?',
-        'Your answer selects the summer route after the June review.',
+        'Your answer selects the summer route before the summer placement cycle.',
         'Review written offer',
-        branch('d_cgpa6', 'd_cgpa6'),
+        branch('j_intern28', 'j_alt28'),
       ),
       job(
         'd_cgpa6',
-        'decision',
+        'task',
         '2028-06',
         '2028-06',
         'Placement CGPA above my line?',
-        'Uses semesters 1–6. Review backup routes with either result.',
+        'Uses semesters 1–6. This result is advisory.',
         'Enter Sem 6 results',
-        branch('d_pick', 'd_pick'),
+        'closed',
         { semesters: 6 },
       ),
-      job(
-        'd_pick',
-        'decision',
-        '2028-06',
-        '2028-06',
-        'Review your backups',
-        'Switch lines on or off here or in the planner at any time. The March offer decides your summer route.',
-        'Review active lines',
-        branch('j_intern28', 'j_alt28'),
-        { routeBy: 'd_intern28', review: true },
-      ),
+
       job(
         'j_intern28',
         'task',
@@ -204,7 +194,7 @@ const Roadmap = (() => {
         'Prepare for placements',
         'Cover DSA, system design and CS fundamentals during the long vacation.',
         'Practice interviews|Review core subjects',
-        'j_place',
+        'd_ppo',
       ),
       job(
         'd_ppo',
@@ -292,22 +282,32 @@ const Roadmap = (() => {
         'ms_english',
         'exam',
         '2028-06',
-        '2028-08',
+        '2028-08-23',
         'Take TOEFL / IELTS',
         'Book an English test. Scores are generally valid for two years.',
         'Check program requirements|Book test',
-        'd_ms_go',
+        'd_ms_scores',
         { link: 'https://www.ets.org' },
       ),
       ms(
-        'd_ms_go',
+        'd_ms_scores',
         'decision',
-        '2028-08',
-        '2028-08',
-        'Scores and funding on track?',
-        'Compare test scores and available funding with program requirements.',
-        'Estimate total cost',
-        branch('ms_apply'),
+        '2028-08-24',
+        '2028-08-31',
+        'Scores meet my targets?',
+        'Compare the released GRE and TOEFL / IELTS scores with program requirements. The result window is an estimate.',
+        'Review score reports',
+        branch('ms_apply', 'ms_retake'),
+      ),
+      ms(
+        'ms_retake',
+        'exam',
+        '2028-08-31',
+        '2028-09',
+        'Retake the test once',
+        'Book one retake of the test with the shortfall. Continue with applications after the sitting.',
+        'Book retake|Send updated scores',
+        'ms_apply',
       ),
       ms(
         'ms_apply',
@@ -366,7 +366,7 @@ const Roadmap = (() => {
         'decision',
         '2028-03',
         '2028-03',
-        'Score good enough?',
+        'GATE 2028 result: score good enough?',
         'Compare your score with admission goals.',
         'Review scorecard',
         branch('gate_hold', 'gate29_reg'),
@@ -377,7 +377,7 @@ const Roadmap = (() => {
         '2028-03',
         '2028-03',
         'Hold GATE score',
-        'Valid for three years, including 2029 admission. Retaking is optional.',
+        'Valid for three years, including 2029 admission.',
         'Save scorecard',
         'gate_apply',
       ),
@@ -407,7 +407,7 @@ const Roadmap = (() => {
         'decision',
         '2029-03',
         '2029-03',
-        'Usable GATE score?',
+        'GATE 2029 result: score good enough?',
         'Compare the new score with your target programs.',
         'Check scorecard',
         branch('gate_apply'),
@@ -485,14 +485,14 @@ const Roadmap = (() => {
         { success: 'mba' },
       ),
       af(
-        'd_med',
-        'decision',
+        'af_standards',
+        'task',
         '2028-01',
         '2028-01',
-        'Medical standards check passed?',
+        'Check medical standards (eyesight etc.)',
         'Check the current branch-specific medical standards, including eyesight.',
         'Review official standards',
-        branch('af_apply_a'),
+        'af_apply_a',
       ),
       af(
         'af_apply_a',
@@ -537,9 +537,9 @@ const Roadmap = (() => {
       af(
         'd_afsb_a',
         'decision',
-        '2028-11',
-        '2028-11',
-        'Recommended, fit and in merit?',
+        '2028-12',
+        '2028-12',
+        'AFSB A: recommended and medically fit?',
         'Projected July 2029 course. Plan for no backlogs and degree proof by May 2029.',
         'Check medical clearance|Confirm merit list',
         branch('d_final', 'af_apply_b'),
@@ -548,7 +548,7 @@ const Roadmap = (() => {
       af(
         'af_apply_b',
         'task',
-        '2028-11',
+        '2028-12',
         '2028-12',
         'Apply for AFCAT · B',
         'Register for the next cycle. Cycle 01/2027 had a 31 January 2027 exam for a January 2028 course.',
@@ -590,7 +590,7 @@ const Roadmap = (() => {
         'decision',
         '2029-06',
         '2029-06',
-        'Selected for attempt B?',
+        'AFSB B: recommended and medically fit?',
         'Check recommendation, medical fitness and merit for the projected January 2030 course.',
         'Confirm merit list',
         branch('d_final'),
@@ -664,13 +664,23 @@ const Roadmap = (() => {
   const ackKey = 'nightly-roadmap-ack'; // Transport metadata stays outside JSON backups.
   const get = (key, fallback = '') =>
     (preview && Object.hasOwn(preview, key) ? preview[key] : saved[key]?.value) || fallback;
-  const on = (lane) => get('lane.' + lane, 'on') === 'on';
+  const on = (lane) => get('lane.' + lane, 'on') !== 'off';
+  // Retired IDs can still arrive in an older backup or from another device.
+  const retired = { d_pick: 1, d_med: 1, d_ms_go: 1 };
   const validDate = (v) =>
     /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && iso(new Date(v)) === v;
   function validValue(id, v) {
     if (typeof id !== 'string' || typeof v !== 'string' || v.length > 4000) return false;
     const [kind, key, idx, ...extra] = id.split('.');
     if (extra.length || (kind !== 'tick' && idx !== undefined)) return false;
+    if (Object.hasOwn(retired, key)) {
+      if (kind === 'note') return true;
+      if (kind === 'date') return !v || validDate(v);
+      if (kind === 'confirmed') return ['', 'yes'].includes(v);
+      if (kind === 'answer') return ['', 'yes', 'no'].includes(v);
+      if (kind === 'tick') return idx === '0' && ['', 'yes'].includes(v);
+    }
+    if (key === 'd_cgpa6' && kind === 'answer') return ['', 'yes', 'no'].includes(v);
     const n = Object.hasOwn(byId, key) && byId[key];
     switch (kind) {
       case 'note':
@@ -839,7 +849,7 @@ const Roadmap = (() => {
       const n = byId[id];
       live.add(id);
       const decision = n.type === 'decision',
-        choice = decision && answer(byId[n.routeBy] || n);
+        choice = decision && answer(n);
       const choices = decision ? Object.entries(n.next) : [['', n.next]];
       const results = [];
       for (const [key, to] of choices) {
@@ -851,8 +861,7 @@ const Roadmap = (() => {
       }
       return results.every((r) => r === results[0]) ? results[0] : '';
     }
-    for (const root of ['start', ...ROADMAP.forks.map((f) => f.to)]) {
-      if (!on(byId[root].lane)) continue;
+    for (const root of ['start', 'd_cgpa6', ...ROADMAP.forks.map((f) => f.to)]) {
       const result = walk(root);
       if (result) success.add(result);
     }
@@ -925,7 +934,6 @@ const Roadmap = (() => {
   }
   function controls(n, g) {
     if (n.type !== 'decision') return '';
-    if (n.review) return button('Review lines', 'data-open="' + n.id + '"');
     const opts = n.id === 'd_final' ? g.choices : ['yes', 'no'];
     const selected = n.id === 'd_final' ? g.selection : answer(n);
     return (
@@ -954,10 +962,18 @@ const Roadmap = (() => {
     );
   }
   function badges(n, w, g) {
-    const pending =
-      n.type === 'decision' && !(n.id === 'd_final' ? g.selection : n.review ? checklistDone(n) : answer(n));
+    const pending = n.type === 'decision' && !(n.id === 'd_final' ? g.selection : answer(n));
     return [
       ...(n.type === 'exam' ? [tag(statusOf(n))] : []),
+      ...(n.id === 'd_cgpa6' && !grades(6).left
+        ? [
+            tag(
+              grades(6).current < +get('line.cgpa', '8')
+                ? 'Check the placement eligibility cutoff'
+                : 'CGPA meets your line',
+            ),
+          ]
+        : []),
       ...clashes(n, w).map((t) => tag(t, 'amber')),
       ...(g.live.has(n.id) && pending && w.deadline < todayStr() ? [tag('Decide', 'amber')] : []),
     ].join('');
@@ -981,8 +997,8 @@ const Roadmap = (() => {
       sides
         .map((l) =>
           button(
-            laneName(l) + ' · ' + (on(l) ? 'On' : 'Off'),
-            'style="--lane:' + lanes[l].color + '" data-lane="' + l + '" aria-pressed="' + on(l) + '"',
+            laneName(l) + ' · ' + (on(l) ? 'Hide route' : 'Show route'),
+            'style="--lane:' + lanes[l].color + '" data-lane="' + l + '" aria-pressed="' + !on(l) + '"',
             'chip',
           ),
         )
@@ -1077,7 +1093,7 @@ const Roadmap = (() => {
   const forkFor = (lane) => ROADMAP.forks.find((fork) => byId[fork.to].lane === lane);
   const forkDate = (lane) => forkFor(lane).date || byId[forkFor(lane).to].start;
   const choice = (n) => (n.id === 'd_final' ? graph.selection : answer(n));
-  const binary = (n) => n.type === 'decision' && !n.review && n.id !== 'd_final';
+  const binary = (n) => n.type === 'decision' && n.id !== 'd_final';
   const shown = (lane) => lane === 'job' || openRoutes.has(lane);
   const mark = (date, options) => format(date, options);
   const daysLeft = (date, today) => Math.round((Date.parse(date) - Date.parse(today)) / DAY);
@@ -1085,7 +1101,7 @@ const Roadmap = (() => {
 
   function riverNode(n, w) {
     const state = nodeState(n, w, graph);
-    const pending = n.type === 'decision' && !choice(n) && !n.review && state !== 'closed';
+    const pending = n.type === 'decision' && !choice(n) && state !== 'closed';
     const label = [n.title, span(w), lanes[n.lane].name, pending ? 'pending' : state].join(', ');
     const picked = picker === n.id;
     const glyph = n.type === 'decision' ? (pending ? '?' : '◆') : n.type === 'outcome' ? '✦' : '';
@@ -1138,7 +1154,7 @@ const Roadmap = (() => {
       ['job', ...sides]
         .map((lane) =>
           button(
-            laneName(lane),
+            laneName(lane) + (on(lane) ? '' : ' · Hidden'),
             `data-filter="${lane}" aria-pressed="${lane === 'job' ? filter === 'job' : shown(lane)}" style="--lane:${hues[lane]}"`,
             'chip',
           ),
@@ -1155,7 +1171,7 @@ const Roadmap = (() => {
     );
 
     const events = dated.map(({ n, w }) => ({ date: w.start, html: riverNode(n, w), order: 2 }));
-    for (const lane of sides)
+    for (const lane of sides.filter(on))
       events.push({
         date: forkDate(lane),
         order: 1,
@@ -1163,7 +1179,7 @@ const Roadmap = (() => {
         ${button(
           '<i aria-hidden="true"></i>' + laneName(lane),
           `data-bud="${lane}" aria-label="${lanes[lane].name} route${on(lane) ? '' : ' (off)'}" aria-expanded="${shown(lane)}"`,
-          'rm-bud' + (on(lane) ? '' : ' is-off'),
+          'rm-bud',
         )}</div>`,
       });
     events.push({
@@ -1172,12 +1188,6 @@ const Roadmap = (() => {
       html: `<div id="rmHere" tabindex="-1"><i aria-hidden="true"></i>
       <div class="rm-here-label"><strong>You are here</strong><time>${mark(today, { day: 'numeric', month: 'short', year: 'numeric' })}</time>
       ${upcoming.length ? nextMove(upcoming[0], today) : ''}</div></div>`,
-    });
-    events.push({
-      date: '2028-08-01',
-      order: 0,
-      html: `<p id="rmWarning" ${sides.filter(on).length > 2 ? '' : 'hidden'}
-      title="Aug 2028 – Feb 2029 stacks placements with every exam and application you've kept. Consider cutting to 2 backups.">Placement and exam crunch · Aug–Feb</p>`,
     });
     for (
       let m = ROADMAP.calendar.first;
@@ -1256,7 +1266,10 @@ const Roadmap = (() => {
       if (node.hidden !== !visible) {
         node.hidden = !visible;
         if (visible && !revealed.has(node.id)) observer.observe(node);
-        else observer.unobserve(node);
+        else {
+          observer.unobserve(node);
+          node.style.translate = '';
+        }
       }
     }
     scheduleGeometry();
@@ -1269,7 +1282,7 @@ const Roadmap = (() => {
       return;
     }
     const anchor = $('rmBands').querySelector(`[data-fork="${lane}"] .rm-bud`);
-    const anchorTop = anchor.getBoundingClientRect().top;
+    const anchorTop = anchor?.getBoundingClientRect().top;
     const before = new Map(
       [...$('rmBands').querySelectorAll('.rm-node:not([hidden])')].map((el) => [
         el.id,
@@ -1334,9 +1347,9 @@ const Roadmap = (() => {
       width = view.width,
       height = view.height;
     const center = wide.matches ? width * 0.48 : 59;
-    const amplitude = wide.matches ? 12 : 5;
-    const main = (y) => center + amplitude * Math.sin(y / 138) + amplitude * 0.18 * Math.sin(y / 52);
-    const slope = (y) => (amplitude * Math.cos(y / 138)) / 138 + (amplitude * 0.18 * Math.cos(y / 52)) / 52;
+    const amplitude = wide.matches ? 55 : 13;
+    const main = (y) => center + amplitude * Math.sin(y / 154);
+    const slope = (y) => (amplitude * Math.cos(y / 154)) / 154;
     const start = $('rmView').querySelector('h1').getBoundingClientRect().bottom - view.top;
     const here = $('rmHere').getBoundingClientRect().top - view.top + 29;
     const branchOffset = wide.matches ? 76 : 34;
@@ -1347,7 +1360,10 @@ const Roadmap = (() => {
     for (const [lane, { sign, time }] of openRoutes) {
       const bud = $('rmBands').querySelector(`[data-fork="${lane}"]`);
       const first = $('rmBands').querySelector(`[data-route="${lane}"]:not([hidden])`);
-      const start = Math.min(relative(bud) + 24, first ? relative(first) - 44 : Infinity);
+      const start = Math.min(
+        (bud ? relative(bud) : relative(first) - 85) + 24,
+        first ? relative(first) - 44 : Infinity,
+      );
       const smooth = (y) => Math.min(1, Math.max(0, (y - start) / 74));
       const grow = (y) => {
         const t = smooth(y);
@@ -1467,10 +1483,42 @@ const Roadmap = (() => {
     svg.innerHTML = segments
       .map(
         (s) =>
-          `<path d="${s.d}" class="rm-ink ${s.kind}" style="--lane:${hues[s.lane]}"${s.id ? ` data-decision="${s.id}" data-choice="${s.value}"` : ''}/>`,
+          `<path d="${s.d}" class="rm-ink ${s.kind}" data-route="${s.lane}" data-fork-start="${s.lane === 'job' ? '' : line.get(s.lane).start}" style="--lane:${hues[s.lane]}"${s.id ? ` data-decision="${s.id}" data-choice="${s.value}"` : ''}/>`,
       )
       .join('');
-    geometry = { top: view.top + scroll, width, height, here, segments, line };
+    const paths = svg.children;
+    if (context)
+      segments.forEach((segment, i) => {
+        const path = paths[i],
+          length = path.getTotalLength();
+        const steps = Math.max(3, Math.ceil(length / 15));
+        segment.points = Array.from({ length: steps + 1 }, (_, j) =>
+          path.getPointAtLength((j * length) / steps),
+        );
+      });
+    geometry = {
+      top: view.top + scroll,
+      width,
+      height,
+      here,
+      segments,
+      line,
+      anchors: marks.map((el) => ({
+        el,
+        y: relative(el) + (el.id === 'rmHere' ? 29 : 24),
+        lane: el.dataset.route || 'job',
+      })),
+    };
+  }
+
+  function displacement(y, t, wavelength, amplitude, start) {
+    const fade = start === undefined ? 0 : Math.min(0.35, Math.max(0, (y - start) / 700) * 0.35);
+    return (
+      amplitude *
+      ((1 - fade) * Math.sin(2 * Math.PI * (y / wavelength - t / 12)) +
+        0.23 * Math.sin(2 * Math.PI * (y / (wavelength * 0.71) + t / 17)) +
+        fade * 0.45 * Math.sin(t * 0.48 + y / 170))
+    );
   }
 
   function paintFrame(now) {
@@ -1532,12 +1580,15 @@ const Roadmap = (() => {
       }
     const moving = motion.matches && !!(growth.size || folds.size || pulse);
     function queueAmbient() {
-      if (!motion.matches || !quality || ambientTimer) return;
-      ambientTimer = setTimeout(() => {
-        ambientTimer = 0;
-        lastFrame = 0;
-        requestFrame();
-      }, 104);
+      if (!motion.matches || ambientTimer) return;
+      ambientTimer = setTimeout(
+        () => {
+          ambientTimer = 0;
+          lastFrame = 0;
+          requestFrame();
+        },
+        quality ? 52 : 85,
+      );
     }
     // Scroll moves the composited layer with the document. Repaint only when the
     // buffered strip moves or a visual effect has actually advanced.
@@ -1549,7 +1600,7 @@ const Roadmap = (() => {
       painted.h === h &&
       painted.quality === quality &&
       painted.pixelRatio === pixelRatio &&
-      (!motion.matches || !quality || now - painted.time < 99)
+      (!motion.matches || now - painted.time < (quality ? 49 : 82))
     ) {
       queueAmbient();
       return;
@@ -1569,15 +1620,32 @@ const Roadmap = (() => {
     context.clearRect(0, 0, width, h);
     context.translate(0, -startY);
     context.lineCap = 'round';
+    const t = now / 1000;
+    const amplitude = wide.matches ? 14 : 6;
+    const wavelength = innerHeight;
+    const bend = (y, lane) =>
+      motion.matches
+        ? displacement(y, t, wavelength, amplitude, lane === 'job' ? undefined : line.get(lane)?.start)
+        : 0;
+    for (const { el, y, lane } of geometry.anchors) {
+      const x = y >= startY - 80 && y <= lastY + 80 ? bend(y, lane) : 0;
+      el.style.translate = x ? x.toFixed(2) + 'px' : '';
+    }
 
+    const yPhase = (y, t) => y / 105 - t * 0.19;
     function drawSegment(segment, cutoff = Infinity) {
-      const { lane, path, top, bottom, kind, spark } = segment;
+      const { lane, top, bottom, kind, spark } = segment;
       if (bottom < startY || top > lastY || top >= cutoff) return;
       if (bottom > cutoff) {
         context.save();
         context.beginPath();
         context.rect(0, startY, width, cutoff - startY);
         context.clip();
+      }
+      let path = segment.path;
+      if (motion.matches) {
+        path = new Path2D();
+        segment.points.forEach(({ x, y }, i) => path[i ? 'lineTo' : 'moveTo'](x + bend(y, lane), y));
       }
       const faded = filter !== 'all' && filter !== lane ? 0.6 : 1;
       const faint = kind === 'closed' ? 0.23 : kind === 'twig' ? 0.34 : kind === 'possible' ? 0.47 : 1;
@@ -1588,7 +1656,8 @@ const Roadmap = (() => {
       if (kind !== 'twig' && quality > 0) {
         context.globalCompositeOperation = 'lighter';
         context.lineWidth = quality === 2 ? 10 : 7;
-        context.globalAlpha = alpha * 0.065;
+        context.globalAlpha =
+          alpha * (motion.matches ? 0.065 + 0.019 * Math.sin((t * Math.PI) / 3 - yPhase(top, t)) : 0.065);
         context.stroke(path);
         context.lineWidth = 4;
         context.globalAlpha = alpha * 0.21;
@@ -1601,7 +1670,7 @@ const Roadmap = (() => {
       context.stroke(path);
       if (spark && quality > 0) {
         const shimmer = motion.matches ? 0.77 + Math.sin(now / 730 + top) * 0.23 : 1;
-        dot(spark.x, spark.y, 1.1, hue, alpha * shimmer);
+        dot(spark.x + bend(spark.y, lane), spark.y, 1.1, hue, alpha * shimmer);
       }
       if (bottom > cutoff) context.restore();
     }
@@ -1626,10 +1695,10 @@ const Roadmap = (() => {
       }
       const y = fold.line.start + (fold.line.end - fold.line.start) * (1 - progress);
       for (const segment of fold.segments) drawSegment(segment, y);
-      if (y >= startY && y <= lastY) dot(fold.line.x(y), y, 2, hues[lane], 1 - progress);
+      if (y >= startY && y <= lastY) dot(fold.line.x(y) + bend(y, lane), y, 2, hues[lane], 1 - progress);
     }
     for (const [lane, y] of growth) {
-      if (y >= startY && y <= lastY) dot(line.get(lane).x(y), y, 2.7, hues[lane], 1);
+      if (y >= startY && y <= lastY) dot(line.get(lane).x(y) + bend(y, lane), y, 2.7, hues[lane], 1);
     }
     if (pulse && motion.matches) {
       const progress = (now - pulse.time) / 850;
@@ -1645,7 +1714,7 @@ const Roadmap = (() => {
           progress < 0.35
             ? svgPath.getPointAtLength((svgPath.getTotalLength() * progress) / 0.35)
             : { x: route.x(y), y };
-        dot(p.x, p.y, 3, hues[strand.lane], 1 - progress * 0.7);
+        dot(p.x + bend(p.y, strand.lane), p.y, 3, hues[strand.lane], 1 - progress * 0.7);
       }
     }
     if (motion.matches && quality > 0 && now - intro > 540) {
@@ -1660,7 +1729,7 @@ const Roadmap = (() => {
           !growth.has(lane) &&
           !segments.some((s) => s.lane === lane && s.kind === 'closed' && s.top <= y && s.bottom >= y)
         )
-          dot(route.x(y), y, 1.2, hues[lane], 0.6);
+          dot(route.x(y) + bend(y, lane), y, 1.2, hues[lane], 0.6);
       }
     }
     if (moving) requestFrame();
@@ -1722,13 +1791,16 @@ const Roadmap = (() => {
         clashes(n, w)
           .map((t) => tag(t, 'amber'))
           .join('') +
+        (n.id === 'd_cgpa6' ? badges(n, w, graph) : '') +
         (badges(n, w, graph).includes('Decide') ? tag('Decide', 'amber') : '') +
         '</div>' +
         (n.id === 'd_placed' && get('line.package')
           ? '<p>My target · ' + esc(get('line.package')) + '</p>'
           : '') +
-        (n.review ? toggles() : controls(n, graph)) +
-        (n.semesters ? button('Use computed CGPA', 'data-auto="' + n.id + '"') : '') +
+        controls(n, graph) +
+        (n.semesters && n.type === 'decision'
+          ? button('Use computed CGPA', 'data-auto="' + n.id + '"')
+          : '') +
         '<fieldset><legend>Checklist</legend>' +
         n.checklist
           .map(
@@ -1769,7 +1841,10 @@ const Roadmap = (() => {
   }
   function jump(id) {
     const node = byId[id.slice(3)];
-    if (node && !shown(node.lane)) positionChange(node.lane);
+    if (node && !shown(node.lane)) {
+      if (!on(node.lane)) return showSheet(node.id);
+      positionChange(node.lane);
+    }
     const el = $(id);
     if (!el) return;
     el.scrollIntoView({ block: 'center' });
@@ -1935,6 +2010,7 @@ const Roadmap = (() => {
         if (d.planner) return showPlanner(d.planner);
         if (d.open) return showSheet(d.open);
         if (d.filter || d.bud) {
+          if (!on(d.filter || d.bud)) return;
           encountered.add(d.filter || d.bud);
           return positionChange(d.filter || d.bud);
         }
@@ -1977,5 +2053,5 @@ const Roadmap = (() => {
     } else render();
     sync();
   }
-  return { open, validState, data: ROADMAP, bands };
+  return { open, validState, data: ROADMAP, bands, displacement };
 })();

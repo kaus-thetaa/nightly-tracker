@@ -47,22 +47,42 @@ const routes = ['ms', 'gate', 'cat', 'af'];
               top: top - bounds.top,
               bottom: bottom - bounds.top,
               id: el.closest('article').id,
+              lane: el.closest('article').dataset.route,
+              anchor: el.closest('article').getBoundingClientRect().top - bounds.top + 24,
             };
           });
-          const inside = (x, y, r) => x > r.left && x < r.right && y > r.top && y < r.bottom;
           if (document.documentElement.scrollWidth > innerWidth) return 'horizontal overflow';
-          for (const [i, a] of rects.entries())
-            for (const b of rects.slice(i + 1))
-              if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
-                return a.id + ' overlaps ' + b.id;
-          for (const line of svg.querySelectorAll('path')) {
-            const length = line.getTotalLength();
-            const count = Math.ceil(length / 1.5);
-            for (let i = 0; i <= count; i++) {
-              const p = line.getPointAtLength((i / count) * length);
-              const hit = rects.find((r) => inside(p.x, p.y, r));
-              if (hit) return 'line overlaps ' + hit.id;
-            }
+          const paths = [...svg.querySelectorAll('path')].map((line) => {
+            const length = line.getTotalLength(),
+              count = Math.max(1, Math.ceil(length / 2));
+            return {
+              lane: line.dataset.route,
+              start: line.dataset.forkStart === '' ? undefined : +line.dataset.forkStart,
+              points: Array.from({ length: count + 1 }, (_, i) =>
+                line.getPointAtLength((length * i) / count),
+              ),
+            };
+          });
+          const starts = new Map(paths.map((path) => [path.lane, path.start]));
+          for (const time of [null, 0, 3, 6, 9]) {
+            const bend = (y, lane) =>
+              time === null
+                ? 0
+                : Roadmap.displacement(y, time, innerHeight, innerWidth >= 900 ? 14 : 6, starts.get(lane));
+            const shifted = rects.map((r) => {
+              const dx = bend(r.anchor, r.lane);
+              return { ...r, left: r.left + dx, right: r.right + dx };
+            });
+            for (const [i, a] of shifted.entries())
+              for (const b of shifted.slice(i + 1))
+                if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+                  return a.id + ' overlaps ' + b.id + ' at ' + time;
+            for (const line of paths)
+              for (const p of line.points) {
+                const x = p.x + bend(p.y, line.lane);
+                const hit = shifted.find((r) => x > r.left && x < r.right && p.y > r.top && p.y < r.bottom);
+                if (hit) return 'line overlaps ' + hit.id + ' at ' + time;
+              }
           }
         });
         assert.equal(result, undefined, [width, label, result].join(' '));
