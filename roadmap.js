@@ -1342,6 +1342,38 @@ const Roadmap = (() => {
     return `M${x(y0)} ${y0} C${x(y0) + dx(y0) * step} ${y0 + step} ${x(y1) - dx(y1) * step} ${y1 - step} ${x(y1)} ${y1}`;
   }
 
+  // Sample the same cubic commands emitted to SVG, without querying an attached path.
+  function sampleRiverPath(d) {
+    const [move, ...curves] = d.match(/[MCS][^MCS]+/g);
+    const numbers = (command) => command.slice(1).trim().split(/\s+/).map(Number);
+    let [x, y] = numbers(move);
+    let previousX = x,
+      previousY = y;
+    const points = [{ x, y }];
+    for (const command of curves) {
+      const values = numbers(command);
+      const [x1, y1, x2, y2, endX, endY] =
+        command[0] === 'S' ? [2 * x - previousX, 2 * y - previousY, ...values] : values;
+      const length =
+        Math.hypot(x1 - x, y1 - y) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(endX - x2, endY - y2);
+      const steps = Math.max(3, Math.ceil(length / 14));
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps,
+          u = 1 - t;
+        const a = u ** 3,
+          b = 3 * u * u * t,
+          c = 3 * u * t * t,
+          f = t ** 3;
+        points.push({ x: a * x + b * x1 + c * x2 + f * endX, y: a * y + b * y1 + c * y2 + f * endY });
+      }
+      x = endX;
+      y = endY;
+      previousX = x2;
+      previousY = y2;
+    }
+    return points;
+  }
+
   function buildGeometry(scroll) {
     const view = $('rmView').getBoundingClientRect(),
       width = view.width,
@@ -1382,11 +1414,18 @@ const Roadmap = (() => {
       });
     }
     const segments = [];
+    // Reserve room for both banks, the decision strands, the wave and the glow.
+    const reach = amplitude + 20 + (wide.matches ? 20 : 11) + 13;
+    const canvasLeft = Math.max(0, Math.floor(center - reach - (wide.matches ? branchOffset : 0)));
+    const canvasRight = Math.min(width, Math.ceil(center + reach + branchOffset));
     let seed = 43291;
     const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     function add(lane, d, top, bottom, kind, extra = {}) {
       const segment = { lane, d, top, bottom, kind, ...extra };
-      if (context) segment.path = new Path2D(d);
+      if (context) {
+        segment.path = new Path2D(d);
+        segment.points = sampleRiverPath(d);
+      }
       segments.push(segment);
       return segment;
     }
@@ -1486,19 +1525,11 @@ const Roadmap = (() => {
           `<path d="${s.d}" class="rm-ink ${s.kind}" data-route="${s.lane}" data-fork-start="${s.lane === 'job' ? '' : line.get(s.lane).start}" style="--lane:${hues[s.lane]}"${s.id ? ` data-decision="${s.id}" data-choice="${s.value}"` : ''}/>`,
       )
       .join('');
-    const paths = svg.children;
-    if (context)
-      segments.forEach((segment, i) => {
-        const path = paths[i],
-          length = path.getTotalLength();
-        const steps = Math.max(3, Math.ceil(length / 15));
-        segment.points = Array.from({ length: steps + 1 }, (_, j) =>
-          path.getPointAtLength((j * length) / steps),
-        );
-      });
     geometry = {
       top: view.top + scroll,
       width,
+      canvasLeft,
+      canvasWidth: canvasRight - canvasLeft,
       height,
       here,
       segments,
@@ -1542,7 +1573,7 @@ const Roadmap = (() => {
       buildGeometry(scroll);
     }
     if (!geometry) return;
-    const { top, width, height, here, segments, line } = geometry;
+    const { top, canvasLeft, canvasWidth, height, here, segments, line } = geometry;
     const viewportY = scroll - top;
     if (viewportY > height || viewportY + innerHeight < 0) {
       lastFrame = 0;
@@ -1564,9 +1595,16 @@ const Roadmap = (() => {
       introProgress < 1
         ? line.get('job').start + (here - line.get('job').start) * (1 - (1 - introProgress) ** 3)
         : highestScroll;
-    const pixelRatio = Math.min(devicePixelRatio || 1, quality === 0 ? 1 : 2);
-    const h = Math.min(innerHeight + 168, Math.ceil(height));
-    const startY = Math.max(0, Math.min(Math.floor((viewportY - 84) / 64) * 64, Math.floor(height) - h));
+    const pixelRatio = Math.min(devicePixelRatio || 1, quality ? 1.5 : 1);
+    const h = Math.min(innerHeight + 244, Math.ceil(height));
+    const reusableStrip =
+      painted?.geometry === geometry &&
+      painted.h === h &&
+      painted.startY <= Math.max(0, viewportY) &&
+      painted.startY + h >= Math.min(height - 1, viewportY + innerHeight + 12);
+    const startY = reusableStrip
+      ? painted.startY
+      : Math.max(0, Math.min(Math.floor((viewportY - 100) / 64) * 64, Math.floor(height) - h));
     const lastY = startY + h;
     const growth = new Map();
     if (introProgress < 1) growth.set('job', light);
@@ -1579,6 +1617,10 @@ const Roadmap = (() => {
         );
       }
     const moving = motion.matches && !!(growth.size || folds.size || pulse);
+    const scrolling = painted?.scroll !== scroll;
+    // Over a short scroll interval the wave shifts about a pixel. Reuse the
+    // current canvas and its matching hit targets until the next shared sample.
+    const paintInterval = scrolling ? 118 : quality === 0 ? 96 : moving ? 44 : 49;
     function queueAmbient() {
       if (!motion.matches || ambientTimer) return;
       ambientTimer = setTimeout(
@@ -1593,32 +1635,33 @@ const Roadmap = (() => {
     // Scroll moves the composited layer with the document. Repaint only when the
     // buffered strip moves or a visual effect has actually advanced.
     if (
-      !moving &&
-      !painted?.moving &&
+      painted?.moving === moving &&
       painted?.geometry === geometry &&
       painted.startY === startY &&
       painted.h === h &&
       painted.quality === quality &&
       painted.pixelRatio === pixelRatio &&
-      (!motion.matches || now - painted.time < (quality ? 49 : 82))
+      (!motion.matches || now - painted.time < paintInterval)
     ) {
-      queueAmbient();
+      if (moving) requestFrame();
+      else queueAmbient();
       return;
     }
-    painted = { geometry, startY, h, quality, pixelRatio, moving, time: now };
+    painted = { geometry, startY, h, quality, pixelRatio, moving, scroll, time: now };
     const canvas = $('rmCanvas'),
-      pxW = Math.ceil(width * pixelRatio),
+      pxW = Math.ceil(canvasWidth * pixelRatio),
       pxH = Math.ceil(h * pixelRatio);
     if (canvas.width !== pxW || canvas.height !== pxH) {
       canvas.width = pxW;
       canvas.height = pxH;
     }
-    const transform = `translateY(${startY}px)`;
+    const transform = `translate(${canvasLeft}px, ${startY}px)`;
+    if (canvas.style.width !== canvasWidth + 'px') canvas.style.width = canvasWidth + 'px';
     if (canvas.style.height !== h + 'px') canvas.style.height = h + 'px';
     if (canvas.style.transform !== transform) canvas.style.transform = transform;
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    context.clearRect(0, 0, width, h);
-    context.translate(0, -startY);
+    context.clearRect(0, 0, canvasWidth, h);
+    context.translate(-canvasLeft, -startY);
     context.lineCap = 'round';
     const t = now / 1000;
     const amplitude = wide.matches ? 14 : 6;
@@ -1629,50 +1672,75 @@ const Roadmap = (() => {
         : 0;
     for (const { el, y, lane } of geometry.anchors) {
       const x = y >= startY - 80 && y <= lastY + 80 ? bend(y, lane) : 0;
-      el.style.translate = x ? x.toFixed(2) + 'px' : '';
+      const translate = x ? x.toFixed(2) + 'px' : '';
+      if (el.style.translate !== translate) el.style.translate = translate;
+      el.classList.toggle('rm-wave-active', motion.matches && y >= startY - 80 && y <= lastY + 80);
     }
 
-    const yPhase = (y, t) => y / 105 - t * 0.19;
-    function drawSegment(segment, cutoff = Infinity) {
+    const strokes = new Map();
+    const sparks = [];
+    function collectSegment(segment, cutoff = Infinity) {
       const { lane, top, bottom, kind, spark } = segment;
       if (bottom < startY || top > lastY || top >= cutoff) return;
-      if (bottom > cutoff) {
-        context.save();
-        context.beginPath();
-        context.rect(0, startY, width, cutoff - startY);
-        context.clip();
-      }
-      let path = segment.path;
-      if (motion.matches) {
-        path = new Path2D();
-        segment.points.forEach(({ x, y }, i) => path[i ? 'lineTo' : 'moveTo'](x + bend(y, lane), y));
-      }
       const faded = filter !== 'all' && filter !== lane ? 0.6 : 1;
       const faint = kind === 'closed' ? 0.23 : kind === 'twig' ? 0.34 : kind === 'possible' ? 0.47 : 1;
       const lit = top <= light || !motion.matches;
       const alpha = faded * faint * (lit ? 1 : 0.58);
       const hue = preview ? '#a4a7ff' : hues[lane];
-      context.strokeStyle = hue;
-      if (kind !== 'twig' && quality > 0) {
-        context.globalCompositeOperation = 'lighter';
-        context.lineWidth = quality === 2 ? 10 : 7;
-        context.globalAlpha =
-          alpha * (motion.matches ? 0.065 + 0.019 * Math.sin((t * Math.PI) / 3 - yPhase(top, t)) : 0.065);
-        context.stroke(path);
-        context.lineWidth = 4;
-        context.globalAlpha = alpha * 0.21;
-        context.stroke(path);
-        context.globalCompositeOperation = 'source-over';
+      const width = kind === 'twig' || kind === 'closed' ? 0.65 : 1.2;
+      const core = lit && kind !== 'twig' ? '#f1ebff' : hue;
+      // Bucketing the slow ripple allows one stroke per compatible set of segments.
+      const halo =
+        quality && kind !== 'twig'
+          ? motion.matches
+            ? 3 + Math.round(Math.sin(t * (Math.PI / 3 + 0.19) - top / 105) * 1.5)
+            : 3
+          : 0;
+      const clip = bottom > cutoff ? cutoff : Infinity;
+      const key = [lane, width, core, alpha, halo, clip].join('|');
+      let stroke = strokes.get(key);
+      if (!stroke) {
+        stroke = { path: new Path2D(), hue, core, width, alpha, halo, clip };
+        strokes.set(key, stroke);
       }
-      context.lineWidth = kind === 'twig' || kind === 'closed' ? 0.65 : 1.2;
-      context.strokeStyle = lit && kind !== 'twig' ? '#f1ebff' : hue;
-      context.globalAlpha = alpha * 0.89;
-      context.stroke(path);
-      if (spark && quality > 0) {
+      if (motion.matches) {
+        for (const [i, { x, y }] of segment.points.entries()) {
+          if (i) stroke.path.lineTo(x + bend(y, lane), y);
+          else stroke.path.moveTo(x + bend(y, lane), y);
+        }
+      } else stroke.path.addPath(segment.path);
+      if (spark && quality && spark.y < cutoff) {
         const shimmer = motion.matches ? 0.77 + Math.sin(now / 730 + top) * 0.23 : 1;
-        dot(spark.x + bend(spark.y, lane), spark.y, 1.1, hue, alpha * shimmer);
+        sparks.push({ x: spark.x + bend(spark.y, lane), y: spark.y, hue, alpha: alpha * shimmer });
       }
-      if (bottom > cutoff) context.restore();
+    }
+
+    function drawStrokes() {
+      for (const { path, hue, core, width, alpha, halo, clip } of strokes.values()) {
+        if (clip !== Infinity) {
+          context.save();
+          context.beginPath();
+          context.rect(canvasLeft, startY, canvasWidth, clip - startY);
+          context.clip();
+        }
+        if (halo) {
+          context.strokeStyle = hue;
+          context.globalCompositeOperation = 'lighter';
+          context.lineWidth = quality === 2 ? 10 : 7;
+          context.globalAlpha = alpha * (0.028 + halo * 0.012);
+          context.stroke(path);
+          context.lineWidth = 4;
+          context.globalAlpha = alpha * 0.21;
+          context.stroke(path);
+          context.globalCompositeOperation = 'source-over';
+        }
+        context.lineWidth = width;
+        context.strokeStyle = core;
+        context.globalAlpha = alpha * 0.89;
+        context.stroke(path);
+        if (clip !== Infinity) context.restore();
+      }
+      for (const spark of sparks) dot(spark.x, spark.y, 1.1, spark.hue, spark.alpha);
     }
     function dot(x, y, size, ink, alpha) {
       context.beginPath();
@@ -1686,7 +1754,8 @@ const Roadmap = (() => {
       context.arc(x, y, size, 0, Math.PI * 2);
       context.fill();
     }
-    for (const segment of segments) drawSegment(segment, growth.get(segment.lane));
+    for (const segment of segments) collectSegment(segment, growth.get(segment.lane));
+    const foldHeads = [];
     for (const [lane, fold] of folds) {
       const progress = (now - fold.time) / 600;
       if (progress >= 1) {
@@ -1694,9 +1763,12 @@ const Roadmap = (() => {
         continue;
       }
       const y = fold.line.start + (fold.line.end - fold.line.start) * (1 - progress);
-      for (const segment of fold.segments) drawSegment(segment, y);
-      if (y >= startY && y <= lastY) dot(fold.line.x(y) + bend(y, lane), y, 2, hues[lane], 1 - progress);
+      for (const segment of fold.segments) collectSegment(segment, y);
+      if (y >= startY && y <= lastY)
+        foldHeads.push([fold.line.x(y) + bend(y, lane), y, 2, hues[lane], 1 - progress]);
     }
+    drawStrokes();
+    for (const head of foldHeads) dot(...head);
     for (const [lane, y] of growth) {
       if (y >= startY && y <= lastY) dot(line.get(lane).x(y) + bend(y, lane), y, 2.7, hues[lane], 1);
     }
@@ -1903,6 +1975,15 @@ const Roadmap = (() => {
             encountered.add(lane);
             if (openRoutes.size < (wide.matches ? 2 : 1)) {
               queuedRoutes.add(lane);
+              // Same-date forks enter together on desktop, so their rows lay out once.
+              if (wide.matches && openRoutes.size + queuedRoutes.size < 2) {
+                for (const other of sides) {
+                  if (other === lane || encountered.has(other) || !on(other) || shown(other)) continue;
+                  if (forkDate(other) !== forkDate(lane)) continue;
+                  queuedRoutes.add(other);
+                  encountered.add(other);
+                }
+              }
               requestFrame();
             }
           } else if (motion.matches && !revealed.has(target.id)) {
@@ -1927,7 +2008,11 @@ const Roadmap = (() => {
           }
         }
       });
-      new ResizeObserver(scheduleGeometry).observe($('rmView'));
+      new ResizeObserver(([entry]) => {
+        const { width, height } = entry.contentRect;
+        if (!geometry || Math.abs(geometry.width - width) > 0.5 || Math.abs(geometry.height - height) > 0.5)
+          scheduleGeometry();
+      }).observe($('rmView'));
       document.fonts.ready.then(scheduleGeometry);
       window.addEventListener('resize', () => {
         if (!wide.matches && openRoutes.size > 1) fold(openRoutes.keys().next().value, performance.now());

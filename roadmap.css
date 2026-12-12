@@ -612,7 +612,11 @@
   .rm-intro h1 {
     animation: rm-rise 0.22s ease-out both;
   }
-  :is(.rm-bud[aria-expanded='false'] i, .rm-node.pending .rm-glyph, #rmHere > i) {
+  :is(
+    .rm-fork.rm-wave-active .rm-bud[aria-expanded='false'] i,
+    .rm-node.rm-wave-active.pending .rm-glyph,
+    #rmHere.rm-wave-active > i
+  ) {
     animation: rm-shine 3.6s ease-in-out infinite;
   }
   @keyframes rm-rise {
@@ -717,4 +721,8 @@
   #rmView .rm-node.left-bank .rm-open {
     padding-right: calc(100% - var(--river-center) + 177px);
   }
+}
+
+.rm-wave-active {
+  will-change: translate;
 }
