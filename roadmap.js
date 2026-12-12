@@ -933,7 +933,11 @@ const Roadmap = (() => {
       opts
         .map((v) =>
           button(
-            n.id === 'd_final' ? esc(byId['o_' + v].title) : v === 'yes' ? 'Yes' : 'No',
+            n.id === 'd_final'
+              ? esc(byId['o_' + v].title)
+              : v === 'yes'
+                ? '<span aria-hidden="true">✓</span> Yes'
+                : '<span aria-hidden="true">×</span> No',
             'data-answer="' +
               n.id +
               '" data-value="' +
@@ -966,10 +970,13 @@ const Roadmap = (() => {
       '" class="rm-card ' +
       n.type +
       (filter !== 'all' && filter !== n.lane ? ' dimmed' : '') +
+      (n.type === 'decision' && (n.id === 'd_final' ? g.selection : answer(n)) ? ' answered' : '') +
       '" data-state="' +
       state +
       '" style="--lane:' +
-      lanes[n.lane].color +
+      tint(n.lane) +
+      ';--date:' +
+      Date.parse(w.start) / DAY +
       ';--col:' +
       Object.keys(lanes).indexOf(n.lane) +
       '">' +
@@ -1059,7 +1066,7 @@ const Roadmap = (() => {
             : g.needed.toFixed(2) + (g.needed > 10 ? ' · not reachable' : ''),
         ],
       ]
-        .map(([l, v]) => '<div><small>' + l + '</small><b>' + v + '</b></div>')
+        .map(([l, v]) => '<div class="career-stat"><small>' + l + '</small><b>' + v + '</b></div>')
         .join('') +
       '</div>' +
       '<p>Missing credits use the average of entered credit loads, or equal weights until then.</p><div class="rm-grades">' +
@@ -1088,14 +1095,29 @@ const Roadmap = (() => {
   }
   let graph,
     observer,
-    resize,
     frame,
-    drawingKey = '';
+    geometryDirty,
+    drawingKey = '',
+    geometry,
+    activeBand;
+  let edgeStates = new Map(),
+    firstReveal = false;
+  const revealedCards = new Set();
+  let motion, wide;
+  const laneOrder = Object.keys(lanes);
+  const tint = (lane) => `color-mix(in oklch, ${lanes[lane].color} 85%, #aaa)`;
+  const desktop = () => wide.matches;
+  const visible = (card) => {
+    const rect = card.getBoundingClientRect();
+    return rect.bottom > 0 && rect.top < innerHeight;
+  };
+  const cards = () => [...$('rmBands').querySelectorAll('.rm-card')];
   function bandFor(date) {
     return calendar.find((b) => date <= b.end) || calendar.at(-1);
   }
   function render() {
     const expanded = ['rmGrades', 'rmLines'].filter((id) => $(id)?.open);
+    const previous = graph;
     graph = evaluate();
     const today = todayStr();
     const dated = nodes
@@ -1157,7 +1179,7 @@ const Roadmap = (() => {
         .map((b) => {
           let group = dated.filter(({ w }) => bandFor(w.start) === b);
           if (bandFor(today) === b) {
-            const pos = group.findIndex(({ w }) => w.start >= today);
+            const pos = group.findIndex(({ w }) => w.start >= today || (w.start <= today && w.end >= today));
             group.splice(pos < 0 ? group.length : pos, 0, { marker: true });
           }
           return (
@@ -1196,104 +1218,298 @@ const Roadmap = (() => {
         })
         .join(''),
     );
-    // Pack lanes independently on wide screens while preserving date order in the DOM.
-    document.querySelectorAll('.rm-stations').forEach((stations) => {
-      let rows = [1, 1, 1, 1, 1];
-      for (const child of stations.children) {
-        if (child.id === 'rmHere') {
-          const row = Math.max(...rows);
-          child.style.gridRow = row;
-          rows.fill(row + 1);
-        } else child.style.gridRow = rows[+child.style.getPropertyValue('--col')]++;
-      }
-    });
+    const bandsChanged = cards().some((card) => !card.dataset.arranged);
+    $('rmView').classList.toggle('rm-filtering', filter !== 'all');
+    arrangeRows();
     if (sheetId) renderSheet();
-    observe();
+    if (bandsChanged) {
+      observer.disconnect();
+      cards()
+        .filter((card) => !revealedCards.has(card.id))
+        .forEach((card) => observer.observe(card));
+    }
+    if (previous && motion.matches) {
+      let count = 0;
+      for (const card of cards()) {
+        const prior = previous.live.has(card.id.slice(3));
+        if (prior === (card.dataset.state !== 'closed') || !visible(card)) continue;
+        card.querySelector('.rm-open').animate(
+          [
+            { opacity: 0.4, transform: 'translateY(8px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 240, delay: Math.min(count++, 8) * 35, fill: 'backwards' },
+        );
+      }
+    }
     scheduleDraw();
   }
+
+  function arrangeRows() {
+    // Pack chronological groups into rows without shifting a lane's column.
+    for (const stations of $('rmBands').querySelectorAll('.rm-stations')) {
+      let base = 1,
+        start,
+        previous;
+      const occupied = new Map();
+      const rowDates = new Map();
+      const end = () => base + Math.max(0, ...occupied.values());
+      for (const card of stations.children) {
+        if (card.id === 'rmHere') {
+          card.style.gridRow = end();
+          base = end() + 1;
+          start = undefined;
+          occupied.clear();
+          continue;
+        }
+        const col = card.style.getPropertyValue('--col');
+        const day = Number(card.style.getPropertyValue('--date'));
+        if (start === undefined || day - start > 42) {
+          base = end();
+          occupied.clear();
+          start = day;
+        }
+        const offset = occupied.get(col) || 0;
+        const row = base + offset;
+        card.style.gridRow = row;
+        if (!rowDates.has(row)) rowDates.set(row, day);
+        occupied.set(col, offset + 1);
+        card.style.setProperty(
+          '--time-space',
+          Math.min(26, Math.max(0, (day - (previous ?? day)) / 4)) + 'px',
+        );
+        card.dataset.arranged = 'true';
+        previous = day;
+      }
+      for (const card of stations.querySelectorAll('.rm-card')) {
+        const row = Number(card.style.gridRow);
+        const day = rowDates.get(row);
+        const gap = Math.max(0, day - (rowDates.get(row - 1) ?? day));
+        card.style.setProperty('--row-space', Math.min(22, gap / 4) + 'px');
+      }
+    }
+  }
+
+  function requestFrame() {
+    if (!frame) frame = requestAnimationFrame(updateFrame);
+  }
   function scheduleDraw() {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(draw);
+    geometryDirty = true;
+    requestFrame();
   }
-  function observe() {
-    observer.disconnect();
-    document.querySelectorAll('.rm-card').forEach((el) => observer.observe(el));
-  }
-  function draw() {
+  function updateFrame(now) {
+    frame = 0;
     if ($('rmView').hidden) return;
-    const rect = $('rmEdges').getBoundingClientRect(),
-      desktop = matchMedia('(min-width:900px)').matches;
+    if (geometryDirty) {
+      geometryDirty = false;
+      draw();
+    }
+    if (!geometry) return;
+    const { top, height, spine, marker, bandPills, introTime } = geometry;
+    const y = scrollY - top;
+    const band = bandPills.findLast((entry) => entry.top <= y + 12);
+    if (band !== activeBand) {
+      activeBand = band;
+      const sticky = $('rmSticky');
+      sticky.innerHTML = band && y < height - 80 ? band.html : '';
+      if (sticky.firstElementChild && motion.matches) {
+        sticky.firstElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+      }
+    }
+    if (!motion.matches) return;
+    const target = Math.max(marker, Math.min(height, y + innerHeight * 0.78));
+    const progress = Math.min(1, (now - introTime) / 420);
+    const front =
+      progress < 1 ? spine.start + (target - spine.start) * (1 - (1 - Math.max(0, progress)) ** 3) : target;
+    spine.line.style.strokeDashoffset = Math.max(0, height - front);
+    spine.head.style.transform = `translateY(${front}px)`;
+    // The mask reveals connectors by page position, independent of each path's direction.
+    spine.clip.style.transform = `scaleY(${Math.max(0, front / height)})`;
+    if (progress < 1) requestFrame();
+    else firstReveal = false;
+  }
+
+  function roundedPath(points) {
+    const distinct = points.filter((p, i) => !i || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
+    const towards = (a, b, d) => ({ x: a.x + (b.x - a.x) * d, y: a.y + (b.y - a.y) * d });
+    const xy = (p) => `${p.x} ${p.y}`;
+    let path = 'M ' + xy(distinct[0]);
+    for (let i = 1; i < distinct.length - 1; i++) {
+      const [before, corner, after] = distinct.slice(i - 1, i + 2);
+      const incoming = Math.hypot(corner.x - before.x, corner.y - before.y);
+      const outgoing = Math.hypot(after.x - corner.x, after.y - corner.y);
+      // Tight terminal gutters cap the corner; open crossovers use the full 16px radius.
+      const radius = Math.min(16, incoming / 2, outgoing / 2);
+      const entry = towards(corner, before, radius / incoming),
+        exit = towards(corner, after, radius / outgoing);
+      path += ` L ${xy(entry)} C ${xy(towards(entry, corner, 0.552))} ${xy(towards(exit, corner, 0.552))} ${xy(exit)}`;
+    }
+    return path + ' L ' + xy(distinct.at(-1));
+  }
+
+  function draw() {
+    const svg = $('rmEdges');
+    const rect = svg.getBoundingClientRect();
+    const view = $('rmView').getBoundingClientRect();
+    const height = Math.round(rect.height),
+      top = rect.top + scrollY;
+    const wide = desktop();
+    const measured = cards().map((card) => ({ card, box: card.getBoundingClientRect() }));
     const points = new Map(
-      nodes.map((n) => {
-        const r = $('rm-' + n.id)
-          .querySelector('.rm-port')
-          .getBoundingClientRect();
-        return [n.id, { x: r.left + r.width / 2 - rect.left, y: r.top + r.height / 2 - rect.top }];
-      }),
+      measured.map(({ card, box }) => [
+        card.id.slice(3),
+        {
+          x: box.left - rect.left,
+          y: (box.top + box.bottom) / 2 - rect.top,
+          top: box.top - rect.top,
+          bottom: box.bottom - rect.top,
+        },
+      ]),
     );
-    const paths = [];
+    const channels = laneOrder.map((lane, i) =>
+      wide ? points.get(nodes.find((n) => n.lane === lane).id).x - 10 : 5 + i * 8,
+    );
+    const jobChannel = channels[laneOrder.indexOf('job')];
+    const safeY = [...new Set(measured.map(({ box }) => Math.round(box.top - rect.top)))]
+      .sort((a, b) => a - b)
+      .map((y) => y - 11)
+      .filter((y) =>
+        measured.every(({ box }) => y < box.top - rect.top - 3 || y > box.bottom - rect.top + 3),
+      );
+    const defs = laneOrder
+      .map(
+        (lane) =>
+          `<linearGradient id="rm-gradient-${lane}" x2="0" y2="1"><stop stop-color="${tint(lane)}"/><stop offset="1" stop-color="color-mix(in oklch,${tint(lane)},white 20%)"/></linearGradient>`,
+      )
+      .join('');
+    const paths = [],
+      nextStates = new Map();
     function connect(from, to, fork) {
       if (!points.has(to)) return;
-      let a = points.get(from);
-      const b = points.get(to);
+      const a = points.get(from),
+        b = points.get(to);
+      const aRail = channels[laneOrder.indexOf(byId[from].lane)];
+      const bRail = channels[laneOrder.indexOf(byId[to].lane)];
+      const lane = to === 'd_final' ? byId[from].lane : byId[to].lane;
+      let start = a;
       if (fork?.date) {
         const end = points.get(fork.trunkTo);
-        const trunk = desktop
-          ? Math.max(3, Math.min(a.x, end.x) - 9)
-          : 6 + Object.keys(lanes).indexOf('job') * 8;
-        const startDate = Date.parse(windowOf(byId[from], graph).start);
-        const endDate = Date.parse(windowOf(byId[fork.trunkTo], graph).start);
-        const part = Math.max(
-          0,
-          Math.min(1, (Date.parse(fork.date) - startDate) / (endDate - startDate || 1)),
-        );
-        a = { x: trunk, y: a.y + (end.y - a.y) * part };
+        const first = Date.parse(windowOf(byId[from], graph).start);
+        const last = Date.parse(windowOf(byId[fork.trunkTo], graph).start);
+        const fraction = Math.max(0, Math.min(1, (Date.parse(fork.date) - first) / (last - first || 1)));
+        start = { x: jobChannel, y: a.y + (end.y - a.y) * fraction };
       }
-      const lane = byId[to].id === 'd_final' ? byId[from].lane : byId[to].lane;
-      const rail = desktop ? Math.max(3, Math.min(a.x, b.x) - 9) : 6 + Object.keys(lanes).indexOf(lane) * 8;
-      const sign = b.y >= a.y ? 1 : -1,
-        bend = Math.min(16, Math.abs(b.y - a.y) / 3);
-      const d = `M ${a.x} ${a.y} Q ${rail} ${a.y} ${rail} ${a.y + sign * bend} V ${b.y - sign * bend} Q ${rail} ${b.y} ${b.x} ${b.y}`;
-      const state = graph.edges.get(from + '>' + to) || 'closed';
+      let route;
+      if (!wide || aRail === bRail) {
+        // Every phone lane shares the left gutter. Endpoints are beyond all channels.
+        route = [start, { x: bRail, y: start.y }, { x: bRail, y: b.y }, b];
+      } else {
+        const ideal = fork?.date ? start.y : Math.min(a.top, b.top) - 12;
+        const cross = safeY.reduce(
+          (best, y) => (Math.abs(y - ideal) < Math.abs(best - ideal) ? y : best),
+          safeY[0],
+        );
+        route = [
+          start,
+          { x: aRail, y: start.y },
+          { x: aRail, y: cross },
+          { x: bRail, y: cross },
+          { x: bRail, y: b.y },
+          b,
+        ];
+      }
+      const key = from + '>' + to;
+      const state = graph.edges.get(key) || 'closed';
+      nextStates.set(key, state);
+      const muted = filter !== 'all' && filter !== lane;
       paths.push(
-        '<g class="' +
-          state +
-          (filter !== 'all' && filter !== lane ? ' muted' : '') +
-          '" data-from="' +
-          from +
-          '" data-to="' +
-          to +
-          '" style="--lane:' +
-          lanes[lane].color +
-          '"><path ' +
-          (state === 'solid' ? 'pathLength="1"' : '') +
-          ' d="' +
-          d +
-          '"/>' +
-          (fork?.date
-            ? '<circle cx="' +
-              a.x +
-              '" cy="' +
-              a.y +
-              '" r="3" fill="var(--lane)"><title>Fork ' +
-              fork.date +
-              '</title></circle>'
-            : '') +
-          '</g>',
+        `<g class="${state}${muted ? ' muted' : ''}" data-from="${from}" data-to="${to}" style="--ink:url(#rm-gradient-${lane});--lane:${tint(lane)}"><path id="rm-edge-${from}-${to}" ${state === 'possible' ? '' : 'pathLength="1"'} d="${roundedPath(route)}"/><use href="#rm-edge-${from}-${to}" class="rm-halo"/>${fork?.date ? `<circle cx="${start.x}" cy="${start.y}" r="3" fill="var(--lane)"/>` : ''}</g>`,
       );
     }
-    for (const n of nodes)
+    for (const n of nodes) {
       for (const to of new Set(typeof n.next === 'string' ? [n.next] : Object.values(n.next || {})))
         connect(n.id, to);
-    for (const f of ROADMAP.forks) connect(f.from, f.to, f);
-    const key = paths.join('');
-    if (key !== drawingKey) {
-      drawingKey = key;
-      $('rmEdges').innerHTML = key;
-      $('rmEdges')
-        .querySelectorAll('g')
-        .forEach((el) => observer.observe(el));
     }
+    for (const fork of ROADMAP.forks) connect(fork.from, fork.to, fork);
+    const start = $('rmView').querySelector('.rm-intro').getBoundingClientRect().top - rect.top + 18;
+    const introTime = geometry?.introTime ?? (firstReveal ? performance.now() : -Infinity);
+    const key = [height, jobChannel, start, paths.join('')].join('|');
+    if (drawingKey !== key) {
+      drawingKey = key;
+      svg.innerHTML = `<defs>${defs}<mask id="rm-draw-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${rect.width}" height="${height}"><rect id="rmDrawClip" width="${rect.width}" height="${height}" fill="white"/></mask></defs>
+        <path class="rm-spine-base" d="M ${jobChannel} ${start} V ${height}"/>
+        <path id="rmSpine" d="M ${jobChannel} ${start} V ${height}" stroke-dasharray="${height}"/>
+        <circle id="rmDrawHead" cx="${jobChannel}" cy="0" r="3"/>
+        <g id="rmRoutes">${paths.join('')}</g>`;
+      if (motion.matches)
+        for (const group of $('rmRoutes').children) {
+          const old = edgeStates.get(group.dataset.from + '>' + group.dataset.to);
+          if (old && old !== group.classList[0])
+            group.classList.add(old === 'solid' ? 'rm-retreat' : 'rm-change');
+        }
+      edgeStates = nextStates;
+    }
+    const bandPills = [...$('rmBands').querySelectorAll('header')].map((header) => ({
+      top: header.getBoundingClientRect().top - view.top,
+      html: header.outerHTML,
+    }));
+    activeBand = null;
+    geometry = {
+      top,
+      height,
+      bandPills,
+      introTime,
+      marker: $('rmHere').getBoundingClientRect().top - rect.top,
+      spine: { start, line: $('rmSpine'), head: $('rmDrawHead'), clip: $('rmDrawClip') },
+    };
+  }
+
+  function flipCards(positions) {
+    for (const card of cards()) {
+      const before = positions.get(card.id);
+      const after = card.getBoundingClientRect();
+      const offset = before.top - after.top;
+      if (offset && after.bottom > 0 && after.top < innerHeight)
+        card.querySelector('.rm-open').animate(
+          [
+            { transform: `translateY(${offset}px)`, opacity: 0.5 },
+            { transform: 'none', opacity: 1 },
+          ],
+          { duration: 220, easing: 'ease-out' },
+        );
+    }
+  }
+
+  let sheetAnimation;
+  function moveSheet(id, closing = false) {
+    if (!motion.matches) return;
+    const panel = $('rmSheet').querySelector('.sheet-card');
+    sheetAnimation?.cancel();
+    const source = $('rm-' + id).getBoundingClientRect();
+    const dest = panel.getBoundingClientRect();
+    const dx = source.left + source.width / 2 - dest.left - dest.width / 2;
+    const dy =
+      Math.max(0, Math.min(innerHeight, source.top + source.height / 2)) - dest.top - dest.height / 2;
+    const from = { transform: `translate(${dx}px,${dy}px) scale(.76)`, opacity: 0.25 };
+    const to = { transform: 'none', opacity: 1 };
+    sheetAnimation = panel.animate(closing ? [to, from] : [from, to], {
+      duration: closing ? 160 : 230,
+      easing: 'cubic-bezier(.2,.7,.2,1)',
+      fill: 'both',
+    });
+    return sheetAnimation;
+  }
+  function closeSheet() {
+    const dialog = $('rmSheet');
+    const animation = moveSheet(sheetId, true);
+    if (animation)
+      animation.finished
+        .then(() => {
+          dialog.close();
+          animation.cancel();
+        })
+        .catch(() => {});
+    else dialog.close();
   }
   function renderSheet() {
     const n = byId[sheetId],
@@ -1358,6 +1574,7 @@ const Roadmap = (() => {
     renderSheet();
     const dialog = $('rmSheet');
     if (!dialog.open) dialog.showModal();
+    moveSheet(id);
     $('rmClose').focus();
   }
   function jump(id) {
@@ -1368,38 +1585,61 @@ const Roadmap = (() => {
   }
   function open() {
     if (!opened) {
+      motion = matchMedia('(prefers-reduced-motion: no-preference)');
+      wide = matchMedia('(min-width: 900px)');
       const local = lsRead('nt_roadmap', {});
       saved = validState(local) ? local : {};
       setHTML(
         'rmView',
-        '<div class="rm-intro"><div><p>CSE · 2025–2029</p><h1>Roadmap</h1><span>Plan A · Top-paying SWE / AI job</span></div>' +
+        '<div class="career-intro rm-intro"><div><h1>Roadmap</h1><p>Plan A · SWE / AI job · CSE 2025–2029</p></div>' +
           button('What-if mode', 'id="rmWhat" aria-pressed="false"') +
           '</div>' +
           '<div id="rmBanner" hidden>What-if preview · Changes are temporary ' +
           button('Exit preview', 'data-exit') +
           '</div>' +
-          '<section class="rm-next"><h2>Next up</h2><div id="rmUpcoming"></div></section><div id="rmPlanner"></div><div id="rmWarning"></div>' +
-          '<section class="rm-atlas"><div class="rm-atlas-head"><h2>Route map</h2><small id="rmStatus" role="status">Saved on this device</small></div><div id="rmFilters"></div>' +
-          '<div id="rmMap"><svg id="rmEdges" aria-hidden="true"></svg><div id="rmBands"></div></div></section>' +
+          '<section class="rm-next block"><div class="sec-head"><h2>Next up</h2></div><div id="rmUpcoming"></div></section><div id="rmPlanner"></div><div id="rmWarning"></div>' +
+          '<section class="rm-atlas block"><div class="sec-head rm-atlas-head"><h2>Route map</h2><small id="rmStatus" role="status">Saved on this device</small></div><div id="rmFilters"></div>' +
+          '<div id="rmMap"><div id="rmSticky" aria-hidden="true"></div><div id="rmBands"></div></div></section>' +
+          '<svg id="rmEdges" aria-hidden="true"></svg>' +
           button('◎ Today', 'id="rmToday"', 'key') +
           '<dialog id="rmSheet" class="sheet" aria-labelledby="rmSheetTitle"><div class="sheet-card">' +
           button('Close', 'id="rmClose"') +
           '<div id="rmSheetBody"></div></div></dialog>',
       );
       observer = new IntersectionObserver(
-        (entries) =>
-          entries.forEach(({ target, isIntersecting }) => {
-            if (isIntersecting) {
-              target.classList.add('seen');
+        (entries) => {
+          entries
+            .filter((entry) => entry.isIntersecting)
+            .forEach(({ target }, i) => {
               observer.unobserve(target);
-            }
-          }),
-        { rootMargin: '80px' },
+              revealedCards.add(target.id);
+              if (motion.matches)
+                target.querySelector('.rm-open').animate(
+                  [
+                    { opacity: 0.45, transform: 'translateY(12px)' },
+                    { opacity: 1, transform: 'none' },
+                  ],
+                  {
+                    duration: 250,
+                    delay: Math.min(i, 6) * 40 + (firstReveal ? 240 : 0),
+                    easing: 'ease-out',
+                    fill: 'backwards',
+                  },
+                );
+            });
+        },
+        { rootMargin: '0px' },
       );
-      resize = new ResizeObserver(scheduleDraw);
-      resize.observe($('rmMap'));
+      new ResizeObserver(scheduleDraw).observe($('rmView'));
       document.fonts.ready.then(scheduleDraw);
       window.addEventListener('resize', scheduleDraw);
+      window.addEventListener('scroll', requestFrame, { passive: true });
+      motion.addEventListener('change', scheduleDraw);
+      $('rmView').addEventListener('toggle', scheduleDraw, true);
+      $('rmSheet').addEventListener('cancel', (e) => {
+        e.preventDefault();
+        closeSheet();
+      });
       window.addEventListener('online', sync);
       window.addEventListener('storage', (e) => {
         if (e.key === 'nt_roadmap') {
@@ -1421,14 +1661,18 @@ const Roadmap = (() => {
       $('rmView').addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) {
-          if (e.target === $('rmSheet')) $('rmSheet').close();
+          if (e.target === $('rmSheet')) closeSheet();
           return;
         }
         const d = b.dataset;
-        if (b.id === 'rmClose') return $('rmSheet').close();
+        if (b.id === 'rmClose') return closeSheet();
         if (b.id === 'rmToday') return jump('rmHere');
         if (d.jump) return jump('rm-' + d.jump);
         if (d.open) return showSheet(d.open);
+        const positions =
+          d.filter && motion.matches
+            ? new Map(cards().map((card) => [card.id, card.getBoundingClientRect()]))
+            : null;
         if (b.id === 'rmWhat' || Object.hasOwn(d, 'exit')) preview = preview ? null : {};
         else if (d.lane) store('lane.' + d.lane, on(d.lane) ? 'off' : 'on');
         else if (d.filter) filter = d.filter;
@@ -1436,6 +1680,21 @@ const Roadmap = (() => {
         else if (d.answer) store('answer.' + d.answer, get('answer.' + d.answer) === d.value ? '' : d.value);
         else return;
         render();
+        if (positions) flipCards(positions);
+        if (d.answer && motion.matches) {
+          $('rmView')
+            .querySelectorAll('[data-answer="' + d.answer + '"][aria-pressed="true"]')
+            .forEach((chip) =>
+              chip.animate(
+                [
+                  { transform: 'scale(.86)' },
+                  { transform: 'scale(1.06)', offset: 0.65 },
+                  { transform: 'none' },
+                ],
+                { duration: 220, easing: 'ease-out' },
+              ),
+            );
+        }
       });
       // Persist text while typing; update dependent panels only after field commit.
       $('rmView').addEventListener('input', (e) => {
@@ -1447,9 +1706,14 @@ const Roadmap = (() => {
         if (e.target.dataset.field && e.target.reportValidity()) render();
       });
       opened = true;
+      firstReveal = motion.matches;
       render();
       requestAnimationFrame(() => {
-        if (!$('rmView').hidden) jump('rmHere');
+        if (!$('rmView').hidden) {
+          // Keep the introduction visible when Today is already near the top.
+          if ($('rmHere').getBoundingClientRect().top > innerHeight * 1.55) jump('rmHere');
+          else $('rmHere').focus({ preventScroll: true });
+        }
       });
     } else {
       render();

@@ -6677,7 +6677,15 @@
       /* ---------- tabs ---------- */
       const TABS = ["today", "timer", "career", "learning", "roadmap", "more", "calendar", "log", "progress", "goals", "wishlist", "setup"];
       const tabAliases = { focus: "timer", plan: "goals" };
-      function showTab(name) {
+      function showTab(name, animateRoadmap = true) {
+        if (name === "roadmap" && animateRoadmap && $("rmView").hidden && document.startViewTransition &&
+            matchMedia("(prefers-reduced-motion: no-preference)").matches && document.readyState === "complete") {
+          const root = document.documentElement;
+          root.classList.add("rm-transition");
+          const transition = document.startViewTransition(() => showTab(name, false));
+          transition.finished.finally(() => root.classList.remove("rm-transition")).catch(() => {});
+          return;
+        }
         if (Object.hasOwn(tabAliases, name)) name = tabAliases[name];
         if (!TABS.includes(name)) name = "today";
         if (name !== "timer") exitFull();

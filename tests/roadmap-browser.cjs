@@ -53,7 +53,7 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       ['Sem 8', '2029-01-01', '2029-05-31'],
       ['After', '2029-06-01', '9999-12-31'],
     ]);
-    for (const width of [360, 768, 1280]) {
+    for (const width of [360, 768, 1040, 1280]) {
       await page.setViewportSize({ width, height: 850 });
       await el('#rm-af_exam_a').evaluate((e) => e.closest('section').scrollIntoView());
       await page.waitForTimeout(150);
@@ -74,7 +74,7 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
         }
         const svg = document.querySelector('#rmEdges'),
           box = svg.getBoundingClientRect();
-        for (const g of svg.children) {
+        for (const g of svg.querySelectorAll('[data-from]')) {
           const p = g.querySelector('path');
           for (const [id, length] of [
             [g.dataset.from, 0],
