@@ -1,6 +1,6 @@
 # Nightly Check-in
 
-Nightly Check-in is a phone-first tracker for habits, todos, focus time, and weekly planning. `index.html` runs on its own with browser-local storage. Google Sheets sync is optional.
+Nightly Check-in is a phone-first tracker for habits, todos, focus time, and weekly planning. The app runs as static files with browser-local storage. Google Sheets sync is optional.
 
 ## Find your way around
 
@@ -9,7 +9,7 @@ Nightly Check-in is a phone-first tracker for habits, todos, focus time, and wee
 | **Today** | Daily habits, todos, scheduled tasks, medicine and diet, and Win of the day. |
 | **Focus** | A countdown timer, stopwatch, focus labels, and a small timer that stays visible when you switch views. Pop-out is available where the browser supports it. |
 | **Progress** | **Overview** shows streaks, the 17-week heatmap, focus time, GitHub pushes, and LeetCode solves. **Week** shows the weekly review, weekly habits, and day-by-day history. |
-| **Plan** | **Goals** holds deadlines and Exam mode. **Career** holds internship applications, outreach, and the optional Gmail inbox. **Learning** holds roadmap milestones. |
+| **Plan** | **Goals** holds deadlines and Exam mode. **Career** holds internship applications, outreach, and the optional Gmail inbox. **Learning** holds milestones. **Roadmap** maps semester windows, internship decisions, and four backup routes through graduation. |
 | **More** | Calendar, Wishlist, Setup, and keyboard shortcuts. |
 
 On a keyboard, press `1`–`5` to switch tabs, the arrow keys on Today to change days, `N` to focus the todo field, or `?` to see the shortcuts. Older links such as `#log`, `#goals`, and `#career` still work.
@@ -25,7 +25,7 @@ On a keyboard, press `1`–`5` to switch tabs, the arrow keys on Today to change
 
 ### JSON backup
 
-Under **More → Setup → Backup**, use **Export JSON** to save a copy of this browser’s tracker data, including Career and Learning. Exports exclude the token and OAuth settings. To restore, choose the file, review the counts and replacement summary, then choose **Import backup**. You can undo the import before you open the restored data. On a new device, enter connection credentials separately.
+Under **More → Setup → Backup**, use **Export JSON** to save a copy of this browser’s tracker data, including Career, Learning, and Roadmap. Exports exclude the token and OAuth settings. To restore, choose the file, review the counts and replacement summary, then choose **Import backup**. You can undo the import before you open the restored data. On a new device, enter connection credentials separately.
 
 ### Connect Google Sheets
 
@@ -42,6 +42,11 @@ The script creates `days`, `weeks`, and `config` as needed. Sheet sync covers ch
 2. Paste the updated [`Code.gs`](apps-script/Code.gs), restore your original `TOKEN` line, and save.
 3. Choose **Deploy → Manage deployments**, edit the existing web app deployment, select **New version**, then **Deploy**. Approve any permissions the features you use require. The existing `/exec` URL is preserved. [Google’s deployment guide](https://developers.google.com/apps-script/concepts/deployments)
 4. Open **More → Setup → Save and sync** on a device with existing check-ins to send its saved data. The script adds the `extra` column for custom habit ticks at the end of the `days` sheet. Keep the existing columns in order.
+5. Open **Plan → Roadmap** on each device. The updated deployment creates the roadmap sheet and merges each edited field by timestamp. If the view asks you to redeploy, local edits stay queued until the updated script responds.
+
+## Using Roadmap
+
+Open **Plan → Roadmap** to jump to the current date. Use **CGPA planner** and **My lines** above the map to set grades, credits, targets, and active backups. Tap a card for its checklist, dates, source, and notes. Tap a selected answer again to clear it. **What-if mode** previews changes until you exit. Future exam dates are projected. Enter an override and select **Date confirmed** when you have your slot.
 
 ## Optional connections
 
