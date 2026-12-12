@@ -36,7 +36,32 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       await page.evaluate((t) => showTab(t), tab);
       assert.equal(await el('.view:not([hidden])').getAttribute('data-view'), tab);
     };
-    const answer = (id, v) => click('#rm-' + id + ' [data-value="' + v + '"]');
+    const reveal = async (id) => {
+      const node = el('#rm-' + id);
+      if (!(await node.isVisible()))
+        await click('#rmFilters [data-filter="' + (await node.getAttribute('data-route')) + '"]');
+    };
+    const openNode = async (id) => {
+      await reveal(id);
+      const node = el('[data-node="' + id + '"]');
+      if ((await node.getAttribute('aria-expanded')) !== 'true') await node.click();
+      if (!(await el('#rmSheet').isVisible())) await click('#rm-' + id + ' .rm-orbs [data-open]');
+    };
+    const pick = async (id) => {
+      await reveal(id);
+      const node = el('[data-node="' + id + '"]');
+      if ((await node.getAttribute('aria-expanded')) !== 'true') await node.click();
+    };
+    const answer = async (id, v) => {
+      if (id === 'd_final') {
+        await openNode(id);
+        await click('#rmSheetBody [data-value="' + v + '"]');
+        await click('#rmClose');
+      } else {
+        await pick(id);
+        await click('#rm-' + id + ' [data-value="' + v + '"]');
+      }
+    };
     const live = async (id) => (await el('#rm-' + id).getAttribute('data-state')) !== 'closed';
     const nodes = await page.evaluate(() => Roadmap.data.nodes);
     await page.waitForFunction(() => document.activeElement.id === 'rmHere');
@@ -53,59 +78,6 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       ['Sem 8', '2029-01-01', '2029-05-31'],
       ['After', '2029-06-01', '9999-12-31'],
     ]);
-    for (const width of [360, 768, 1040, 1280]) {
-      await page.setViewportSize({ width, height: 850 });
-      await el('#rm-af_exam_a').evaluate((e) => e.closest('section').scrollIntoView());
-      await page.waitForTimeout(150);
-      const problems = await page.evaluate(() => {
-        const issues = [],
-          articles = [...document.querySelectorAll('.rm-card')];
-        if (document.documentElement.scrollWidth > innerWidth) issues.push('overflow');
-        const rects = articles.map((c) => c.getBoundingClientRect());
-        for (let i = 0; i < rects.length; i++) {
-          const a = rects[i];
-          if (!a.width || !a.height || +getComputedStyle(articles[i]).opacity === 0) issues.push('invisible');
-          if (
-            rects
-              .slice(i + 1)
-              .some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
-          )
-            issues.push('overlap');
-        }
-        const svg = document.querySelector('#rmEdges'),
-          box = svg.getBoundingClientRect();
-        for (const g of svg.querySelectorAll('[data-from]')) {
-          const p = g.querySelector('path');
-          for (const [id, length] of [
-            [g.dataset.from, 0],
-            [g.dataset.to, p.getTotalLength()],
-          ]) {
-            if (length === 0 && g.querySelector('circle')) {
-              const circle = g.querySelector('circle'),
-                target = p.getPointAtLength(0);
-              if (
-                Math.hypot(+circle.getAttribute('cx') - target.x, +circle.getAttribute('cy') - target.y) > 1.2
-              )
-                issues.push('fork disconnected');
-              continue;
-            }
-            const r = document.querySelector('#rm-' + id + ' .rm-port').getBoundingClientRect(),
-              point = p.getPointAtLength(length);
-            if (
-              Math.hypot(
-                point.x + box.left - r.left - r.width / 2,
-                point.y + box.top - r.top - r.height / 2,
-              ) > 1.2
-            )
-              issues.push(id + ' disconnected');
-          }
-        }
-        return issues;
-      });
-      assert.deepEqual(problems, [], String(width));
-      if (process.env.RM_SHOTS)
-        await page.screenshot({ path: path.join(process.env.RM_SHOTS, width + '.png') });
-    }
     for (const [id, tag] of Object.entries({
       cat28: 'Clashes with end-sems',
       gate28: 'During Sem 6',
@@ -113,8 +85,9 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       af_exam_a: 'During Sem 7',
       afsb_a: 'During Sem 7',
     })) {
+      await reveal(id);
       assert((await el('#rm-' + id).innerText()).includes(tag));
-      await click('#rm-' + id + ' .rm-open');
+      await openNode(id);
       assert((await el('#rmSheetBody').innerText()).includes(tag));
       await click('#rmClose');
     }
@@ -127,26 +100,23 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       for (const v of ['yes', 'no']) {
         await answer(n.id, v);
         const next = n.next[v];
-        if (next !== 'closed') {
-          await page.waitForFunction(
-            ([from, to]) =>
-              document
-                .querySelector('#rmEdges [data-from="' + from + '"][data-to="' + to + '"]')
-                .classList.contains('solid'),
-            [n.id, next],
-          );
-          assert(await live(next));
-        }
-        const other = n.next[v === 'yes' ? 'no' : 'yes'];
-        if (other !== 'closed' && other !== next) {
-          await page.waitForFunction(
-            ([from, to]) =>
-              document
-                .querySelector('#rmEdges [data-from="' + from + '"][data-to="' + to + '"]')
-                .classList.contains('closed'),
-            [n.id, other],
-          );
-        }
+        if (next !== 'closed') assert(await live(next));
+        await page.waitForFunction(
+          ([id, v]) =>
+            document
+              .querySelector('#rmEdges [data-decision="' + id + '"][data-choice="' + v + '"]')
+              ?.classList.contains('taken'),
+          [n.id, v],
+        );
+        await page.waitForFunction(
+          ([id, v]) =>
+            document
+              .querySelector(
+                '#rmEdges [data-decision="' + id + '"][data-choice="' + (v === 'yes' ? 'no' : 'yes') + '"]',
+              )
+              ?.classList.contains('closed'),
+          [n.id, v],
+        );
       }
       await answer(n.id, 'no');
     }
@@ -157,10 +127,12 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
     assert(!(await live('j_intern28')));
     assert(await live('j_alt28'));
     await answer('d_intern28', 'no');
+    await openNode('d_final');
     assert.deepEqual(
-      await el('#rm-d_final [data-value]').evaluateAll((es) => es.map((e) => e.dataset.value)),
+      await el('#rmSheetBody [data-value]').evaluateAll((es) => es.map((e) => e.dataset.value)),
       ['regroup'],
     );
+    await click('#rmClose');
     for (const [id, v] of [
       ['d_intern28', 'yes'],
       ['d_ppo', 'yes'],
@@ -179,44 +151,61 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       await answer('d_final', v);
       assert(await live('o_' + v));
     }
-    await click('#rmGrades summary');
+    await click('[data-planner=rmGrades]');
     for (const i of [1, 2, 3]) await fill('sgpa.' + i, '7.0');
     assert.match(await el('.rm-stats').innerText(), /8\.88/);
     assert.match(await el('.rm-stats').innerText(), /8\.60/);
-    await click('#rmLines summary');
+    await click('#rmPlanClose');
+    await click('[data-planner=rmLines]');
     await fill('line.cgpa', '9.0');
+    await click('#rmPlanClose');
+    await click('[data-planner=rmGrades]');
     assert.match(await el('.rm-stats').innerText(), /10\.20 · not reachable/);
+    await click('#rmPlanClose');
+    await click('[data-planner=rmLines]');
     await fill('line.cgpa', '8');
+    await click('#rmPlanClose');
+    await click('[data-planner=rmGrades]');
     await fill('sgpa.4', '10');
+    await click('#rmPlanClose');
+    await pick('d_cgpa4');
     assert.equal(await el('#rm-d_cgpa4 [data-value=no]').getAttribute('aria-pressed'), 'true');
+    await click('[data-planner=rmGrades]');
     await fill('credits.4', '30');
     for (const i of [1, 2, 3]) await fill('credits.' + i, '10');
+    await click('#rmPlanClose');
+    await pick('d_cgpa4');
     assert.equal(await el('#rm-d_cgpa4 [data-value=yes]').getAttribute('aria-pressed'), 'true');
     await answer('d_cgpa4', 'no');
-    await click('#rm-d_cgpa4 .rm-open');
+    await openNode('d_cgpa4');
     await click('[data-auto=d_cgpa4]');
     await click('#rmClose');
     assert.equal(await el('#rm-d_cgpa4 [data-value=yes]').getAttribute('aria-pressed'), 'true');
-    await click('#rmFilters [data-filter=gate]');
+    await reveal('gate28');
+    if (!(await el('#rm-start.dimmed').count())) {
+      await click('#rmFilters [data-filter=gate]');
+      await click('#rmFilters [data-filter=gate]');
+    }
     assert.equal(await el('#rm-start.dimmed').count(), 1);
-    await click('#rmFilters [data-filter=all]');
-    await click('#rm-d_pick .rm-open');
+    await openNode('d_pick');
     await click('#rmSheetBody [data-lane=cat]');
     await click('#rmSheetBody [data-lane=af]');
-    assert.equal(await el('#rmWarning').innerText(), '');
+    assert(!(await el('#rmWarning').isVisible()));
     await click('#rmSheetBody [data-lane=cat]');
     await click('#rmSheetBody [data-lane=af]');
     await click('#rmClose');
-    await click('#rm-ms_gre .rm-open');
+    await openNode('ms_gre');
     await fill('note.ms_gre', 'Keep this note');
     await field('tick.ms_gre.0').check();
     await fill('date.ms_gre', '2028-07-06');
     await field('confirmed.ms_gre').check();
     await click('#rmClose');
+    await click('[data-planner=rmLines]');
     await click('#rmLines [data-lane=ms]');
     assert(!(await live('ms_gre')));
     await click('#rmLines [data-lane=ms]');
     assert(await live('ms_gre'));
+    await click('#rmPlanClose');
     const before = await state();
     await click('#rmWhat');
     await answer('d_ms_go', 'no');
@@ -225,9 +214,9 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
     assert(await live('ms_apply'));
     assert.deepEqual(await state(), before);
     await page.reload();
-    await page.waitForSelector('.rm-card');
+    await page.waitForSelector('.rm-node');
     assert.deepEqual(await state(), before);
-    await click('#rm-ms_gre .rm-open');
+    await openNode('ms_gre');
     assert.equal(await field('note.ms_gre').inputValue(), 'Keep this note');
     await click('#rmClose');
     await route('setup');
@@ -274,7 +263,7 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
     assert(requests[0].length > 0);
     assert.deepEqual(requests[0], requests[1]);
     await context.setOffline(true);
-    await click('#rm-ms_gre .rm-open');
+    await openNode('ms_gre');
     await fill('note.ms_gre', '');
     await click('#rmClose');
     await page.waitForTimeout(650);

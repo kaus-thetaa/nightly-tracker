@@ -962,42 +962,6 @@ const Roadmap = (() => {
       ...(g.live.has(n.id) && pending && w.deadline < todayStr() ? [tag('Decide', 'amber')] : []),
     ].join('');
   }
-  function card(n, w, g) {
-    const state = nodeState(n, w, g);
-    return (
-      '<article id="rm-' +
-      n.id +
-      '" class="rm-card ' +
-      n.type +
-      (filter !== 'all' && filter !== n.lane ? ' dimmed' : '') +
-      (n.type === 'decision' && (n.id === 'd_final' ? g.selection : answer(n)) ? ' answered' : '') +
-      '" data-state="' +
-      state +
-      '" style="--lane:' +
-      tint(n.lane) +
-      ';--date:' +
-      Date.parse(w.start) / DAY +
-      ';--col:' +
-      Object.keys(lanes).indexOf(n.lane) +
-      '">' +
-      '<button class="rm-open" data-open="' +
-      n.id +
-      '"><span class="rm-meta"><b>' +
-      laneName(n.lane) +
-      '</b><small>' +
-      state +
-      '</small></span>' +
-      '<span class="rm-date">' +
-      span(w) +
-      '</span><strong>' +
-      esc(n.title) +
-      '</strong><span class="rm-tags">' +
-      badges(n, w, g) +
-      '</span></button>' +
-      controls(n, g) +
-      '<i class="rm-port" aria-hidden="true"></i></article>'
-    );
-  }
   function input(id, label, attrs = '') {
     return (
       '<label>' +
@@ -1052,7 +1016,7 @@ const Roadmap = (() => {
     const g = grades(),
       numeric = 'type="number" min="0" max="10" step="0.01"';
     return (
-      '<div class="rm-planners"><details id="rmGrades"><summary>CGPA planner</summary><div class="rm-fields">' +
+      '<div class="rm-planners"><section id="rmGrades" hidden><h2>CGPA planner</h2><div class="rm-fields">' +
       '<div class="rm-stats">' +
       [
         ['Current CGPA', g.current?.toFixed(2) ?? '—'],
@@ -1080,8 +1044,8 @@ const Roadmap = (() => {
           input('credits.' + (i + 1), 'Credits', 'type="number" min="0.01" max="1000" step="any"') +
           '</div>',
       ).join('') +
-      '</div></div></details>' +
-      '<details id="rmLines"><summary>My lines</summary><div class="rm-fields"><p>My planning lines, not official cutoffs.</p>' +
+      '</div></div></section>' +
+      '<section id="rmLines" hidden><h2>My lines</h2><div class="rm-fields"><p>My planning lines, not official cutoffs.</p>' +
       input('line.cgpa', 'CGPA line and target', numeric) +
       input('line.package', 'Target package', 'maxlength="100" placeholder="Amount and currency"') +
       input('line.dob', 'Date of birth (optional)', 'type="date"') +
@@ -1090,33 +1054,61 @@ const Roadmap = (() => {
         ? '<p>Age uses the first day of each projected course month. Check the birth-date range in the cycle notice.</p>'
         : '') +
       toggles() +
-      '</div></details></div>'
+      '</div></section></div>'
     );
   }
-  let graph,
-    observer,
-    frame,
-    geometryDirty,
-    drawingKey = '',
-    geometry,
-    activeBand;
-  let edgeStates = new Map(),
-    firstReveal = false;
-  const revealedCards = new Set();
-  let motion, wide;
-  const laneOrder = Object.keys(lanes);
-  const tint = (lane) => `color-mix(in oklch, ${lanes[lane].color} 85%, #aaa)`;
-  const desktop = () => wide.matches;
-  const visible = (card) => {
-    const rect = card.getBoundingClientRect();
-    return rect.bottom > 0 && rect.top < innerHeight;
-  };
-  const cards = () => [...$('rmBands').querySelectorAll('.rm-card')];
-  function bandFor(date) {
-    return calendar.find((b) => date <= b.end) || calendar.at(-1);
+  let graph, motion, wide, observer, frame, dirty, geometry, context;
+  let picker = '',
+    plannerPanel = '',
+    intro = 0,
+    highestScroll = 0,
+    pulse,
+    quality = 2;
+  let lastFrame = 0,
+    ambientTimer = 0,
+    slowFrames = 0,
+    painted;
+  const queuedRoutes = new Set();
+  const revealed = new Set();
+  const openRoutes = new Map();
+  const encountered = new Set();
+  const folds = new Map();
+  const hues = { job: '#b996ff', ms: '#5ddfc0', gate: '#72b4ff', cat: '#f2b46b', af: '#ed85a7' };
+  const forkFor = (lane) => ROADMAP.forks.find((fork) => byId[fork.to].lane === lane);
+  const forkDate = (lane) => forkFor(lane).date || byId[forkFor(lane).to].start;
+  const choice = (n) => (n.id === 'd_final' ? graph.selection : answer(n));
+  const binary = (n) => n.type === 'decision' && !n.review && n.id !== 'd_final';
+  const shown = (lane) => lane === 'job' || openRoutes.has(lane);
+  const mark = (date, options) => format(date, options);
+  const daysLeft = (date, today) => Math.round((Date.parse(date) - Date.parse(today)) / DAY);
+  const bandFor = (date) => calendar.find((band) => date <= band.end) || calendar.at(-1);
+
+  function riverNode(n, w) {
+    const state = nodeState(n, w, graph);
+    const pending = n.type === 'decision' && !choice(n) && !n.review && state !== 'closed';
+    const label = [n.title, span(w), lanes[n.lane].name, pending ? 'pending' : state].join(', ');
+    const picked = picker === n.id;
+    const glyph = n.type === 'decision' ? (pending ? '?' : '◆') : n.type === 'outcome' ? '✦' : '';
+    return `<article id="rm-${n.id}" class="rm-node ${n.type}${wide.matches && openRoutes.get(n.lane)?.sign === -1 ? ' left-bank' : ''}${pending ? ' pending' : ''}${filter !== 'all' && filter !== n.lane ? ' dimmed' : ''}" data-river-node="${n.id}" data-state="${state}" data-route="${n.lane}" ${shown(n.lane) ? '' : 'hidden'} style="--lane:${hues[n.lane]}">
+      <button type="button" class="rm-open" data-node="${n.id}" aria-label="${esc(label)}" ${binary(n) ? 'aria-expanded="' + picked + '"' : ''}>
+        <span class="rm-glyph" aria-hidden="true">${glyph}</span><span class="rm-label">
+          <span class="rm-kicker">${laneName(n.lane)} <span>${span(w)}</span></span>
+          <strong>${esc(n.title)}</strong><span class="rm-tags">${badges(n, w, graph)}${n.semesters ? tag('auto') : ''}</span>
+        </span>
+      </button>
+      ${picked ? '<div class="rm-orbs">' + controls(n, graph) + button('Details', 'data-open="' + n.id + '"') + '</div>' : ''}
+    </article>`;
   }
+
+  function nextMove({ n, w }, today) {
+    return button(
+      `<b>${esc(n.title)}</b><span>${daysLeft(w.deadline, today)}d</span>`,
+      'data-jump="' + n.id + '"',
+      'rm-deadline',
+    );
+  }
+
   function render() {
-    const expanded = ['rmGrades', 'rmLines'].filter((id) => $(id)?.open);
     const previous = graph;
     graph = evaluate();
     const today = todayStr();
@@ -1129,43 +1121,25 @@ const Roadmap = (() => {
       .slice(0, 3);
     setHTML(
       'rmUpcoming',
-      upcoming
-        .map(({ n, w }) =>
-          button(
-            '<span class="rm-count">' +
-              Math.round((Date.parse(w.deadline) - Date.parse(today)) / DAY) +
-              '<small>days</small></span><span><small>' +
-              span({ start: w.deadline, end: w.deadline }) +
-              '</small><b>' +
-              esc(n.title) +
-              '</b></span>',
-            'data-jump="' + n.id + '"',
-            'rm-deadline',
-          ),
-        )
-        .join('') || '<p>No upcoming deadlines on live routes.</p>',
+      upcoming.length ? nextMove(upcoming[0], today) : '<span>No upcoming deadlines</span>',
     );
-    setHTML('rmPlanner', planner());
-    expanded.forEach((id) => ($(id).open = true));
     setHTML(
-      'rmWarning',
-      sides.filter(on).length > 2
-        ? "<p>Aug 2028 – Feb 2029 stacks placements with every exam and application you've kept. Consider cutting to 2 backups.</p>"
-        : '',
+      'rmExtra',
+      upcoming
+        .slice(1)
+        .map((item) => nextMove(item, today))
+        .join(''),
     );
+    $('rmMore').hidden = upcoming.length < 2;
+    setHTML('rmPlanner', planner());
+    for (const id of ['rmGrades', 'rmLines']) $(id).hidden = id !== plannerPanel;
     setHTML(
       'rmFilters',
-      ['all', 'job', ...sides]
-        .map((l) =>
+      ['job', ...sides]
+        .map((lane) =>
           button(
-            l === 'all' ? 'All' : laneName(l),
-            'data-filter="' +
-              l +
-              '" aria-pressed="' +
-              (l === filter) +
-              '" style="--lane:' +
-              (lanes[l]?.color || 'var(--fg)') +
-              '"',
+            laneName(lane),
+            `data-filter="${lane}" aria-pressed="${lane === 'job' ? filter === 'job' : shown(lane)}" style="--lane:${hues[lane]}"`,
             'chip',
           ),
         )
@@ -1173,313 +1147,525 @@ const Roadmap = (() => {
     );
     $('rmWhat').setAttribute('aria-pressed', String(!!preview));
     $('rmBanner').hidden = !preview;
+    $('rmView').classList.toggle('rm-preview', !!preview);
+    $('rmView').classList.toggle('has-branch', openRoutes.size > 0);
+    $('rmView').classList.toggle(
+      'has-right',
+      [...openRoutes.values()].some((route) => route.sign === 1),
+    );
+
+    const events = dated.map(({ n, w }) => ({ date: w.start, html: riverNode(n, w), order: 2 }));
+    for (const lane of sides)
+      events.push({
+        date: forkDate(lane),
+        order: 1,
+        html: `<div class="rm-fork" data-fork="${lane}" style="--lane:${hues[lane]}">
+        ${button(
+          '<i aria-hidden="true"></i>' + laneName(lane),
+          `data-bud="${lane}" aria-label="${lanes[lane].name} route${on(lane) ? '' : ' (off)'}" aria-expanded="${shown(lane)}"`,
+          'rm-bud' + (on(lane) ? '' : ' is-off'),
+        )}</div>`,
+      });
+    events.push({
+      date: today,
+      order: 0,
+      html: `<div id="rmHere" tabindex="-1"><i aria-hidden="true"></i>
+      <div class="rm-here-label"><strong>You are here</strong><time>${mark(today, { day: 'numeric', month: 'short', year: 'numeric' })}</time>
+      ${upcoming.length ? nextMove(upcoming[0], today) : ''}</div></div>`,
+    });
+    events.push({
+      date: '2028-08-01',
+      order: 0,
+      html: `<p id="rmWarning" ${sides.filter(on).length > 2 ? '' : 'hidden'}
+      title="Aug 2028 – Feb 2029 stacks placements with every exam and application you've kept. Consider cutting to 2 backups.">Placement and exam crunch · Aug–Feb</p>`,
+    });
+    for (
+      let m = ROADMAP.calendar.first;
+      m <= ROADMAP.calendar.after;
+      m = iso(new Date(Date.parse(lastDay(m)) + DAY)).slice(0, 7)
+    ) {
+      events.push({
+        date: begin(m),
+        order: -1,
+        html: `<div class="rm-month"><time datetime="${m}">${mark(begin(m), { month: 'short' })}${m.endsWith('-01') || m === ROADMAP.calendar.first ? ' ' + m.slice(2, 4) : ''}</time></div>`,
+      });
+    }
+    events.sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
     setHTML(
       'rmBands',
       calendar
-        .map((b) => {
-          let group = dated.filter(({ w }) => bandFor(w.start) === b);
-          if (bandFor(today) === b) {
-            const pos = group.findIndex(({ w }) => w.start >= today || (w.start <= today && w.end >= today));
-            group.splice(pos < 0 ? group.length : pos, 0, { marker: true });
-          }
-          return (
-            '<section class="rm-band' +
-            (b.free ? ' free' : '') +
-            '"><header><h3>' +
-            b.label +
-            '</h3><span>' +
-            (b.label === 'After' ? month(b.start) + ' ' + b.start.slice(0, 4) + ' onward' : span(b)) +
-            '</span>' +
-            (b.free ? tag('Free window') : '') +
-            '</header>' +
-            (b.term
-              ? '<p class="rm-caption">End-sems · last ' +
-                ROADMAP.calendar.examWeeks +
-                ' weeks of ' +
-                month(b.end) +
-                '</p>'
-              : b.label === 'Vacation'
-                ? '<p class="rm-caption">Semester results · about ' +
-                  ROADMAP.calendar.resultWeeks.join('–') +
-                  ' weeks after exams</p>'
-                : '') +
-            '<div class="rm-stations">' +
-            group
-              .map((item) =>
-                item.marker
-                  ? '<div id="rmHere" tabindex="-1"><i></i>You are here · ' +
-                    format(today, { day: 'numeric', month: 'short', year: 'numeric' }) +
-                    '</div>'
-                  : card(item.n, item.w, graph),
-              )
-              .join('') +
-            '</div></section>'
-          );
-        })
+        .map(
+          (
+            band,
+          ) => `<section class="rm-band${band.term ? '' : ' vacation'}" aria-label="${band.label} ${span({ ...band, end: band.term || band.label === 'Vacation' ? band.end : begin(ROADMAP.calendar.after) })}">
+      <p class="rm-watermark" aria-hidden="true">${band.label === 'After' ? 'Jun 2029' : band.label}</p>
+      ${band.label === 'Vacation' ? '<span class="rm-free">Free window</span>' : ''}
+      ${events
+        .filter((item) => bandFor(item.date) === band)
+        .map((item) => item.html)
+        .join('')}</section>`,
+        )
         .join(''),
     );
-    const bandsChanged = cards().some((card) => !card.dataset.arranged);
-    $('rmView').classList.toggle('rm-filtering', filter !== 'all');
-    arrangeRows();
+
     if (sheetId) renderSheet();
-    if (bandsChanged) {
+    if (observer) {
       observer.disconnect();
-      cards()
-        .filter((card) => !revealedCards.has(card.id))
-        .forEach((card) => observer.observe(card));
+      $('rmBands')
+        .querySelectorAll('.rm-node:not([hidden]), .rm-fork')
+        .forEach((el) => observer.observe(el));
     }
-    if (previous && motion.matches) {
-      let count = 0;
-      for (const card of cards()) {
-        const prior = previous.live.has(card.id.slice(3));
-        if (prior === (card.dataset.state !== 'closed') || !visible(card)) continue;
-        card.querySelector('.rm-open').animate(
-          [
-            { opacity: 0.4, transform: 'translateY(8px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 240, delay: Math.min(count++, 8) * 35, fill: 'backwards' },
-        );
+    if (previous && pulse && motion.matches) {
+      let offset = 0;
+      for (const node of $('rmBands').querySelectorAll('.rm-node:not([hidden])')) {
+        const id = node.dataset.riverNode;
+        if (graph.live.has(id) === previous.live.has(id)) continue;
+        const box = node.getBoundingClientRect();
+        if (box.bottom > 0 && box.top < innerHeight)
+          node.querySelector('.rm-label').animate(
+            [
+              { opacity: 0.28, transform: 'translateY(7px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            { duration: 220, delay: Math.min(offset++, 6) * 40, fill: 'backwards' },
+          );
       }
     }
-    scheduleDraw();
+    scheduleGeometry();
   }
 
-  function arrangeRows() {
-    // Pack chronological groups into rows without shifting a lane's column.
-    for (const stations of $('rmBands').querySelectorAll('.rm-stations')) {
-      let base = 1,
-        start,
-        previous;
-      const occupied = new Map();
-      const rowDates = new Map();
-      const end = () => base + Math.max(0, ...occupied.values());
-      for (const card of stations.children) {
-        if (card.id === 'rmHere') {
-          card.style.gridRow = end();
-          base = end() + 1;
-          start = undefined;
-          occupied.clear();
-          continue;
-        }
-        const col = card.style.getPropertyValue('--col');
-        const day = Number(card.style.getPropertyValue('--date'));
-        if (start === undefined || day - start > 42) {
-          base = end();
-          occupied.clear();
-          start = day;
-        }
-        const offset = occupied.get(col) || 0;
-        const row = base + offset;
-        card.style.gridRow = row;
-        if (!rowDates.has(row)) rowDates.set(row, day);
-        occupied.set(col, offset + 1);
-        card.style.setProperty(
-          '--time-space',
-          Math.min(26, Math.max(0, (day - (previous ?? day)) / 4)) + 'px',
-        );
-        card.dataset.arranged = 'true';
-        previous = day;
-      }
-      for (const card of stations.querySelectorAll('.rm-card')) {
-        const row = Number(card.style.gridRow);
-        const day = rowDates.get(row);
-        const gap = Math.max(0, day - (rowDates.get(row - 1) ?? day));
-        card.style.setProperty('--row-space', Math.min(22, gap / 4) + 'px');
+  function refreshRoutes() {
+    const view = $('rmView');
+    view.classList.toggle('has-branch', openRoutes.size > 0);
+    view.classList.toggle(
+      'has-right',
+      [...openRoutes.values()].some((route) => route.sign === 1),
+    );
+    for (const chip of $('rmFilters').querySelectorAll('[data-filter]')) {
+      const lane = chip.dataset.filter;
+      chip.setAttribute('aria-pressed', String(lane === 'job' ? filter === 'job' : shown(lane)));
+    }
+    for (const bud of $('rmBands').querySelectorAll('[data-bud]')) {
+      bud.setAttribute('aria-expanded', String(shown(bud.dataset.bud)));
+    }
+    for (const node of $('rmBands').querySelectorAll('.rm-node')) {
+      const lane = node.dataset.route;
+      const visible = shown(lane);
+      node.classList.toggle('dimmed', filter !== 'all' && filter !== lane);
+      node.classList.toggle('left-bank', wide.matches && openRoutes.get(lane)?.sign === -1);
+      if (node.hidden !== !visible) {
+        node.hidden = !visible;
+        if (visible && !revealed.has(node.id)) observer.observe(node);
+        else observer.unobserve(node);
       }
     }
+    scheduleGeometry();
   }
 
-  function requestFrame() {
-    if (!frame) frame = requestAnimationFrame(updateFrame);
-  }
-  function scheduleDraw() {
-    geometryDirty = true;
-    requestFrame();
-  }
-  function updateFrame(now) {
-    frame = 0;
-    if ($('rmView').hidden) return;
-    if (geometryDirty) {
-      geometryDirty = false;
-      draw();
+  function positionChange(lane) {
+    if (!sides.includes(lane)) {
+      filter = filter === 'job' ? 'all' : 'job';
+      refreshRoutes();
+      return;
     }
-    if (!geometry) return;
-    const { top, height, spine, marker, bandPills, introTime } = geometry;
-    const y = scrollY - top;
-    const band = bandPills.findLast((entry) => entry.top <= y + 12);
-    if (band !== activeBand) {
-      activeBand = band;
-      const sticky = $('rmSticky');
-      sticky.innerHTML = band && y < height - 80 ? band.html : '';
-      if (sticky.firstElementChild && motion.matches) {
-        sticky.firstElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
-      }
-    }
-    if (!motion.matches) return;
-    const target = Math.max(marker, Math.min(height, y + innerHeight * 0.78));
-    const progress = Math.min(1, (now - introTime) / 420);
-    const front =
-      progress < 1 ? spine.start + (target - spine.start) * (1 - (1 - Math.max(0, progress)) ** 3) : target;
-    spine.line.style.strokeDashoffset = Math.max(0, height - front);
-    spine.head.style.transform = `translateY(${front}px)`;
-    // The mask reveals connectors by page position, independent of each path's direction.
-    spine.clip.style.transform = `scaleY(${Math.max(0, front / height)})`;
-    if (progress < 1) requestFrame();
-    else firstReveal = false;
-  }
-
-  function roundedPath(points) {
-    const distinct = points.filter((p, i) => !i || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
-    const towards = (a, b, d) => ({ x: a.x + (b.x - a.x) * d, y: a.y + (b.y - a.y) * d });
-    const xy = (p) => `${p.x} ${p.y}`;
-    let path = 'M ' + xy(distinct[0]);
-    for (let i = 1; i < distinct.length - 1; i++) {
-      const [before, corner, after] = distinct.slice(i - 1, i + 2);
-      const incoming = Math.hypot(corner.x - before.x, corner.y - before.y);
-      const outgoing = Math.hypot(after.x - corner.x, after.y - corner.y);
-      // Tight terminal gutters cap the corner; open crossovers use the full 16px radius.
-      const radius = Math.min(16, incoming / 2, outgoing / 2);
-      const entry = towards(corner, before, radius / incoming),
-        exit = towards(corner, after, radius / outgoing);
-      path += ` L ${xy(entry)} C ${xy(towards(entry, corner, 0.552))} ${xy(towards(exit, corner, 0.552))} ${xy(exit)}`;
-    }
-    return path + ' L ' + xy(distinct.at(-1));
-  }
-
-  function draw() {
-    const svg = $('rmEdges');
-    const rect = svg.getBoundingClientRect();
-    const view = $('rmView').getBoundingClientRect();
-    const height = Math.round(rect.height),
-      top = rect.top + scrollY;
-    const wide = desktop();
-    const measured = cards().map((card) => ({ card, box: card.getBoundingClientRect() }));
-    const points = new Map(
-      measured.map(({ card, box }) => [
-        card.id.slice(3),
-        {
-          x: box.left - rect.left,
-          y: (box.top + box.bottom) / 2 - rect.top,
-          top: box.top - rect.top,
-          bottom: box.bottom - rect.top,
-        },
+    const anchor = $('rmBands').querySelector(`[data-fork="${lane}"] .rm-bud`);
+    const anchorTop = anchor.getBoundingClientRect().top;
+    const before = new Map(
+      [...$('rmBands').querySelectorAll('.rm-node:not([hidden])')].map((el) => [
+        el.id,
+        el.getBoundingClientRect().top,
       ]),
     );
-    const channels = laneOrder.map((lane, i) =>
-      wide ? points.get(nodes.find((n) => n.lane === lane).id).x - 10 : 5 + i * 8,
-    );
-    const jobChannel = channels[laneOrder.indexOf('job')];
-    const safeY = [...new Set(measured.map(({ box }) => Math.round(box.top - rect.top)))]
-      .sort((a, b) => a - b)
-      .map((y) => y - 11)
-      .filter((y) =>
-        measured.every(({ box }) => y < box.top - rect.top - 3 || y > box.bottom - rect.top + 3),
-      );
-    const defs = laneOrder
+    const time = performance.now();
+    if (openRoutes.has(lane)) {
+      fold(lane, time);
+      filter = 'all';
+    } else {
+      const max = wide.matches ? 2 : 1;
+      while (openRoutes.size >= max) fold(openRoutes.keys().next().value, time);
+      const sign = wide.matches && [...openRoutes.values()].some((route) => route.sign === 1) ? -1 : 1;
+      openRoutes.set(lane, { sign, time });
+      filter = lane;
+      folds.delete(lane);
+    }
+    if (picker) {
+      picker = '';
+      render();
+    } else refreshRoutes();
+    if (anchorTop > 0 && anchorTop < innerHeight) {
+      const after = $('rmBands').querySelector(`[data-fork="${lane}"] .rm-bud`).getBoundingClientRect().top;
+      window.scrollBy(0, after - anchorTop);
+    }
+    if (motion.matches)
+      for (const el of $('rmBands').querySelectorAll('.rm-node:not([hidden])')) {
+        const box = el.getBoundingClientRect(),
+          delta = before.get(el.id) - box.top;
+        if (delta && box.bottom > 0 && box.top < innerHeight)
+          el.querySelector('.rm-label').animate(
+            [
+              { transform: `translateY(${delta}px)`, opacity: 0.35 },
+              { transform: 'none', opacity: 1 },
+            ],
+            { duration: 240, easing: 'ease-out' },
+          );
+      }
+  }
+  function fold(lane, time) {
+    const old = geometry?.segments.filter((segment) => segment.lane === lane) || [];
+    if (old.length && motion.matches) folds.set(lane, { segments: old, time, line: geometry.line.get(lane) });
+    openRoutes.delete(lane);
+  }
+  function scheduleGeometry() {
+    dirty = true;
+    requestFrame();
+  }
+  function requestFrame() {
+    if (!frame && !$('rmView').hidden && !document.hidden) frame = requestAnimationFrame(paintFrame);
+  }
+
+  // Hermite curves use a common tangent at each segment boundary.
+  function curve(y0, y1, x, dx) {
+    const step = (y1 - y0) / 3;
+    return `M${x(y0)} ${y0} C${x(y0) + dx(y0) * step} ${y0 + step} ${x(y1) - dx(y1) * step} ${y1 - step} ${x(y1)} ${y1}`;
+  }
+
+  function buildGeometry(scroll) {
+    const view = $('rmView').getBoundingClientRect(),
+      width = view.width,
+      height = view.height;
+    const center = wide.matches ? width * 0.48 : 59;
+    const amplitude = wide.matches ? 12 : 5;
+    const main = (y) => center + amplitude * Math.sin(y / 138) + amplitude * 0.18 * Math.sin(y / 52);
+    const slope = (y) => (amplitude * Math.cos(y / 138)) / 138 + (amplitude * 0.18 * Math.cos(y / 52)) / 52;
+    const start = $('rmView').querySelector('h1').getBoundingClientRect().bottom - view.top;
+    const here = $('rmHere').getBoundingClientRect().top - view.top + 29;
+    const branchOffset = wide.matches ? 76 : 34;
+    const marks = [...$('rmBands').querySelectorAll('.rm-node:not([hidden]), .rm-fork, #rmHere')];
+    const positions = new Map(marks.map((el) => [el, el.getBoundingClientRect().top - view.top]));
+    const relative = (el) => positions.get(el);
+    const line = new Map([['job', { x: main, dx: slope, start }]]);
+    for (const [lane, { sign, time }] of openRoutes) {
+      const bud = $('rmBands').querySelector(`[data-fork="${lane}"]`);
+      const first = $('rmBands').querySelector(`[data-route="${lane}"]:not([hidden])`);
+      const start = Math.min(relative(bud) + 24, first ? relative(first) - 44 : Infinity);
+      const smooth = (y) => Math.min(1, Math.max(0, (y - start) / 74));
+      const grow = (y) => {
+        const t = smooth(y);
+        return t * t * (3 - 2 * t);
+      };
+      const last = [...$('rmBands').querySelectorAll(`[data-route="${lane}"]:not([hidden])`)].at(-1);
+      line.set(lane, {
+        start,
+        time,
+        end: last ? relative(last) + 68 : height,
+        x: (y) => main(y) + sign * branchOffset * grow(y),
+        dx: (y) => {
+          const t = smooth(y);
+          return slope(y) + (sign * branchOffset * 6 * t * (1 - t)) / 74;
+        },
+      });
+    }
+    const segments = [];
+    let seed = 43291;
+    const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+    function add(lane, d, top, bottom, kind, extra = {}) {
+      const segment = { lane, d, top, bottom, kind, ...extra };
+      if (context) segment.path = new Path2D(d);
+      segments.push(segment);
+      return segment;
+    }
+    const viewStyle = $('rmView').style;
+    if (viewStyle.getPropertyValue('--river-center') !== center + 'px')
+      viewStyle.setProperty('--river-center', center + 'px');
+    $('rmHere').style.setProperty('--node', main(here) + 'px');
+    for (const bud of $('rmBands').querySelectorAll('.rm-fork')) {
+      const y = relative(bud) + 24;
+      bud.style.setProperty('--node', main(y) + 'px');
+    }
+    const states = new Map();
+    const splits = new Map();
+    for (const el of $('rmBands').querySelectorAll('.rm-node:not([hidden])')) {
+      const id = el.dataset.riverNode,
+        n = byId[id],
+        route = line.get(n.lane),
+        y = relative(el) + 24;
+      el.style.setProperty('--node', route.x(y) + 'px');
+      if (!states.has(n.lane)) states.set(n.lane, []);
+      states.get(n.lane).push({ y, state: el.dataset.state });
+      if (!binary(n)) continue;
+      if (!splits.has(n.lane)) splits.set(n.lane, []);
+      splits.get(n.lane).push(y);
+      for (const [value, direction] of [
+        ['yes', -1],
+        ['no', 1],
+      ]) {
+        const selected = choice(n);
+        const state = graph.edges.get(id + '>' + n.next[value]);
+        const kind = !graph.live.has(id)
+          ? 'closed'
+          : selected === value
+            ? 'taken'
+            : selected
+              ? 'closed'
+              : state === 'solid'
+                ? 'taken'
+                : 'possible';
+        const end = y + 47,
+          outward = direction * (wide.matches ? 20 : 11);
+        const from = route.x(y),
+          to = route.x(end);
+        const d =
+          kind === 'closed'
+            ? `M${from} ${y} C${from + route.dx(y) * 11} ${y + 11} ${to + outward} ${y + 22} ${to + outward} ${end - 9}`
+            : `M${from} ${y} C${from + route.dx(y) * 12} ${y + 13} ${to + outward * 1.8} ${y + 17} ${to + outward} ${y + 29} S${to - route.dx(end) * 8} ${end - 8} ${to} ${end}`;
+        add(n.lane, d, y, end, kind, {
+          id,
+          value,
+          spark: kind === 'closed' ? { x: to + outward, y: end - 9 } : null,
+        });
+      }
+    }
+    for (const [lane, route] of line) {
+      const end = Math.min(height - 4, route.end || height - 4);
+      const splitAt = splits.get(lane) || [];
+      const breaks = [
+        route.start,
+        end,
+        ...(states.get(lane) || []).map((node) => node.y),
+        ...splitAt.map((y) => y + 47),
+      ]
+        .filter((y) => y >= route.start && y <= end)
+        .sort((a, b) => a - b);
+      for (let i = 1; i < breaks.length; i++) {
+        const from = breaks[i - 1],
+          to = breaks[i];
+        if (to <= from || splitAt.some((y) => from >= y && to <= y + 47)) continue;
+        const stage = states.get(lane)?.find((node) => node.y >= to);
+        const kind = stage?.state === 'closed' ? 'closed' : 'river';
+        for (let y = from; y < to; y += 82) {
+          const bottom = Math.min(y + 82, to);
+          add(lane, curve(y, bottom, route.x, route.dx), y, bottom, kind);
+        }
+      }
+      // Decorative twigs remain inside the river channel, away from labels and hit targets.
+      for (let y = route.start + 90; y < end - 45; y += 100 + random() * 76) {
+        const side = random() < 0.5 ? -1 : 1,
+          x = route.x(y),
+          reach = (4 + random() * 8) * side;
+        add(
+          lane,
+          `M${x} ${y} C${x} ${y + 5} ${x + reach} ${y + 6} ${x + reach} ${y + 20}`,
+          y,
+          y + 20,
+          'twig',
+          { spark: { x: x + reach, y: y + 20 } },
+        );
+      }
+    }
+    const svg = $('rmEdges');
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.innerHTML = segments
       .map(
-        (lane) =>
-          `<linearGradient id="rm-gradient-${lane}" x2="0" y2="1"><stop stop-color="${tint(lane)}"/><stop offset="1" stop-color="color-mix(in oklch,${tint(lane)},white 20%)"/></linearGradient>`,
+        (s) =>
+          `<path d="${s.d}" class="rm-ink ${s.kind}" style="--lane:${hues[s.lane]}"${s.id ? ` data-decision="${s.id}" data-choice="${s.value}"` : ''}/>`,
       )
       .join('');
-    const paths = [],
-      nextStates = new Map();
-    function connect(from, to, fork) {
-      if (!points.has(to)) return;
-      const a = points.get(from),
-        b = points.get(to);
-      const aRail = channels[laneOrder.indexOf(byId[from].lane)];
-      const bRail = channels[laneOrder.indexOf(byId[to].lane)];
-      const lane = to === 'd_final' ? byId[from].lane : byId[to].lane;
-      let start = a;
-      if (fork?.date) {
-        const end = points.get(fork.trunkTo);
-        const first = Date.parse(windowOf(byId[from], graph).start);
-        const last = Date.parse(windowOf(byId[fork.trunkTo], graph).start);
-        const fraction = Math.max(0, Math.min(1, (Date.parse(fork.date) - first) / (last - first || 1)));
-        start = { x: jobChannel, y: a.y + (end.y - a.y) * fraction };
-      }
-      let route;
-      if (!wide || aRail === bRail) {
-        // Every phone lane shares the left gutter. Endpoints are beyond all channels.
-        route = [start, { x: bRail, y: start.y }, { x: bRail, y: b.y }, b];
-      } else {
-        const ideal = fork?.date ? start.y : Math.min(a.top, b.top) - 12;
-        const cross = safeY.reduce(
-          (best, y) => (Math.abs(y - ideal) < Math.abs(best - ideal) ? y : best),
-          safeY[0],
-        );
-        route = [
-          start,
-          { x: aRail, y: start.y },
-          { x: aRail, y: cross },
-          { x: bRail, y: cross },
-          { x: bRail, y: b.y },
-          b,
-        ];
-      }
-      const key = from + '>' + to;
-      const state = graph.edges.get(key) || 'closed';
-      nextStates.set(key, state);
-      const muted = filter !== 'all' && filter !== lane;
-      paths.push(
-        `<g class="${state}${muted ? ' muted' : ''}" data-from="${from}" data-to="${to}" style="--ink:url(#rm-gradient-${lane});--lane:${tint(lane)}"><path id="rm-edge-${from}-${to}" ${state === 'possible' ? '' : 'pathLength="1"'} d="${roundedPath(route)}"/><use href="#rm-edge-${from}-${to}" class="rm-halo"/>${fork?.date ? `<circle cx="${start.x}" cy="${start.y}" r="3" fill="var(--lane)"/>` : ''}</g>`,
-      );
-    }
-    for (const n of nodes) {
-      for (const to of new Set(typeof n.next === 'string' ? [n.next] : Object.values(n.next || {})))
-        connect(n.id, to);
-    }
-    for (const fork of ROADMAP.forks) connect(fork.from, fork.to, fork);
-    const start = $('rmView').querySelector('.rm-intro').getBoundingClientRect().top - rect.top + 18;
-    const introTime = geometry?.introTime ?? (firstReveal ? performance.now() : -Infinity);
-    const key = [height, jobChannel, start, paths.join('')].join('|');
-    if (drawingKey !== key) {
-      drawingKey = key;
-      svg.innerHTML = `<defs>${defs}<mask id="rm-draw-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${rect.width}" height="${height}"><rect id="rmDrawClip" width="${rect.width}" height="${height}" fill="white"/></mask></defs>
-        <path class="rm-spine-base" d="M ${jobChannel} ${start} V ${height}"/>
-        <path id="rmSpine" d="M ${jobChannel} ${start} V ${height}" stroke-dasharray="${height}"/>
-        <circle id="rmDrawHead" cx="${jobChannel}" cy="0" r="3"/>
-        <g id="rmRoutes">${paths.join('')}</g>`;
-      if (motion.matches)
-        for (const group of $('rmRoutes').children) {
-          const old = edgeStates.get(group.dataset.from + '>' + group.dataset.to);
-          if (old && old !== group.classList[0])
-            group.classList.add(old === 'solid' ? 'rm-retreat' : 'rm-change');
-        }
-      edgeStates = nextStates;
-    }
-    const bandPills = [...$('rmBands').querySelectorAll('header')].map((header) => ({
-      top: header.getBoundingClientRect().top - view.top,
-      html: header.outerHTML,
-    }));
-    activeBand = null;
-    geometry = {
-      top,
-      height,
-      bandPills,
-      introTime,
-      marker: $('rmHere').getBoundingClientRect().top - rect.top,
-      spine: { start, line: $('rmSpine'), head: $('rmDrawHead'), clip: $('rmDrawClip') },
-    };
+    geometry = { top: view.top + scroll, width, height, here, segments, line };
   }
 
-  function flipCards(positions) {
-    for (const card of cards()) {
-      const before = positions.get(card.id);
-      const after = card.getBoundingClientRect();
-      const offset = before.top - after.top;
-      if (offset && after.bottom > 0 && after.top < innerHeight)
-        card.querySelector('.rm-open').animate(
-          [
-            { transform: `translateY(${offset}px)`, opacity: 0.5 },
-            { transform: 'none', opacity: 1 },
-          ],
-          { duration: 220, easing: 'ease-out' },
-        );
+  function paintFrame(now) {
+    frame = 0;
+    if ($('rmView').hidden || document.hidden) return;
+    if (queuedRoutes.size) {
+      const capacity = (wide.matches ? 2 : 1) - openRoutes.size;
+      for (const lane of [...queuedRoutes].slice(0, Math.max(0, capacity))) {
+        if (!on(lane) || shown(lane)) continue;
+        const sign = wide.matches && [...openRoutes.values()].some((route) => route.sign === 1) ? -1 : 1;
+        openRoutes.set(lane, { sign, time: now });
+      }
+      queuedRoutes.clear();
+      refreshRoutes();
+      // Let the newly expanded rows lay out before measuring their SVG geometry.
+      return;
     }
-  }
+    const scroll = scrollY;
+    if (dirty) {
+      dirty = false;
+      buildGeometry(scroll);
+    }
+    if (!geometry) return;
+    const { top, width, height, here, segments, line } = geometry;
+    const viewportY = scroll - top;
+    if (viewportY > height || viewportY + innerHeight < 0) {
+      lastFrame = 0;
+      return;
+    }
+    if (motion.matches && lastFrame) {
+      const elapsed = now - lastFrame;
+      slowFrames = elapsed > 20 ? slowFrames + 1 : Math.max(0, slowFrames - 0.12);
+      if (slowFrames >= 3 && quality > 0) {
+        quality--;
+        slowFrames = 0;
+      }
+    }
+    lastFrame = now;
+    if (!context) return;
+    const introProgress = motion.matches ? Math.min(1, Math.max(0, (now - intro) / 540)) : 1;
+    highestScroll = Math.max(highestScroll, viewportY + innerHeight * 0.98, here);
+    const light =
+      introProgress < 1
+        ? line.get('job').start + (here - line.get('job').start) * (1 - (1 - introProgress) ** 3)
+        : highestScroll;
+    const pixelRatio = Math.min(devicePixelRatio || 1, quality === 0 ? 1 : 2);
+    const h = Math.min(innerHeight + 168, Math.ceil(height));
+    const startY = Math.max(0, Math.min(Math.floor((viewportY - 84) / 64) * 64, Math.floor(height) - h));
+    const lastY = startY + h;
+    const growth = new Map();
+    if (introProgress < 1) growth.set('job', light);
+    if (motion.matches)
+      for (const [lane, route] of line) {
+        if (lane === 'job' || now - route.time >= 600) continue;
+        growth.set(
+          lane,
+          route.start + (route.end - route.start) * Math.max(0, (now - route.time) / 600) ** 1.8,
+        );
+      }
+    const moving = motion.matches && !!(growth.size || folds.size || pulse);
+    function queueAmbient() {
+      if (!motion.matches || !quality || ambientTimer) return;
+      ambientTimer = setTimeout(() => {
+        ambientTimer = 0;
+        lastFrame = 0;
+        requestFrame();
+      }, 104);
+    }
+    // Scroll moves the composited layer with the document. Repaint only when the
+    // buffered strip moves or a visual effect has actually advanced.
+    if (
+      !moving &&
+      !painted?.moving &&
+      painted?.geometry === geometry &&
+      painted.startY === startY &&
+      painted.h === h &&
+      painted.quality === quality &&
+      painted.pixelRatio === pixelRatio &&
+      (!motion.matches || !quality || now - painted.time < 99)
+    ) {
+      queueAmbient();
+      return;
+    }
+    painted = { geometry, startY, h, quality, pixelRatio, moving, time: now };
+    const canvas = $('rmCanvas'),
+      pxW = Math.ceil(width * pixelRatio),
+      pxH = Math.ceil(h * pixelRatio);
+    if (canvas.width !== pxW || canvas.height !== pxH) {
+      canvas.width = pxW;
+      canvas.height = pxH;
+    }
+    const transform = `translateY(${startY}px)`;
+    if (canvas.style.height !== h + 'px') canvas.style.height = h + 'px';
+    if (canvas.style.transform !== transform) canvas.style.transform = transform;
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.clearRect(0, 0, width, h);
+    context.translate(0, -startY);
+    context.lineCap = 'round';
 
+    function drawSegment(segment, cutoff = Infinity) {
+      const { lane, path, top, bottom, kind, spark } = segment;
+      if (bottom < startY || top > lastY || top >= cutoff) return;
+      if (bottom > cutoff) {
+        context.save();
+        context.beginPath();
+        context.rect(0, startY, width, cutoff - startY);
+        context.clip();
+      }
+      const faded = filter !== 'all' && filter !== lane ? 0.6 : 1;
+      const faint = kind === 'closed' ? 0.23 : kind === 'twig' ? 0.34 : kind === 'possible' ? 0.47 : 1;
+      const lit = top <= light || !motion.matches;
+      const alpha = faded * faint * (lit ? 1 : 0.58);
+      const hue = preview ? '#a4a7ff' : hues[lane];
+      context.strokeStyle = hue;
+      if (kind !== 'twig' && quality > 0) {
+        context.globalCompositeOperation = 'lighter';
+        context.lineWidth = quality === 2 ? 10 : 7;
+        context.globalAlpha = alpha * 0.065;
+        context.stroke(path);
+        context.lineWidth = 4;
+        context.globalAlpha = alpha * 0.21;
+        context.stroke(path);
+        context.globalCompositeOperation = 'source-over';
+      }
+      context.lineWidth = kind === 'twig' || kind === 'closed' ? 0.65 : 1.2;
+      context.strokeStyle = lit && kind !== 'twig' ? '#f1ebff' : hue;
+      context.globalAlpha = alpha * 0.89;
+      context.stroke(path);
+      if (spark && quality > 0) {
+        const shimmer = motion.matches ? 0.77 + Math.sin(now / 730 + top) * 0.23 : 1;
+        dot(spark.x, spark.y, 1.1, hue, alpha * shimmer);
+      }
+      if (bottom > cutoff) context.restore();
+    }
+    function dot(x, y, size, ink, alpha) {
+      context.beginPath();
+      context.globalAlpha = alpha * 0.16;
+      context.fillStyle = ink;
+      context.arc(x, y, size * 2.7, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.globalAlpha = alpha;
+      context.fillStyle = '#fff8ff';
+      context.arc(x, y, size, 0, Math.PI * 2);
+      context.fill();
+    }
+    for (const segment of segments) drawSegment(segment, growth.get(segment.lane));
+    for (const [lane, fold] of folds) {
+      const progress = (now - fold.time) / 600;
+      if (progress >= 1) {
+        folds.delete(lane);
+        continue;
+      }
+      const y = fold.line.start + (fold.line.end - fold.line.start) * (1 - progress);
+      for (const segment of fold.segments) drawSegment(segment, y);
+      if (y >= startY && y <= lastY) dot(fold.line.x(y), y, 2, hues[lane], 1 - progress);
+    }
+    for (const [lane, y] of growth) {
+      if (y >= startY && y <= lastY) dot(line.get(lane).x(y), y, 2.7, hues[lane], 1);
+    }
+    if (pulse && motion.matches) {
+      const progress = (now - pulse.time) / 850;
+      const strand = segments.find((segment) => segment.id === pulse.id && segment.value === pulse.value);
+      if (progress >= 1) pulse = null;
+      else if (strand) {
+        const svgPath = $('rmEdges').querySelector(
+          `[data-decision="${pulse.id}"][data-choice="${pulse.value}"]`,
+        );
+        const route = line.get(strand.lane);
+        const y = strand.bottom + Math.max(0, progress - 0.35) * 185;
+        const p =
+          progress < 0.35
+            ? svgPath.getPointAtLength((svgPath.getTotalLength() * progress) / 0.35)
+            : { x: route.x(y), y };
+        dot(p.x, p.y, 3, hues[strand.lane], 1 - progress * 0.7);
+      }
+    }
+    if (motion.matches && quality > 0 && now - intro > 540) {
+      for (const [lane, route] of line) {
+        if (quality === 1 && lane !== 'job') continue;
+        const y = startY + ((now / 34 + route.start) % 500);
+        if (
+          y > route.start &&
+          y < (route.end || lastY) &&
+          y < light &&
+          y < lastY &&
+          !growth.has(lane) &&
+          !segments.some((s) => s.lane === lane && s.kind === 'closed' && s.top <= y && s.bottom >= y)
+        )
+          dot(route.x(y), y, 1.2, hues[lane], 0.6);
+      }
+    }
+    if (moving) requestFrame();
+    else queueAmbient();
+  }
   let sheetAnimation;
   function moveSheet(id, closing = false) {
     if (!motion.matches) return;
@@ -1501,15 +1687,19 @@ const Roadmap = (() => {
   }
   function closeSheet() {
     const dialog = $('rmSheet');
-    const animation = moveSheet(sheetId, true);
-    if (animation)
-      animation.finished
-        .then(() => {
-          dialog.close();
-          animation.cancel();
-        })
-        .catch(() => {});
-    else dialog.close();
+    if (!dialog.open) return;
+    const id = sheetId;
+    const animation = moveSheet(id, true);
+    const finish = () => {
+      sheetId = '';
+      dialog.close();
+      animation?.cancel();
+      $('rm-' + id)
+        ?.querySelector('.rm-open')
+        ?.focus({ preventScroll: true });
+    };
+    if (animation) animation.finished.then(finish).catch(() => {});
+    else finish();
   }
   function renderSheet() {
     const n = byId[sheetId],
@@ -1578,10 +1768,18 @@ const Roadmap = (() => {
     $('rmClose').focus();
   }
   function jump(id) {
+    const node = byId[id.slice(3)];
+    if (node && !shown(node.lane)) positionChange(node.lane);
     const el = $(id);
     if (!el) return;
     el.scrollIntoView({ block: 'center' });
     (el.querySelector('.rm-open') || el).focus({ preventScroll: true });
+  }
+  function showPlanner(id) {
+    plannerPanel = id;
+    render();
+    $('rmPlanDrawer').showModal();
+    $('rmPlanClose').focus();
   }
   function open() {
     if (!opened) {
@@ -1591,51 +1789,89 @@ const Roadmap = (() => {
       saved = validState(local) ? local : {};
       setHTML(
         'rmView',
-        '<div class="career-intro rm-intro"><div><h1>Roadmap</h1><p>Plan A · SWE / AI job · CSE 2025–2029</p></div>' +
-          button('What-if mode', 'id="rmWhat" aria-pressed="false"') +
-          '</div>' +
-          '<div id="rmBanner" hidden>What-if preview · Changes are temporary ' +
-          button('Exit preview', 'data-exit') +
-          '</div>' +
-          '<section class="rm-next block"><div class="sec-head"><h2>Next up</h2></div><div id="rmUpcoming"></div></section><div id="rmPlanner"></div><div id="rmWarning"></div>' +
-          '<section class="rm-atlas block"><div class="sec-head rm-atlas-head"><h2>Route map</h2><small id="rmStatus" role="status">Saved on this device</small></div><div id="rmFilters"></div>' +
-          '<div id="rmMap"><div id="rmSticky" aria-hidden="true"></div><div id="rmBands"></div></div></section>' +
-          '<svg id="rmEdges" aria-hidden="true"></svg>' +
-          button('◎ Today', 'id="rmToday"', 'key') +
-          '<dialog id="rmSheet" class="sheet" aria-labelledby="rmSheetTitle"><div class="sheet-card">' +
-          button('Close', 'id="rmClose"') +
-          '<div id="rmSheetBody"></div></div></dialog>',
+        `
+        <div class="rm-intro"><div><p class="eyebrow">PLAN A · SWE / AI</p><h1>Roadmap</h1></div>
+          ${button('What-if mode', 'id="rmWhat" aria-pressed="false"')}</div>
+        <div id="rmBanner" hidden>What-if preview · Changes are temporary ${button('Exit preview', 'data-exit')}</div>
+        <section class="rm-tools" aria-label="Planning">
+          <div class="rm-next"><h2>Next move</h2><div id="rmUpcoming"></div>
+            <button id="rmMore" class="ghost" aria-expanded="false" aria-controls="rmExtra" aria-label="More deadlines">⌄</button>
+            <div id="rmExtra" hidden></div></div>
+          <div class="rm-planner-buttons">${button('CGPA planner', 'data-planner="rmGrades" aria-haspopup="dialog"', 'chip')}
+            ${button('My lines', 'data-planner="rmLines" aria-haspopup="dialog"', 'chip')}</div>
+        </section>
+        <div class="rm-tray"><div class="sec-head"><h2>Routes</h2><small id="rmStatus" role="status">Saved on this device</small></div>
+          <div id="rmFilters"></div></div>
+        <div id="rmBands"></div>
+        <svg id="rmEdges" aria-hidden="true" preserveAspectRatio="none"></svg><canvas id="rmCanvas" aria-hidden="true"></canvas>
+        ${button('◎ Today', 'id="rmToday"', 'key')}
+        <dialog id="rmSheet" class="sheet rm-drawer" aria-labelledby="rmSheetTitle"><div class="sheet-card">
+          ${button('Close', 'id="rmClose"')}<div id="rmSheetBody"></div></div></dialog>
+        <dialog id="rmPlanDrawer" class="sheet rm-drawer" aria-label="Planning tools"><div class="sheet-card">
+          ${button('Close', 'id="rmPlanClose"')}<div id="rmPlanner"></div></div></dialog>`,
       );
-      observer = new IntersectionObserver(
-        (entries) => {
-          entries
-            .filter((entry) => entry.isIntersecting)
-            .forEach(({ target }, i) => {
-              observer.unobserve(target);
-              revealedCards.add(target.id);
-              if (motion.matches)
-                target.querySelector('.rm-open').animate(
-                  [
-                    { opacity: 0.45, transform: 'translateY(12px)' },
-                    { opacity: 1, transform: 'none' },
-                  ],
-                  {
-                    duration: 250,
-                    delay: Math.min(i, 6) * 40 + (firstReveal ? 240 : 0),
-                    easing: 'ease-out',
-                    fill: 'backwards',
-                  },
-                );
-            });
-        },
-        { rootMargin: '0px' },
-      );
-      new ResizeObserver(scheduleDraw).observe($('rmView'));
-      document.fonts.ready.then(scheduleDraw);
-      window.addEventListener('resize', scheduleDraw);
+      try {
+        context = $('rmCanvas').getContext('2d');
+      } catch {}
+      if (!context || typeof Path2D === 'undefined') {
+        context = null;
+        $('rmView').classList.add('rm-svg-fallback');
+      }
+      observer = new IntersectionObserver((entries) => {
+        for (const [index, { target, isIntersecting }] of entries
+          .filter((entry) => entry.isIntersecting)
+          .entries()) {
+          observer.unobserve(target);
+          const lane = target.dataset.fork;
+          if (lane) {
+            if (encountered.has(lane) || !motion.matches || !on(lane)) continue;
+            encountered.add(lane);
+            if (openRoutes.size < (wide.matches ? 2 : 1)) {
+              queuedRoutes.add(lane);
+              requestFrame();
+            }
+          } else if (motion.matches && !revealed.has(target.id)) {
+            revealed.add(target.id);
+            target.querySelector('.rm-label').animate(
+              [
+                { opacity: 0.18, transform: 'translateY(9px)' },
+                { opacity: 1, transform: 'none' },
+              ],
+              {
+                duration: 230,
+                delay:
+                  Math.min(index, 7) * 40 +
+                  Math.max(
+                    0,
+                    Math.max(intro + 530, (openRoutes.get(target.dataset.route)?.time || 0) + 310) -
+                      performance.now(),
+                  ),
+                fill: 'backwards',
+              },
+            );
+          }
+        }
+      });
+      new ResizeObserver(scheduleGeometry).observe($('rmView'));
+      document.fonts.ready.then(scheduleGeometry);
+      window.addEventListener('resize', () => {
+        if (!wide.matches && openRoutes.size > 1) fold(openRoutes.keys().next().value, performance.now());
+        if (!wide.matches) for (const route of openRoutes.values()) route.sign = 1;
+        if (!wide.matches && filter !== 'all' && filter !== 'job' && !shown(filter)) filter = 'all';
+        render();
+      });
       window.addEventListener('scroll', requestFrame, { passive: true });
-      motion.addEventListener('change', scheduleDraw);
-      $('rmView').addEventListener('toggle', scheduleDraw, true);
+      document.addEventListener('visibilitychange', () => {
+        lastFrame = 0;
+        requestFrame();
+      });
+      motion.addEventListener('change', () => {
+        if (!motion.matches) {
+          folds.clear();
+          for (const animation of $('rmView').getAnimations({ subtree: true })) animation.cancel();
+        }
+        scheduleGeometry();
+      });
       $('rmSheet').addEventListener('cancel', (e) => {
         e.preventDefault();
         closeSheet();
@@ -1650,53 +1886,77 @@ const Roadmap = (() => {
           }
         }
       });
-      $('rmSheet').addEventListener('close', () => {
-        const id = sheetId;
-        sheetId = '';
-        $('rm-' + id)
-          ?.querySelector('button')
-          ?.focus({ preventScroll: true });
+      $('rmPlanDrawer').addEventListener('close', () => {
+        if (!$('rmPlanDrawer').open) plannerPanel = '';
       });
-      $('rmSheet').addEventListener('keydown', (e) => e.stopPropagation());
+      $('rmView').addEventListener('keydown', (e) => {
+        if (e.target.closest('dialog')) {
+          e.stopPropagation();
+          return;
+        }
+        const target = e.target.closest('[data-node], .rm-orbs button');
+        if (!target) return;
+        const id = target.closest('[data-river-node]').dataset.riverNode;
+        if (!binary(byId[id])) return;
+        if (e.key === 'Escape' && picker === id) {
+          picker = '';
+          render();
+          $('rm-' + id)
+            .querySelector('.rm-open')
+            .focus();
+          return;
+        }
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        picker = id;
+        render();
+        $('rm-' + id)
+          .querySelector(`[data-value="${['ArrowLeft', 'ArrowUp'].includes(e.key) ? 'yes' : 'no'}"]`)
+          .focus();
+      });
       $('rmView').addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) {
           if (e.target === $('rmSheet')) closeSheet();
+          if (e.target === $('rmPlanDrawer')) $('rmPlanDrawer').close();
           return;
         }
         const d = b.dataset;
         if (b.id === 'rmClose') return closeSheet();
+        if (b.id === 'rmPlanClose') return $('rmPlanDrawer').close();
         if (b.id === 'rmToday') return jump('rmHere');
-        if (d.jump) return jump('rm-' + d.jump);
-        if (d.open) return showSheet(d.open);
-        const positions =
-          d.filter && motion.matches
-            ? new Map(cards().map((card) => [card.id, card.getBoundingClientRect()]))
-            : null;
-        if (b.id === 'rmWhat' || Object.hasOwn(d, 'exit')) preview = preview ? null : {};
-        else if (d.lane) store('lane.' + d.lane, on(d.lane) ? 'off' : 'on');
-        else if (d.filter) filter = d.filter;
-        else if (d.auto) store('answer.' + d.auto, '');
-        else if (d.answer) store('answer.' + d.answer, get('answer.' + d.answer) === d.value ? '' : d.value);
-        else return;
-        render();
-        if (positions) flipCards(positions);
-        if (d.answer && motion.matches) {
-          $('rmView')
-            .querySelectorAll('[data-answer="' + d.answer + '"][aria-pressed="true"]')
-            .forEach((chip) =>
-              chip.animate(
-                [
-                  { transform: 'scale(.86)' },
-                  { transform: 'scale(1.06)', offset: 0.65 },
-                  { transform: 'none' },
-                ],
-                { duration: 220, easing: 'ease-out' },
-              ),
-            );
+        if (b.id === 'rmMore') {
+          $('rmExtra').hidden = !$('rmExtra').hidden;
+          b.setAttribute('aria-expanded', String(!$('rmExtra').hidden));
+          return;
         }
+        if (d.jump) return jump('rm-' + d.jump);
+        if (d.planner) return showPlanner(d.planner);
+        if (d.open) return showSheet(d.open);
+        if (d.filter || d.bud) {
+          encountered.add(d.filter || d.bud);
+          return positionChange(d.filter || d.bud);
+        }
+        if (d.node) {
+          if (!binary(byId[d.node])) return showSheet(d.node);
+          picker = picker === d.node ? '' : d.node;
+          render();
+          return;
+        }
+        if (b.id === 'rmWhat' || Object.hasOwn(d, 'exit')) preview = preview ? null : {};
+        else if (d.lane) {
+          store('lane.' + d.lane, on(d.lane) ? 'off' : 'on');
+          if (!on(d.lane)) fold(d.lane, performance.now());
+          if (filter === d.lane && !shown(d.lane)) filter = 'all';
+        } else if (d.auto) store('answer.' + d.auto, '');
+        else if (d.answer) {
+          const value = get('answer.' + d.answer) === d.value ? '' : d.value;
+          store('answer.' + d.answer, value);
+          pulse = value && motion.matches ? { id: d.answer, value, time: performance.now() } : null;
+        } else return;
+        render();
       });
-      // Persist text while typing; update dependent panels only after field commit.
       $('rmView').addEventListener('input', (e) => {
         const el = e.target;
         if (el.dataset.field && el.validity.valid)
@@ -1706,19 +1966,15 @@ const Roadmap = (() => {
         if (e.target.dataset.field && e.target.reportValidity()) render();
       });
       opened = true;
-      firstReveal = motion.matches;
+      intro = performance.now();
       render();
       requestAnimationFrame(() => {
-        if (!$('rmView').hidden) {
-          // Keep the introduction visible when Today is already near the top.
-          if ($('rmHere').getBoundingClientRect().top > innerHeight * 1.55) jump('rmHere');
-          else $('rmHere').focus({ preventScroll: true });
-        }
+        if ($('rmView').hidden) return;
+        const here = $('rmHere');
+        if (here.getBoundingClientRect().bottom <= innerHeight - 100) here.focus({ preventScroll: true });
+        else jump('rmHere');
       });
-    } else {
-      render();
-      scheduleDraw();
-    }
+    } else render();
     sync();
   }
   return { open, validState, data: ROADMAP, bands };
