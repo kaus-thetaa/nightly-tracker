@@ -19,7 +19,10 @@ const routes = ['ms', 'gate', 'cat', 'af', 'research'];
       page.on('console', (m) => {
         if (m.type() === 'error') errors.push(m.text());
       });
-      await page.addInitScript(() => localStorage.setItem('nt_cfg', JSON.stringify({ gh: '', lc: '' })));
+      await page.addInitScript(() => {
+        localStorage.setItem('nt_cfg', JSON.stringify({ gh: '', lc: '' }));
+        localStorage.setItem('nt_roadmap_motion', JSON.stringify('off'));
+      });
       await page.goto(base + '#roadmap');
       await page.evaluate(() => document.fonts.ready);
       const click = (selector) => page.locator(selector).first().click();
@@ -41,13 +44,28 @@ const routes = ['ms', 'gate', 'cat', 'af', 'research'];
             bounds = svg.getBoundingClientRect();
           const rects = [...document.querySelectorAll('.rm-node:not([hidden]) .rm-label')].map((el) => {
             const { left, right, top, bottom } = el.getBoundingClientRect();
+            const node = el.closest('article');
+            const dot = node.querySelector('.rm-glyph').getBoundingClientRect();
+            const stem = node.querySelector('.rm-stem').getBoundingClientRect();
             return {
               left: left - bounds.left,
               right: right - bounds.left,
               top: top - bounds.top,
               bottom: bottom - bounds.top,
-              id: el.closest('article').id,
-              lane: el.closest('article').dataset.route,
+              id: node.id,
+              dot: {
+                left: dot.left - bounds.left,
+                right: dot.right - bounds.left,
+                top: dot.top - bounds.top,
+                bottom: dot.bottom - bounds.top,
+              },
+              stem: {
+                left: stem.left - bounds.left,
+                right: stem.right - bounds.left,
+                top: stem.top - bounds.top,
+                bottom: stem.bottom - bounds.top,
+              },
+              lane: node.dataset.route,
               anchor: el.closest('article').getBoundingClientRect().top - bounds.top + 24,
             };
           });
@@ -68,11 +86,37 @@ const routes = ['ms', 'gate', 'cat', 'af', 'research'];
             const bend = (y, lane) =>
               time === null
                 ? 0
-                : Roadmap.displacement(y, time, innerHeight, innerWidth >= 900 ? 14 : 6, starts.get(lane));
+                : Roadmap.displacement(y, time, innerHeight, innerWidth >= 900 ? 14 : 9, starts.get(lane));
             const shifted = rects.map((r) => {
               const dx = bend(r.anchor, r.lane);
-              return { ...r, left: r.left + dx, right: r.right + dx };
+              return {
+                ...r,
+                left: r.left + dx,
+                right: r.right + dx,
+                dot: { ...r.dot, left: r.dot.left + dx, right: r.dot.right + dx },
+                stem: { ...r.stem, left: r.stem.left + dx, right: r.stem.right + dx },
+              };
             });
+            for (const a of shifted)
+              if (
+                a.left < a.dot.right &&
+                a.right > a.dot.left &&
+                a.top < a.dot.bottom &&
+                a.bottom > a.dot.top
+              )
+                return a.id + ' overlaps its dot at ' + time;
+            for (const a of shifted)
+              for (const b of shifted) {
+                const stem = b.stem;
+                if (
+                  stem?.right > stem?.left &&
+                  a.left < stem.right &&
+                  a.right > stem.left &&
+                  a.top < stem.bottom &&
+                  a.bottom > stem.top
+                )
+                  return a.id + ' overlaps a connector at ' + time;
+              }
             for (const [i, a] of shifted.entries())
               for (const b of shifted.slice(i + 1))
                 if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
@@ -90,6 +134,17 @@ const routes = ['ms', 'gate', 'cat', 'af', 'research'];
       await page.waitForFunction(() => document.activeElement.id === 'rmHere');
       await shot('first-open');
       await check('all folded');
+      const missing = await page.evaluate(() =>
+        [...document.querySelectorAll('.rm-node, .rm-fork')]
+          .filter(
+            (el) =>
+              !el.querySelector('.rm-kicker')?.textContent.trim() ||
+              !el.querySelector('strong')?.textContent.trim(),
+          )
+          .map((el) => el.id || el.dataset.fork),
+      );
+      console.log(width + 'px missing tags or titles:', JSON.stringify(missing));
+      assert.deepEqual(missing, []);
       for (const first of routes) {
         await route(first);
         await check(first);

@@ -828,7 +828,30 @@ const Roadmap = (() => {
       if (live && fresh) live.replaceWith(fresh);
     }
   }
-  let graph, motion, wide, observer, frame, dirty, geometry, context;
+  let graph, systemMotion, wide, observer, frame, dirty, geometry, context;
+  const motionKey = 'nt_roadmap_motion';
+  const modes = ['gentle', 'full', 'off'];
+  let motionMode = 'gentle',
+    lastScrollAt = -Infinity;
+  const waveOn = () => motionMode !== 'off';
+  const softWave = () => motionMode === 'gentle' && systemMotion.matches;
+  const motion = {
+    get matches() {
+      return waveOn() && !softWave();
+    },
+  };
+  function setMotion(mode) {
+    motionMode = modes.includes(mode) ? mode : 'gentle';
+    $('rmView').dataset.motion = motionMode;
+    $('rmMotion').value = motionMode;
+    painted = null;
+    if (!motion.matches) {
+      pulse = null;
+      folds.clear();
+      for (const animation of $('rmView').getAnimations({ subtree: true })) animation.cancel();
+    }
+    scheduleGeometry();
+  }
   let picker = '',
     plannerPanel = '',
     intro = 0,
@@ -838,6 +861,7 @@ const Roadmap = (() => {
   let lastFrame = 0,
     ambientTimer = 0,
     slowFrames = 0,
+    steadyFrames = 0,
     painted;
   const queuedRoutes = new Set();
   const revealed = new Set();
@@ -864,14 +888,15 @@ const Roadmap = (() => {
   function riverNode(n, w) {
     const state = nodeState(n, w, graph);
     const pending = n.type === 'decision' && !choice(n) && state !== 'closed';
-    const label = [n.title, span(w), lanes[n.lane].name, pending ? 'pending' : state].join(', ');
+    const title = n.title || n.label || n.id.replaceAll('_', ' ');
+    const label = [title, span(w), lanes[n.lane].name, pending ? 'pending' : state].join(', ');
     const picked = picker === n.id;
     const glyph = n.type === 'decision' ? (pending ? '?' : '◆') : n.type === 'outcome' ? '✦' : '';
     return `<article id="rm-${n.id}" class="rm-node ${n.type}${wide.matches && openRoutes.get(n.lane)?.sign === -1 ? ' left-bank' : ''}${pending ? ' pending' : ''}${filter !== 'all' && filter !== n.lane ? ' dimmed' : ''}" data-river-node="${n.id}" data-state="${state}" data-route="${n.lane}" ${shown(n.lane) ? '' : 'hidden'} style="--lane:${hues[n.lane]}">
       <button type="button" class="rm-open" data-node="${n.id}" aria-label="${esc(label)}" ${binary(n) ? 'aria-expanded="' + picked + '"' : ''}>
-        <span class="rm-glyph" aria-hidden="true">${glyph}</span><span class="rm-label">
+        <span class="rm-glyph" aria-hidden="true">${glyph}</span><span class="rm-stem" aria-hidden="true"></span><span class="rm-label">
           <span class="rm-kicker">${laneName(n.lane)} <span>${span(w)}</span></span>
-          <strong>${esc(n.title)}</strong><span class="rm-tags">${badges(n, w, graph)}${n.semesters ? tag(grades(n.semesters).left && grades(n.semesters).predicted !== null ? 'predicted' : 'auto') : ''}</span>
+          <strong title="${esc(title)}">${esc(title)}</strong><span class="rm-tags">${badges(n, w, graph)}${n.semesters ? tag(grades(n.semesters).left && grades(n.semesters).predicted !== null ? 'predicted' : 'auto') : ''}</span>
         </span>
       </button>
       ${picked ? '<div class="rm-orbs">' + controls(n, graph) + button('Details', 'data-open="' + n.id + '"') + '</div>' : ''}
@@ -945,7 +970,11 @@ const Roadmap = (() => {
         order: 1,
         html: `<div class="rm-fork" data-fork="${lane}" style="--lane:${hues[lane]}">
         ${button(
-          '<i aria-hidden="true"></i>' + laneName(lane),
+          '<i aria-hidden="true"></i><span class="rm-bud-caption"><span class="rm-kicker">' +
+            laneName(lane) +
+            '</span><strong>Explore ' +
+            esc(lanes[lane].name) +
+            '</strong></span>',
           `data-bud="${lane}" aria-label="${lanes[lane].name} route${on(lane) ? '' : ' (off)'}" aria-expanded="${shown(lane)}"`,
           'rm-bud',
         )}${
@@ -1155,16 +1184,20 @@ const Roadmap = (() => {
     const view = $('rmView').getBoundingClientRect(),
       width = view.width,
       height = view.height;
-    const center = wide.matches ? width * 0.48 : 59;
-    const amplitude = wide.matches ? 55 : 13;
+    const center = wide.matches ? width * 0.48 : 53;
+    const amplitude = wide.matches ? width * 0.05 : 22;
     const main = (y) => center + amplitude * Math.sin(y / 154);
     const slope = (y) => (amplitude * Math.cos(y / 154)) / 154;
     const start = $('rmView').querySelector('h1').getBoundingClientRect().bottom - view.top;
     const here = $('rmHere').getBoundingClientRect().top - view.top + 29;
-    const branchOffset = wide.matches ? 76 : 34;
-    const marks = [...$('rmBands').querySelectorAll('.rm-node:not([hidden]), .rm-fork, #rmHere')];
+    const branchOffset = wide.matches ? 76 : 32;
+    const marks = [...$('rmBands').querySelectorAll('.rm-node:not([hidden]), .rm-fork, .rm-month, #rmHere')];
     const positions = new Map(marks.map((el) => [el, el.getBoundingClientRect().top - view.top]));
     const relative = (el) => positions.get(el);
+    const watermarks = [...$('rmBands').querySelectorAll('.rm-watermark')].map((el) => ({
+      el,
+      y: el.parentElement.getBoundingClientRect().top - view.top,
+    }));
     const line = new Map([['job', { x: main, dx: slope, start }]]);
     for (const [lane, { sign, time }] of openRoutes) {
       const bud = $('rmBands').querySelector(`[data-fork="${lane}"]`);
@@ -1199,10 +1232,8 @@ const Roadmap = (() => {
     const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     function add(lane, d, top, bottom, kind, extra = {}) {
       const segment = { lane, d, top, bottom, kind, ...extra };
-      if (context) {
-        segment.path = new Path2D(d);
-        segment.points = sampleRiverPath(d);
-      }
+      if (context) segment.path = new Path2D(d);
+      segment.points = sampleRiverPath(d);
       segments.push(segment);
       return segment;
     }
@@ -1213,7 +1244,17 @@ const Roadmap = (() => {
     for (const bud of $('rmBands').querySelectorAll('.rm-fork')) {
       const y = relative(bud) + 24;
       bud.style.setProperty('--node', main(y) + 'px');
+      const outer = Math.max(
+        ...[...line.values()]
+          .filter((route) => route.start <= y + 18 && (!route.end || route.end >= y - 16))
+          .flatMap((route) => [y - 16, y, y + 18].map((step) => route.x(step))),
+      );
+      bud.style.setProperty('--bud-label', Math.max(86, outer + 21) + 'px');
     }
+    for (const mark of marks)
+      if (mark.classList.contains('rm-month')) {
+        mark.style.setProperty('--tick', Math.max(1, main(relative(mark) + 12) - 13) + 'px');
+      }
     const states = new Map();
     const splits = new Map();
     for (const el of $('rmBands').querySelectorAll('.rm-node:not([hidden])')) {
@@ -1221,7 +1262,28 @@ const Roadmap = (() => {
         n = byId[id],
         route = line.get(n.lane),
         y = relative(el) + 24;
-      el.style.setProperty('--node', route.x(y) + 'px');
+      const dot = route.x(y);
+      const left = el.classList.contains('left-bank');
+      const direction = left ? -1 : 1;
+      const nearby = [...line.values()].filter((r) => r.start <= y + 52 && (!r.end || r.end >= y - 16));
+      const edge = Math.max(
+        ...nearby.flatMap((r) => [y - 16, y, y + 28, y + 52].map((at) => direction * r.x(at))),
+      );
+      const padding = wide.matches ? 34 : 25;
+      const bank = direction * (edge + padding);
+      el.style.setProperty('--node', dot + 'px');
+      el.style.setProperty('--label-edge', bank + 'px');
+      const nextLane = Math.min(
+        Infinity,
+        ...nearby
+          .filter((r) => r !== route)
+          .map((r) => direction * (r.x(y) - dot))
+          .filter((distance) => distance > 0),
+      );
+      el.style.setProperty(
+        '--stem-width',
+        Math.max(0, Math.min(direction * (bank - dot) - 7, nextLane - 9)) + 'px',
+      );
       if (!states.has(n.lane)) states.set(n.lane, []);
       states.get(n.lane).push({ y, state: el.dataset.state });
       if (!binary(n)) continue;
@@ -1311,21 +1373,23 @@ const Roadmap = (() => {
       here,
       segments,
       line,
+      watermarks,
+      paths: [...svg.children],
       anchors: marks.map((el) => ({
         el,
-        y: relative(el) + (el.id === 'rmHere' ? 29 : 24),
+        y: relative(el) + (el.id === 'rmHere' ? 29 : el.classList.contains('rm-month') ? 12 : 24),
         lane: el.dataset.route || 'job',
       })),
     };
   }
 
-  function displacement(y, t, wavelength, amplitude, start) {
+  function displacement(y, t, wavelength, amplitude, start, period = 12) {
     const fade = start === undefined ? 0 : Math.min(0.35, Math.max(0, (y - start) / 700) * 0.35);
     return (
       amplitude *
-      ((1 - fade) * Math.sin(2 * Math.PI * (y / wavelength - t / 12)) +
-        0.23 * Math.sin(2 * Math.PI * (y / (wavelength * 0.71) + t / 17)) +
-        fade * 0.45 * Math.sin(t * 0.48 + y / 170))
+      ((1 - fade) * Math.sin(2 * Math.PI * (y / wavelength - t / period)) +
+        0.23 * Math.sin(2 * Math.PI * (y / (wavelength * 0.71) + t / (period * 1.417))) +
+        fade * 0.45 * Math.sin(t * ((0.48 * 12) / period) + y / 170))
     );
   }
 
@@ -1356,16 +1420,21 @@ const Roadmap = (() => {
       lastFrame = 0;
       return;
     }
-    if (motion.matches && lastFrame) {
+    const scrolling = now - lastScrollAt < 140;
+    if (waveOn() && lastFrame && scrolling) {
       const elapsed = now - lastFrame;
+      steadyFrames = elapsed <= 20 ? steadyFrames + 1 : 0;
       slowFrames = elapsed > 20 ? slowFrames + 1 : Math.max(0, slowFrames - 0.12);
       if (slowFrames >= 3 && quality > 0) {
         quality--;
         slowFrames = 0;
+      } else if (steadyFrames >= 100 && quality < 2) {
+        quality++;
+        steadyFrames = 0;
+        slowFrames = 0;
       }
     }
     lastFrame = now;
-    if (!context) return;
     const introProgress = motion.matches ? Math.min(1, Math.max(0, (now - intro) / 540)) : 1;
     highestScroll = Math.max(highestScroll, viewportY + innerHeight * 0.98, here);
     const light =
@@ -1394,21 +1463,17 @@ const Roadmap = (() => {
         );
       }
     const moving = motion.matches && !!(growth.size || folds.size || pulse);
-    const scrolling = painted?.scroll !== scroll;
-    // Over a short scroll interval the wave shifts about a pixel. Reuse the
-    // current canvas and its matching hit targets until the next shared sample.
-    // Keep the idle wave alive even after dropping glow quality under load.
-    const paintInterval = scrolling ? 118 : quality === 0 ? 40 : 32;
+    // Share one sample across the visible line, markers, labels and hit areas.
+    const paintInterval = scrolling ? [64, 32, 16][quality] : 32;
     function queueAmbient() {
-      if (!motion.matches || ambientTimer) return;
-      const nextPaint = (painted?.time ?? now) + paintInterval;
+      if (!waveOn() || ambientTimer) return;
       ambientTimer = setTimeout(
         () => {
           ambientTimer = 0;
           lastFrame = 0;
           requestFrame();
         },
-        Math.max(0, nextPaint - performance.now()),
+        Math.max(4, (painted?.time ?? now) + paintInterval - performance.now()),
       );
     }
     // Scroll moves the composited layer with the document. Repaint only when the
@@ -1420,13 +1485,59 @@ const Roadmap = (() => {
       painted.h === h &&
       painted.quality === quality &&
       painted.pixelRatio === pixelRatio &&
-      (!motion.matches || now - painted.time < paintInterval)
+      (!waveOn() || now - painted.time < paintInterval)
     ) {
       if (moving) requestFrame();
       else queueAmbient();
       return;
     }
     painted = { geometry, startY, h, quality, pixelRatio, moving, scroll, time: now };
+    const t = now / 1000;
+    const amplitude = softWave() ? 4 : wide.matches ? (motionMode === 'full' ? 14 : 10) : 9;
+    const period = softWave() ? 20 : 12;
+    const wavelength = innerHeight;
+    const bend = (y, lane) =>
+      waveOn()
+        ? displacement(
+            y,
+            t,
+            wavelength,
+            amplitude,
+            lane === 'job' ? undefined : line.get(lane)?.start,
+            period,
+          )
+        : 0;
+    for (const { el, y, lane } of geometry.anchors) {
+      const x = y >= startY - 80 && y <= lastY + 80 ? bend(y, lane) : 0;
+      const translate = x ? x.toFixed(2) + 'px' : '';
+      if (el.style.translate !== translate) el.style.translate = translate;
+      el.classList.toggle('rm-wave-active', waveOn() && y >= startY - 80 && y <= lastY + 80);
+    }
+
+    for (const { el, y } of geometry.watermarks) {
+      const offset = waveOn() ? Math.max(-4, Math.min(8, (viewportY - y) * 0.5)) : 0;
+      const translate = offset ? '0 ' + offset + 'px' : '';
+      if (el.style.translate !== translate) el.style.translate = translate;
+    }
+    if (!context) {
+      for (const [i, segment] of segments.entries()) {
+        const path = geometry.paths[i];
+        if (!waveOn() || segment.bottom < startY || segment.top > lastY) {
+          if (path.getAttribute('d') !== segment.d) path.setAttribute('d', segment.d);
+          continue;
+        }
+        path.setAttribute(
+          'd',
+          segment.points
+            .map(
+              ({ x, y }, j) => (j ? 'L' : 'M') + (x + bend(y, segment.lane)).toFixed(2) + ' ' + y.toFixed(2),
+            )
+            .join(' '),
+        );
+      }
+      queueAmbient();
+      return;
+    }
     const canvas = $('rmCanvas'),
       pxW = Math.ceil(canvasWidth * pixelRatio),
       pxH = Math.ceil(h * pixelRatio);
@@ -1442,20 +1553,6 @@ const Roadmap = (() => {
     context.clearRect(0, 0, canvasWidth, h);
     context.translate(-canvasLeft, -startY);
     context.lineCap = 'round';
-    const t = now / 1000;
-    const amplitude = wide.matches ? 14 : 6;
-    const wavelength = innerHeight;
-    const bend = (y, lane) =>
-      motion.matches
-        ? displacement(y, t, wavelength, amplitude, lane === 'job' ? undefined : line.get(lane)?.start)
-        : 0;
-    for (const { el, y, lane } of geometry.anchors) {
-      const x = y >= startY - 80 && y <= lastY + 80 ? bend(y, lane) : 0;
-      const translate = x ? x.toFixed(2) + 'px' : '';
-      if (el.style.translate !== translate) el.style.translate = translate;
-      el.classList.toggle('rm-wave-active', motion.matches && y >= startY - 80 && y <= lastY + 80);
-    }
-
     const strokes = new Map();
     const sparks = [];
     function collectSegment(segment, cutoff = Infinity) {
@@ -1463,14 +1560,14 @@ const Roadmap = (() => {
       if (bottom < startY || top > lastY || top >= cutoff) return;
       const faded = filter !== 'all' && filter !== lane ? 0.6 : 1;
       const faint = kind === 'closed' ? 0.23 : kind === 'twig' ? 0.34 : kind === 'possible' ? 0.47 : 1;
-      const lit = top <= light || !motion.matches;
-      const alpha = faded * faint * (lit ? 1 : 0.58);
+      const lit = top <= here + 48;
+      const alpha = faded * faint * (lit ? 1 : top <= light ? 0.66 : 0.4);
       const hue = preview ? '#a4a7ff' : hues[lane];
       const width = kind === 'twig' || kind === 'closed' ? 0.65 : lane === 'research' ? 0.82 : 1.2;
       const core = lit && kind !== 'twig' ? '#f1ebff' : hue;
       // Bucketing the slow ripple allows one stroke per compatible set of segments.
       const halo =
-        quality && kind !== 'twig'
+        kind !== 'twig'
           ? motion.matches
             ? 3 + Math.round(Math.sin(t * (Math.PI / 3 + 0.19) - top / 105) * 1.5)
             : 3
@@ -1482,18 +1579,23 @@ const Roadmap = (() => {
         stroke = { path: new Path2D(), hue, core, width, alpha, halo, clip };
         strokes.set(key, stroke);
       }
-      if (motion.matches) {
+      if (waveOn()) {
         for (const [i, { x, y }] of segment.points.entries()) {
           if (i) stroke.path.lineTo(x + bend(y, lane), y);
           else stroke.path.moveTo(x + bend(y, lane), y);
         }
       } else stroke.path.addPath(segment.path);
-      if (spark && quality && spark.y < cutoff) {
+      if (spark && motion.matches && quality && spark.y < cutoff) {
         const shimmer = motion.matches ? 0.77 + Math.sin(now / 730 + top) * 0.23 : 1;
         sparks.push({ x: spark.x + bend(spark.y, lane), y: spark.y, hue, alpha: alpha * shimmer });
       }
     }
 
+    const focusY = Math.max(startY + 1, Math.min(lastY - 1, here));
+    const coreGradient = context.createLinearGradient(0, startY, 0, lastY);
+    coreGradient.addColorStop(0, '#ebdfff');
+    coreGradient.addColorStop((focusY - startY) / h, '#ffffff');
+    coreGradient.addColorStop(1, '#deccf9');
     function drawStrokes() {
       for (const { path, hue, core, width, alpha, halo, clip } of strokes.values()) {
         if (clip !== Infinity) {
@@ -1505,16 +1607,16 @@ const Roadmap = (() => {
         if (halo) {
           context.strokeStyle = hue;
           context.globalCompositeOperation = 'lighter';
-          context.lineWidth = quality === 2 ? 10 : 7;
-          context.globalAlpha = alpha * (0.028 + halo * 0.012);
+          context.lineWidth = quality === 2 ? 19 : 15;
+          context.globalAlpha = alpha * (0.026 + halo * 0.01);
           context.stroke(path);
-          context.lineWidth = 4;
-          context.globalAlpha = alpha * 0.21;
+          context.lineWidth = 6;
+          context.globalAlpha = alpha * 0.24;
           context.stroke(path);
           context.globalCompositeOperation = 'source-over';
         }
         context.lineWidth = width;
-        context.strokeStyle = core;
+        context.strokeStyle = core === '#f1ebff' ? coreGradient : core;
         context.globalAlpha = alpha * 0.89;
         context.stroke(path);
         if (clip !== Infinity) context.restore();
@@ -1568,19 +1670,24 @@ const Roadmap = (() => {
         dot(p.x + bend(p.y, strand.lane), p.y, 3, hues[strand.lane], 1 - progress * 0.7);
       }
     }
-    if (motion.matches && quality > 0 && now - intro > 540) {
-      for (const [lane, route] of line) {
-        if (quality === 1 && lane !== 'job') continue;
-        const y = startY + ((now / 34 + route.start) % 500);
+    if (motion.matches && quality > 0 && now - intro > 540 && !growth.has('job')) {
+      const main = line.get('job'),
+        spacing = quality === 2 ? 104 : 172,
+        travel = (t * 40) % spacing;
+      const from = Math.max(main.start, startY);
+      for (
+        let y = main.start + Math.ceil((from - main.start + travel) / spacing) * spacing - travel;
+        y < Math.min(light, lastY);
+        y += spacing
+      ) {
         if (
-          y > route.start &&
-          y < (route.end || lastY) &&
-          y < light &&
-          y < lastY &&
-          !growth.has(lane) &&
-          !segments.some((s) => s.lane === lane && s.kind === 'closed' && s.top <= y && s.bottom >= y)
+          segments.some(
+            (s) => s.lane === 'job' && (s.kind === 'closed' || s.id) && s.top <= y && s.bottom >= y,
+          )
         )
-          dot(route.x(y) + bend(y, lane), y, 1.2, hues[lane], 0.6);
+          continue;
+        const opacity = 0.42 + 0.2 * Math.sin(y / 91 + t * 0.6);
+        dot(main.x(y) + bend(y, 'job'), y, 1.4, hues.job, opacity);
       }
     }
     if (moving) requestFrame();
@@ -1722,7 +1829,7 @@ const Roadmap = (() => {
   }
   function open() {
     if (!opened) {
-      motion = matchMedia('(prefers-reduced-motion: no-preference)');
+      systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
       wide = matchMedia('(min-width: 900px)');
       ensureStore();
       setHTML(
@@ -1736,7 +1843,8 @@ const Roadmap = (() => {
             <button id="rmMore" class="ghost" aria-expanded="false" aria-controls="rmExtra" aria-label="More deadlines">⌄</button>
             <div id="rmExtra" hidden></div></div>
           <div class="rm-planner-buttons">${button('CGPA planner', 'data-planner="rmGrades" aria-haspopup="dialog"', 'chip')}
-            ${button('My lines', 'data-planner="rmLines" aria-haspopup="dialog"', 'chip')}</div>
+            ${button('My lines', 'data-planner="rmLines" aria-haspopup="dialog"', 'chip')}
+            <label class="rm-motion-label">Motion <select id="rmMotion"><option value="gentle">Gentle</option><option value="full">Full</option><option value="off">Off</option></select></label></div>
         </section>
         <div class="rm-tray"><div class="sec-head"><h2>Routes</h2><small id="rmStatus" role="status">Saved on this device</small></div>
           <div id="rmFilters"></div></div>
@@ -1811,12 +1919,19 @@ const Roadmap = (() => {
         if (!wide.matches && filter !== 'all' && filter !== 'job' && !shown(filter)) filter = 'all';
         render();
       });
-      window.addEventListener('scroll', requestFrame, { passive: true });
+      window.addEventListener(
+        'scroll',
+        () => {
+          lastScrollAt = performance.now();
+          requestFrame();
+        },
+        { passive: true },
+      );
       document.addEventListener('visibilitychange', () => {
         lastFrame = 0;
         requestFrame();
       });
-      motion.addEventListener('change', () => {
+      systemMotion.addEventListener('change', () => {
         if (!motion.matches) {
           folds.clear();
           for (const animation of $('rmView').getAnimations({ subtree: true })) animation.cancel();
@@ -1922,10 +2037,16 @@ const Roadmap = (() => {
         }
       });
       $('rmView').addEventListener('change', (e) => {
+        if (e.target.id === 'rmMotion') {
+          lsWrite(motionKey, e.target.value);
+          setMotion(e.target.value);
+          return;
+        }
         if (e.target.dataset.field && e.target.reportValidity()) refresh();
       });
       opened = true;
       intro = performance.now();
+      setMotion(lsRead(motionKey, 'gentle'));
       render();
       requestAnimationFrame(() => {
         if ($('rmView').hidden) return;

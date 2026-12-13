@@ -854,3 +854,126 @@
   background: var(--surface);
   z-index: 1;
 }
+
+/* Keep the compact controls and the river on the same dark surface. */
+.rm-motion-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+#rmMotion {
+  min-height: 44px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  padding: 0 8px;
+}
+#rmView[data-motion='off'] :is(.rm-intro h1, .rm-wave-active .rm-glyph, #rmHere > i) {
+  animation: none;
+}
+.rm-watermark {
+  left: 11px;
+  top: 1px;
+  font-size: clamp(13px, 2.75vw, 34px);
+  letter-spacing: 0.03em;
+  color: rgb(201 183 253 / 6%);
+}
+.rm-band {
+  padding-top: 12px;
+}
+.rm-month {
+  position: relative;
+}
+.rm-month time {
+  margin-left: 12px;
+  font-size: 8px;
+  color: #998da9;
+}
+.rm-month time::before {
+  position: absolute;
+  left: var(--tick, 39px);
+  width: 7px;
+  background: color-mix(in srgb, var(--accent), transparent 65%);
+}
+#rmView .rm-open {
+  padding-left: var(--label-edge, var(--bank));
+  padding-right: 9px;
+}
+#rmView .rm-node.left-bank .rm-open {
+  padding-right: calc(100% - var(--label-edge, var(--river-center)));
+  padding-left: 9px;
+}
+.rm-label strong,
+.rm-bud-caption strong {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 100%;
+  min-width: 0;
+}
+.rm-bud-caption {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+.rm-bud-caption strong {
+  font: 600 13px/1.15 var(--font-head);
+  color: var(--fg);
+}
+.rm-stem {
+  position: absolute;
+  left: calc(var(--node) + 5px);
+  top: 22px;
+  height: 6px;
+  width: var(--stem-width, 0);
+  border-top: 1px solid currentColor;
+  border-radius: 54% 58% 0 0;
+  color: var(--lane);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.left-bank .rm-stem {
+  left: auto;
+  right: calc(100% - var(--node) + 5px);
+  transform: scaleX(-1);
+}
+#rmHere > i::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #rmView:not([data-motion='off']) #rmHere.rm-wave-active > i::after {
+    animation: rm-today-ring 3.8s ease-in-out infinite;
+  }
+  @keyframes rm-today-ring {
+    50% {
+      transform: scale(1.6);
+      opacity: 0.16;
+    }
+  }
+}
+
+#rmView .rm-bud {
+  padding-left: var(--bud-label, var(--bank));
+}
+#rmView .rm-bud-panel {
+  inset-inline-end: 13px;
+}
+.rm-month time {
+  position: absolute;
+  left: max(12px, calc(var(--tick, 39px) - 46px));
+  margin-left: 0;
+}
+.rm-month time::before {
+  left: auto;
+  right: -8px;
+}
