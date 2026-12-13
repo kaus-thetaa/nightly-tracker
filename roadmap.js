@@ -865,28 +865,9 @@ const Roadmap = (() => {
     }
   }
   let graph, systemMotion, wide, observer, frame, dirty, geometry, context;
-  const motionKey = 'nt_roadmap_motion';
-  const modes = ['gentle', 'full', 'off'];
-  let motionMode = 'gentle',
-    lastScrollAt = -Infinity;
-  const waveOn = () => motionMode !== 'off' && !systemMotion.matches;
-  const motion = {
-    get matches() {
-      return waveOn();
-    },
-  };
-  function setMotion(mode) {
-    motionMode = modes.includes(mode) ? mode : 'gentle';
-    $('rmView').dataset.motion = motionMode;
-    $('rmMotion').value = motionMode;
-    painted = null;
-    if (!motion.matches) {
-      pulse = null;
-      folds.clear();
-      for (const animation of $('rmView').getAnimations({ subtree: true })) animation.cancel();
-    }
-    scheduleGeometry();
-  }
+  let lastScrollAt = -Infinity;
+  const waveOn = () => !systemMotion.matches;
+  const motion = { get matches() { return waveOn(); } };
   let picker = '',
     plannerPanel = '',
     intro = 0,
@@ -923,7 +904,6 @@ const Roadmap = (() => {
   const panelTitles = {
     rmGrades: 'CGPA planner', rmLines: 'My lines', rmMs: 'MS programmes', rmDefence: 'Defence entries',
   };
-  const openInlinePanels = new Set();
   const shown = lane => lane === 'job' || fullView || openRoutes.has(lane);
   const mark = (date, options) => format(date, options);
   const daysLeft = (date, today) => Math.round((Date.parse(date) - Date.parse(today)) / DAY);
@@ -998,34 +978,8 @@ const Roadmap = (() => {
     );
     $('rmMore').hidden = upcoming.length < 2;
     const openEntries = [...$('rmView').querySelectorAll('[data-entry][open]')].map(el => el.dataset.entry);
-    const inline = $('rmInline');
-    const panelGroup = $('rmPlanner').querySelector('.rm-planners');
-    if (panelGroup) panelGroup.append(...inline.querySelectorAll('details > section'));
-    inline.replaceChildren();
     setHTML('rmPlanner', planner() + examList(dated, today));
-    inline.hidden = !fullView;
-    for (const [id, title] of Object.entries(panelTitles)) {
-      const panel = $(id);
-      if (!fullView || id === plannerPanel) {
-        panel.hidden = id !== plannerPanel;
-        panel.querySelector('h2').hidden = false;
-        continue;
-      }
-      const details = document.createElement('details');
-      const summary = document.createElement('summary');
-      summary.textContent = title;
-      details.open = openInlinePanels.has(id);
-      details.addEventListener('toggle', () => {
-        if (details.isConnected) {
-          if (details.open) openInlinePanels.add(id);
-          else openInlinePanels.delete(id);
-        }
-      });
-      panel.hidden = false;
-      panel.querySelector('h2').hidden = true;
-      details.append(summary, panel);
-      inline.append(details);
-    }
+    for (const id of Object.keys(panelTitles)) $(id).hidden = id !== plannerPanel;
     $('rmExams').hidden = plannerPanel !== 'rmExams';
     for (const key of openEntries)
       $('rmView').querySelector(`[data-entry="${key}"]`)?.setAttribute('open', '');
@@ -1201,10 +1155,12 @@ const Roadmap = (() => {
     if ((value === 'full') === fullView) return;
     const candidates = [...$('rmBands').querySelectorAll('.rm-node:not([hidden]), #rmHere')];
     const previous = viewAnchor && Math.abs(viewAnchor.scroll - scrollY) < 2 && $(viewAnchor.id);
-    const targetY = innerHeight * 0.42;
+    const centerDistance = el => {
+      const box = el.getBoundingClientRect();
+      return Math.abs(box.top + box.height / 2 - innerHeight / 2);
+    };
     const anchor = previous || candidates.reduce((closest, el) =>
-      Math.abs(el.getBoundingClientRect().top - targetY) < Math.abs(closest.getBoundingClientRect().top - targetY) ? el : closest,
-    $('rmHere'));
+      centerDistance(el) < centerDistance(closest) ? el : closest, $('rmHere'));
     const top = anchor.getBoundingClientRect().top;
     const id = anchor.id;
     pinnedNode = anchor.dataset.riverNode || '';
@@ -1213,6 +1169,7 @@ const Roadmap = (() => {
     $('rmBands').style.removeProperty('--rm-anchor-pad');
     if (!fullView && pinnedNode && byId[pinnedNode].lane !== 'job') openRoute(byId[pinnedNode].lane);
     render();
+    buildGeometry(scrollY);
     const nextY = scrollY + $(id).getBoundingClientRect().top - top;
     const missing = nextY + innerHeight - document.documentElement.scrollHeight;
     if (missing > 0) $('rmBands').style.setProperty('--rm-anchor-pad', Math.ceil(missing) + 'px');
@@ -1280,7 +1237,7 @@ const Roadmap = (() => {
     const amplitude = wide.matches ? width * 0.05 : 22;
     const main = (y) => center + amplitude * Math.sin(y / 154);
     const slope = (y) => (amplitude * Math.cos(y / 154)) / 154;
-    const start = $('rmView').querySelector('h1').getBoundingClientRect().bottom - view.top;
+    const start = $('rmBands').getBoundingClientRect().top - view.top;
     const here = $('rmHere').getBoundingClientRect().top - view.top + 29;
     const branchOffset = wide.matches ? 76 : fullView ? 51 : 32;
     const marks = [...$('rmBands').querySelectorAll('.rm-node:not([hidden]), .rm-fork, .rm-month, #rmHere')];
@@ -1588,7 +1545,7 @@ const Roadmap = (() => {
     }
     painted = { geometry, startY, h, quality, pixelRatio, moving, scroll, time: now };
     const t = now / 1000;
-    const amplitude = !fullView ? 4 : wide.matches ? (motionMode === 'full' ? 14 : 10) : 9;
+    const amplitude = wide.matches ? 12 : 8;
     const wavelength = innerHeight;
     const bend = (y, lane) =>
       waveOn()
@@ -1939,20 +1896,20 @@ const Roadmap = (() => {
           <div class="rm-next"><h2>Next move</h2><div id="rmUpcoming"></div>
             <button id="rmMore" class="ghost" aria-expanded="false" aria-controls="rmExtra" aria-label="More deadlines">⌄</button>
             <div id="rmExtra" hidden></div></div>
-          <div class="rm-planner-buttons">${button('CGPA planner', 'data-planner="rmGrades" aria-haspopup="dialog"', 'chip')}
+          <div class="rm-tools-group"><h2>Planning tools</h2><div class="rm-planner-buttons">${button('CGPA planner', 'data-planner="rmGrades" aria-haspopup="dialog"', 'chip')}
             ${button('My lines', 'data-planner="rmLines" aria-haspopup="dialog"', 'chip')}
             ${button('MS programmes', 'data-planner="rmMs" aria-haspopup="dialog"', 'chip')}
             ${button('Defence entries', 'data-planner="rmDefence" aria-haspopup="dialog"', 'chip')}
             ${button('DSA', 'data-dsa', 'chip')}
-            <label class="rm-motion-label">Motion <select id="rmMotion"><option value="gentle">Gentle</option><option value="full">Full</option><option value="off">Off</option></select></label></div>
+</div></div>
         </section>
-        <div class="rm-tray"><div class="sec-head"><h2>Routes</h2><small id="rmStatus" role="status">Saved on this device</small></div>
+        <div class="rm-tray"><div class="sec-head"><h2>Explore routes</h2><small id="rmStatus" role="status">Saved on this device</small></div>
           <div id="rmFilters"></div></div><div class="rm-mode-tools"><div class="rm-route-tools">
-            <div class="rm-view-switch" role="group" aria-label="Roadmap detail">
+            <h2>Timeline</h2><div class="rm-view-switch" role="group" aria-label="Roadmap detail">
               ${button('Clean', 'data-view-mode="clean"', 'chip')}${button('Full', 'data-view-mode="full"', 'chip')}
             </div>${button('All exams', 'data-planner="rmExams" aria-haspopup="dialog"', 'chip')}
           </div><small id="rmCount" aria-live="polite"></small></div>
-        <div id="rmInline" hidden></div><div id="rmBands"></div>
+        <div id="rmBands"></div>
         <svg id="rmEdges" aria-hidden="true" preserveAspectRatio="none"></svg><canvas id="rmCanvas" aria-hidden="true"></canvas>
         ${button('◎ Today', 'id="rmToday"', 'key')}
         <dialog id="rmSheet" class="sheet rm-drawer" aria-labelledby="rmSheetTitle"><div class="sheet-card">
@@ -2141,16 +2098,10 @@ const Roadmap = (() => {
         }
       });
       $('rmView').addEventListener('change', (e) => {
-        if (e.target.id === 'rmMotion') {
-          lsWrite(motionKey, e.target.value);
-          setMotion(e.target.value);
-          return;
-        }
         if (e.target.dataset.field && e.target.reportValidity()) refresh();
       });
       opened = true;
       intro = performance.now();
-      setMotion(lsRead(motionKey, 'gentle'));
       render();
       requestAnimationFrame(() => {
         if ($('rmView').hidden) return;

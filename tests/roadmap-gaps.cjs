@@ -114,7 +114,7 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
 
       await setMode('full');
       assert.equal(await el('.rm-bud[aria-expanded=true]').count(), 5);
-      assert.equal(await el('#rmInline > details').count(), 4);
+      assert.equal(await el('.rm-planner-buttons [data-planner]').count(), 4);
       await el('[data-node=def_afcat_result_a]').click();
       await el('#rm-def_afcat_result_a [data-value=yes]').click();
       assert.equal(await el('#rm-def_afcat_board_a').getAttribute('data-state'), 'upcoming');
