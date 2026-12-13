@@ -1,635 +1,17 @@
 // Month-only boundaries expand to the first / last day of that month.
 const Roadmap = (() => {
-  const iso = (date) => date.toISOString().slice(0, 10);
-  const lastDay = (month) => {
-    const [year, m] = month.split('-').map(Number);
-    return iso(new Date(Date.UTC(year, m, 0)));
-  };
-  const begin = (s) => (s.length === 7 ? s + '-01' : s);
-  const finish = (s) => (s.length === 7 ? lastDay(s) : s);
-  const branch = (yes, no = 'closed') => ({ yes, no });
-  const make = (id, lane, type, start, end, title, detail, checklist, next, extra = {}) => ({
-    id,
-    lane,
-    type,
-    start: begin(start),
-    end: finish(end),
-    title,
-    detail,
-    checklist: checklist.split('|'),
-    next,
-    dateStatus: type === 'exam' ? 'projected' : 'plan',
-    ...(type === 'decision' || type === 'exam' ? { deadline: finish(end) } : {}),
-    ...extra,
-  });
-  const job = (...args) => make(args[0], 'job', ...args.slice(1));
-  const side =
-    (lane) =>
-    (...args) =>
-      make(args[0], lane, ...args.slice(1));
-  const ms = side('ms'),
-    gate = side('gate'),
-    cat = side('cat'),
-    af = side('af');
-  const ROADMAP = {
-    calendar: {
-      first: '2026-12',
-      after: '2029-06',
-      even: [1, 5],
-      odd: [8, 11],
-      firstSemester: 4,
-      examWeeks: 3,
-      resultWeeks: [2, 3],
-    },
-    lanes: {
-      ms: { name: 'MS', color: '#66d8c1', icon: 'M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5' },
-      gate: {
-        name: 'GATE',
-        color: '#78b6fc',
-        icon: 'M4 20V8h16v12 M2 8l10-5 10 5 M8 11v7 M12 11v7 M16 11v7',
-        link: 'https://gate2027.iitm.ac.in',
-      },
-      job: { name: 'Job', color: 'var(--accent)', icon: 'M3 8h18v12H3z M8 8V4h8v4 M3 12q9 5 18 0' },
-      cat: {
-        name: 'CAT',
-        color: '#f3bb73',
-        icon: 'M3 20h18 M5 16v-4 M11 16V8 M17 16V4',
-        link: 'https://iimcat.ac.in',
-      },
-      af: {
-        name: 'AFCAT',
-        color: '#f197ae',
-        icon: 'M2 11l8 2 2 7 2-7 8-2-9-8z',
-        link: 'https://afcat.edcil.co.in',
-      },
-    },
-    // Side routes start independently of internship offers.
-    forks: [
-      { from: 'j_apply28', to: 'ms_profile' },
-      { from: 'j_apply28', to: 'gate28_reg' },
-      { from: 'j_apply28', to: 'af_standards', date: '2028-01-01', trunkTo: 'd_intern28' },
-      { from: 'd_intern28', to: 'cat_prep', date: '2028-05-31', trunkTo: 'd_cgpa6' },
-    ],
-    nodes: [
-      job(
-        'start',
-        'task',
-        '2026-12',
-        '2026-12',
-        'DSA, two projects and a resume',
-        'Aim for a top-paying SWE or AI role. Make the work easy for a recruiter to review.',
-        'Practice DSA|Ship two strong projects|Update resume',
-        'j_apply27',
-      ),
-      job(
-        'j_apply27',
-        'task',
-        '2026-12',
-        '2027-03',
-        'Apply for summer internships',
-        'Target paid roles at mid-to-large AI startups for summer 2027.',
-        'Shortlist startups|Send applications|Follow up',
-        'd_intern27',
-        { deadline: '2027-03-31' },
-      ),
-      job(
-        'd_intern27',
-        'decision',
-        '2027-03',
-        '2027-03',
-        'Internship offer?',
-        'Review written offers for summer 2027.',
-        'Check dates and pay',
-        branch('j_intern27', 'j_alt27'),
-      ),
-      job(
-        'j_intern27',
-        'task',
-        '2027-06',
-        '2027-07',
-        'Summer internship 1',
-        'Use the long vacation for your first internship.',
-        'Agree on a project|Record impact',
-        'd_cgpa4',
-      ),
-      job(
-        'j_alt27',
-        'task',
-        '2027-06',
-        '2027-07',
-        'Build a summer fallback',
-        'Keep applying while pursuing research, open source or a product of your own.',
-        'Pick a project|Ship a public result',
-        'd_cgpa4',
-      ),
-      job(
-        'd_cgpa4',
-        'decision',
-        '2027-06',
-        '2027-07',
-        'CGPA above my line?',
-        'Uses semesters 1–4 once all four grades are in. Equality meets your line.',
-        'Enter Sem 4 results',
-        branch('j_apply28', 'j_offcampus'),
-        { semesters: 4 },
-      ),
-      job(
-        'j_offcampus',
-        'task',
-        '2027-06',
-        '2027-11',
-        'Put off-campus first',
-        'Build a referral pipeline alongside projects, contests and open source.',
-        'Request referrals|Publish project work',
-        'j_apply28',
-      ),
-      job(
-        'j_apply28',
-        'task',
-        '2027-08',
-        '2028-03',
-        'Apply to big tech and MNCs',
-        'Build your summer 2028 internship pipeline through Sem 5 and Sem 6.',
-        'Shortlist roles|Apply and track replies',
-        'd_intern28',
-        { deadline: '2028-03-31' },
-      ),
-      job(
-        'd_intern28',
-        'decision',
-        '2028-03',
-        '2028-03',
-        'Summer 2028 offer?',
-        'Your answer selects the summer route before the summer placement cycle.',
-        'Review written offer',
-        branch('j_intern28', 'j_alt28'),
-      ),
-      job(
-        'd_cgpa6',
-        'task',
-        '2028-06',
-        '2028-06',
-        'Placement CGPA above my line?',
-        'Uses semesters 1–6. This result is advisory.',
-        'Enter Sem 6 results',
-        'closed',
-        { semesters: 6 },
-      ),
-
-      job(
-        'j_intern28',
-        'task',
-        '2028-06',
-        '2028-07',
-        'Summer internship 2',
-        'Use the vacation to deliver a project and discuss conversion.',
-        'Document impact|Request PPO feedback',
-        'd_ppo',
-      ),
-      job(
-        'j_alt28',
-        'task',
-        '2028-06',
-        '2028-07',
-        'Prepare for placements',
-        'Cover DSA, system design and CS fundamentals during the long vacation.',
-        'Practice interviews|Review core subjects',
-        'd_ppo',
-      ),
-      job(
-        'd_ppo',
-        'decision',
-        '2028-08',
-        '2028-08',
-        'Pre-placement offer?',
-        'Confirm the conversion terms in writing.',
-        'Review offer terms',
-        branch('j_locked', 'j_place'),
-      ),
-      job(
-        'j_place',
-        'task',
-        '2028-08',
-        '2029-01',
-        'Campus and off-campus placements',
-        'Run both pipelines through Sem 7, the December break and January.',
-        'Track openings|Schedule interviews',
-        'd_placed',
-      ),
-      job(
-        'd_placed',
-        'decision',
-        '2028-12',
-        '2028-12',
-        'Offer at my target package?',
-        'Compare your written offer with the package in My lines.',
-        'Compare compensation',
-        branch('j_locked', 'j_late'),
-      ),
-      job(
-        'j_late',
-        'task',
-        '2029-01',
-        '2029-05',
-        'Final-semester job push',
-        'Pursue off-campus hiring and final-semester internships.',
-        'Refresh referrals|Apply each week',
-        'd_late',
-      ),
-      job(
-        'd_late',
-        'decision',
-        '2029-05',
-        '2029-05',
-        'Offer in hand?',
-        'Review your offers before graduation.',
-        'Verify written offer',
-        branch('j_locked', 'd_final'),
-      ),
-      job(
-        'j_locked',
-        'outcome',
-        '2029-05',
-        '2029-05',
-        'Job offer locked',
-        'Carry your accepted offer to the final comparison.',
-        'Record start date',
-        'd_final',
-        { success: 'job' },
-      ),
-      ms(
-        'ms_profile',
-        'task',
-        '2027-08',
-        '2028-05',
-        'Build an MS profile',
-        'Develop research or a paper, deepen projects and build ties with three recommenders.',
-        'Start research|Contact recommenders',
-        'ms_gre',
-      ),
-      ms(
-        'ms_gre',
-        'exam',
-        '2028-06',
-        '2028-07',
-        'Sit the GRE',
-        'Prepare January–June. Sit the test in the long vacation. Scores are valid for five years.',
-        'Prepare for test|Book a slot',
-        'ms_english',
-        { link: 'https://www.ets.org' },
-      ),
-      ms(
-        'ms_english',
-        'exam',
-        '2028-06',
-        '2028-08-23',
-        'Take TOEFL / IELTS',
-        'Book an English test. Scores are generally valid for two years.',
-        'Check program requirements|Book test',
-        'd_ms_scores',
-        { link: 'https://www.ets.org' },
-      ),
-      ms(
-        'd_ms_scores',
-        'decision',
-        '2028-08-24',
-        '2028-08-31',
-        'Scores meet my targets?',
-        'Compare the released GRE and TOEFL / IELTS scores with program requirements. The result window is an estimate.',
-        'Review score reports',
-        branch('ms_apply', 'ms_retake'),
-      ),
-      ms(
-        'ms_retake',
-        'exam',
-        '2028-08-31',
-        '2028-09',
-        'Retake the test once',
-        'Book one retake of the test with the shortfall. Continue with applications after the sitting.',
-        'Book retake|Send updated scores',
-        'ms_apply',
-      ),
-      ms(
-        'ms_apply',
-        'task',
-        '2028-10',
-        '2029-01',
-        'Submit MS applications',
-        'Shortlist programs, draft your SOP and collect letters. Use December vacation to submit.',
-        'Shortlist|Finish SOP|Submit applications',
-        'd_ms_admit',
-      ),
-      ms(
-        'd_ms_admit',
-        'decision',
-        '2029-04',
-        '2029-04',
-        'MS admit?',
-        'Confirm an admission you would take.',
-        'Review admission letter',
-        branch('ms_visa'),
-      ),
-      ms(
-        'ms_visa',
-        'task',
-        '2029-05',
-        '2029-08',
-        'Arrange visa and funding',
-        'Prepare financial documentation and plan the move.',
-        'Confirm funding|Arrange visa appointment',
-        'd_final',
-        { success: 'ms' },
-      ),
-      gate(
-        'gate28_reg',
-        'task',
-        '2027-08',
-        '2027-10',
-        'Register for GATE 2028',
-        'Third-year students are eligible. Choose CS and optionally DA. The 2027 cycle registered September–early October 2026.',
-        'Check paper combination|Register',
-        'gate28',
-        { deadline: '2027-10-31' },
-      ),
-      gate(
-        'gate28',
-        'exam',
-        '2028-02',
-        '2028-02',
-        'GATE 2028',
-        'Prepare over December vacation and in January. The reference cycle tested in February with results in March.',
-        'Revise core subjects|Book travel',
-        'd_gate28',
-      ),
-      gate(
-        'd_gate28',
-        'decision',
-        '2028-03',
-        '2028-03',
-        'GATE 2028 result: score good enough?',
-        'Compare your score with admission goals.',
-        'Review scorecard',
-        branch('gate_hold', 'gate29_reg'),
-      ),
-      gate(
-        'gate_hold',
-        'task',
-        '2028-03',
-        '2028-03',
-        'Hold GATE score',
-        'Valid for three years, including 2029 admission.',
-        'Save scorecard',
-        'gate_apply',
-      ),
-      gate(
-        'gate29_reg',
-        'task',
-        '2028-08',
-        '2028-10',
-        'Register for GATE 2029',
-        'Register for the next attempt.',
-        'Submit registration',
-        'gate29',
-        { deadline: '2028-10-31' },
-      ),
-      gate(
-        'gate29',
-        'exam',
-        '2029-02',
-        '2029-02',
-        'GATE 2029',
-        'Plan your second attempt during Sem 8.',
-        'Review exam slot',
-        'd_gate29',
-      ),
-      gate(
-        'd_gate29',
-        'decision',
-        '2029-03',
-        '2029-03',
-        'GATE 2029 result: score good enough?',
-        'Compare the new score with your target programs.',
-        'Check scorecard',
-        branch('gate_apply'),
-      ),
-      gate(
-        'gate_apply',
-        'task',
-        '2029-04',
-        '2029-06',
-        'Apply for M.Tech / PSU',
-        'Enter counselling and submit relevant PSU applications.',
-        'Register for counselling|Apply to PSUs',
-        'd_mtech',
-      ),
-      gate(
-        'd_mtech',
-        'decision',
-        '2029-06',
-        '2029-06',
-        'M.Tech or PSU offer?',
-        'Confirm a seat or written offer.',
-        'Review terms',
-        branch('d_final'),
-        { success: 'mtech' },
-      ),
-      cat(
-        'cat_prep',
-        'task',
-        '2028-06',
-        '2028-11',
-        'Prepare for CAT',
-        'Decide in May. Start prep in the vacation and continue through Sem 7.',
-        'Baseline mock|Review mocks',
-        'cat28',
-      ),
-      cat(
-        'cat28',
-        'exam',
-        '2028-11-26',
-        '2028-11-26',
-        'CAT 2028',
-        'Register in August–September. The 2026 exam was 29 November. Reserve time around Sem 7 finals.',
-        'Register|Plan end-sem revision',
-        'd_cat',
-      ),
-      cat(
-        'd_cat',
-        'decision',
-        '2029-01',
-        '2029-01',
-        'Shortlist calls?',
-        'Review interview invitations.',
-        'Check institute portals',
-        branch('cat_pi'),
-      ),
-      cat(
-        'cat_pi',
-        'exam',
-        '2029-01',
-        '2029-04',
-        'MBA interviews',
-        'Prepare for personal interviews and reserve time during Sem 8.',
-        'Prepare examples|Attend interviews',
-        'd_mba',
-      ),
-      cat(
-        'd_mba',
-        'decision',
-        '2029-05',
-        '2029-05',
-        'MBA admit?',
-        'Review the admission and fees.',
-        'Verify admission offer',
-        branch('d_final'),
-        { success: 'mba' },
-      ),
-      af(
-        'af_standards',
-        'task',
-        '2028-01',
-        '2028-01',
-        'Check medical standards (eyesight etc.)',
-        'Check the current branch-specific medical standards, including eyesight.',
-        'Review official standards',
-        'af_apply_a',
-      ),
-      af(
-        'af_apply_a',
-        'task',
-        '2028-06',
-        '2028-06',
-        'Apply for AFCAT · A',
-        'Two cycles run each year. Cycle 02/2026 allowed final-year students with no backlogs. Check the new notice.',
-        'Verify eligibility|Submit application',
-        'af_exam_a',
-      ),
-      af(
-        'af_exam_a',
-        'exam',
-        '2028-08',
-        '2028-08',
-        'AFCAT · attempt A',
-        'Plan for an August sitting at the start of Sem 7.',
-        'Check admit card',
-        'd_af_a',
-      ),
-      af(
-        'd_af_a',
-        'decision',
-        '2028-09',
-        '2028-09',
-        'Attempt A cleared?',
-        'Check the written result and board instructions.',
-        'Read result',
-        branch('afsb_a', 'af_apply_b'),
-      ),
-      af(
-        'afsb_a',
-        'exam',
-        '2028-10',
-        '2028-11',
-        'AFSB · attempt A',
-        'Allow time for the interview and selection board during Sem 7.',
-        'Choose board date|Gather documents',
-        'd_afsb_a',
-      ),
-      af(
-        'd_afsb_a',
-        'decision',
-        '2028-12',
-        '2028-12',
-        'AFSB A: recommended and medically fit?',
-        'Projected July 2029 course. Plan for no backlogs and degree proof by May 2029.',
-        'Check medical clearance|Confirm merit list',
-        branch('d_final', 'af_apply_b'),
-        { success: 'iaf' },
-      ),
-      af(
-        'af_apply_b',
-        'task',
-        '2028-12',
-        '2028-12',
-        'Apply for AFCAT · B',
-        'Register for the next cycle. Cycle 01/2027 had a 31 January 2027 exam for a January 2028 course.',
-        'Read cycle notice|Submit application',
-        'af_exam_b',
-      ),
-      af(
-        'af_exam_b',
-        'exam',
-        '2029-01',
-        '2029-02',
-        'AFCAT · attempt B',
-        'Plan for the January–February written exam.',
-        'Confirm exam slot',
-        'd_af_b',
-      ),
-      af(
-        'd_af_b',
-        'decision',
-        '2029-03',
-        '2029-03',
-        'Attempt B cleared?',
-        'Review your written result.',
-        'Check result',
-        branch('afsb_b'),
-      ),
-      af(
-        'afsb_b',
-        'exam',
-        '2029-04',
-        '2029-05',
-        'AFSB · attempt B',
-        'Reserve a provisional board window and update it when called.',
-        'Confirm board date',
-        'd_afsb_b',
-      ),
-      af(
-        'd_afsb_b',
-        'decision',
-        '2029-06',
-        '2029-06',
-        'AFSB B: recommended and medically fit?',
-        'Check recommendation, medical fitness and merit for the projected January 2030 course.',
-        'Confirm merit list',
-        branch('d_final'),
-        { success: 'iaf' },
-      ),
-      job(
-        'd_final',
-        'decision',
-        '2029-05',
-        '2029-06',
-        'Choose your next step',
-        'Choose among routes with a confirmed success. Update earlier decisions to revise these options.',
-        'Compare offers and dates',
-        { job: 'o_job', ms: 'o_ms', mtech: 'o_mtech', mba: 'o_mba', iaf: 'o_iaf', regroup: 'o_regroup' },
-      ),
-      ...[
-        ['job', 'job', 'Start your SWE / AI job'],
-        ['ms', 'ms', 'Begin your MS abroad'],
-        ['mtech', 'gate', 'Take the M.Tech / PSU offer'],
-        ['mba', 'cat', 'Begin your MBA'],
-        ['iaf', 'af', 'Join the Air Force course'],
-        ['regroup', 'job', 'Regroup and reapply'],
-      ].map(([key, lane, title]) =>
-        make(
-          'o_' + key,
-          lane,
-          'outcome',
-          '2029-06',
-          '2029-08',
-          title,
-          key === 'regroup'
-            ? 'Continue off-campus hiring and plan CAT 2029 or GATE 2030.'
-            : 'Confirm the offer and prepare for your first day.',
-          'Confirm next steps',
-          null,
-        ),
-      ),
-    ],
-  };
+  const {
+    ROADMAP,
+    DSA_SPRINT,
+    MS_PROGRAMMES,
+    DEFENCE_ENTRIES,
+    RESEARCH,
+    CGPA_PRESETS,
+    iso,
+    lastDay,
+    begin,
+    finish,
+  } = RoadmapData;
   const { nodes, lanes } = ROADMAP;
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
   const sides = Object.keys(lanes).filter((l) => l !== 'job');
@@ -662,15 +44,82 @@ const Roadmap = (() => {
     busy = false,
     rerun = false;
   const ackKey = 'nightly-roadmap-ack'; // Transport metadata stays outside JSON backups.
-  const get = (key, fallback = '') =>
-    (preview && Object.hasOwn(preview, key) ? preview[key] : saved[key]?.value) || fallback;
+  let storeReady = false,
+    sprintFilter = 'All';
+  const legacyKey = (id) => {
+    const parts = id.split(':');
+    if (parts[0] === 'cgpa' && parts[2] !== 'target')
+      return (parts[2] === 'actual' ? 'sgpa.' : 'credits.') + parts[1].slice(1);
+    if (parts[0] === 'prof' && ['dob', 'package', 'cgpa'].includes(parts[1])) return 'line.' + parts[1];
+    return id;
+  };
+  function get(id, fallback = '') {
+    if (preview && Object.hasOwn(preview, id)) return preview[id] || fallback;
+    const legacy = legacyKey(id);
+    let row = saved[id];
+    if (legacy !== id && (!row || saved[legacy]?.updated > row.updated)) row = saved[legacy];
+    return row?.value || fallback;
+  }
+  function ensureStore() {
+    if (storeReady) return;
+    const local = lsRead('nt_roadmap', {});
+    saved = validState(local) ? local : {};
+    storeReady = true;
+    window.addEventListener('online', sync);
+    window.addEventListener('storage', (e) => {
+      if (e.key !== 'nt_roadmap') return;
+      const state = lsRead(e.key, {});
+      if (validState(state)) {
+        saved = state;
+        refresh();
+      }
+    });
+  }
+  function refresh() {
+    renderPlan();
+    if (opened) render();
+  }
   const on = (lane) => get('lane.' + lane, 'on') !== 'off';
   // Retired IDs can still arrive in an older backup or from another device.
-  const retired = { d_pick: 1, d_med: 1, d_ms_go: 1 };
+  const retired = { d_pick: 1, d_med: 1, d_ms_go: 1, o_iaf: 1 };
   const validDate = (v) =>
     /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && iso(new Date(v)) === v;
   function validValue(id, v) {
     if (typeof id !== 'string' || typeof v !== 'string' || v.length > 4000) return false;
+    if (id.includes(':')) {
+      const [prefix, key, field, ...extra] = id.split(':');
+      if (extra.length) return false;
+      if (prefix === 'dsa')
+        return (
+          DSA_SPRINT.some((item) => String(item.lc) === key) &&
+          (field === 'redo' ? ['', 'yes'].includes(v) : field === undefined && (!v || validDate(v)))
+        );
+      if (prefix === 'cgpa')
+        return (
+          /^s[1-8]$/.test(key) &&
+          ['actual', 'credits', 'target'].includes(field) &&
+          (field !== 'target' || Number(key.slice(1)) >= 4) &&
+          (!v || (Number.isFinite(+v) && (field === 'credits' ? +v > 0 && +v <= 1000 : +v >= 0 && +v <= 10)))
+        );
+      if (prefix === 'prof' && field === undefined) {
+        if (['dob', 'research-result'].includes(key)) return !v || validDate(v);
+        if (key === 'research-submitted') return ['', 'yes'].includes(v);
+        if (['goal', 'cgpa'].includes(key)) return !v || (Number.isFinite(+v) && +v >= 0 && +v <= 10);
+        if (key === 'package') return v.length <= 100;
+        if (key === 'conversion') return v.length <= 100;
+      }
+      const collection = prefix === 'ms' ? MS_PROGRAMMES : prefix === 'def' ? DEFENCE_ENTRIES : [];
+      const item = collection.find((entry) => entry.id === key);
+      if (!item) return false;
+      if (field === 'date') return !v || validDate(v);
+      if (field === 'confirmed') return ['', 'yes'].includes(v);
+      if (field === 'funding') return prefix === 'ms';
+      if (field?.startsWith('tick'))
+        return (
+          /^tick\d+$/.test(field) && Number(field.slice(4)) < item.checklist.length && ['', 'yes'].includes(v)
+        );
+      return field === undefined && ['', ...entryStatuses(prefix)].includes(v);
+    }
     const [kind, key, idx, ...extra] = id.split('.');
     if (extra.length || (kind !== 'tick' && idx !== undefined)) return false;
     if (Object.hasOwn(retired, key)) {
@@ -680,6 +129,7 @@ const Roadmap = (() => {
       if (kind === 'answer') return ['', 'yes', 'no'].includes(v);
       if (kind === 'tick') return idx === '0' && ['', 'yes'].includes(v);
     }
+    if (key === 'd_final' && kind === 'answer' && v === 'iaf') return true;
     if (key === 'd_cgpa6' && kind === 'answer') return ['', 'yes', 'no'].includes(v);
     const n = Object.hasOwn(byId, key) && byId[key];
     switch (kind) {
@@ -724,7 +174,13 @@ const Roadmap = (() => {
     else {
       const next = {
         ...saved,
-        [id]: { value, updated: Math.max(Date.now(), (saved[id]?.updated || 0) + 1) },
+        [id]: {
+          value,
+          updated: Math.max(
+            Date.now(),
+            1 + Math.max(saved[id]?.updated || 0, saved[legacyKey(id)]?.updated || 0),
+          ),
+        },
       };
       if (!lsWrite('nt_roadmap', next)) {
         syncStatus('Could not save on this device');
@@ -741,7 +197,7 @@ const Roadmap = (() => {
     if ($('rmStatus')) $('rmStatus').textContent = message;
   }
   async function sync() {
-    if (!opened || !configured() || !navigator.onLine) return;
+    if (!storeReady || !configured() || !navigator.onLine) return;
     if (busy) {
       rerun = true;
       return;
@@ -775,7 +231,7 @@ const Roadmap = (() => {
         seen = {};
       let changed = false;
       for (const row of data.roadmap) {
-        if (!validRow(row.id, row)) throw Error('Invalid roadmap row');
+        if (!validRow(row.id, row)) continue;
         if (!merged[row.id] || row.updated > merged[row.id].updated) {
           merged[row.id] = { value: row.value, updated: row.updated };
           changed = true;
@@ -788,9 +244,11 @@ const Roadmap = (() => {
       syncStatus(
         Object.entries(saved).every(([id, r]) => seen[id] === r.updated)
           ? 'Synced with Google Sheets'
-          : 'Local changes pending',
+          : entries.some((row) => row.id.includes(':') && !Object.hasOwn(seen, row.id))
+            ? 'New fields saved locally · redeploy Code.gs to sync'
+            : 'Local changes pending',
       );
-      if (changed && !preview) render();
+      if (changed && !preview) refresh();
     } catch {
       syncStatus('Saved here · Sync will retry');
     } finally {
@@ -801,38 +259,53 @@ const Roadmap = (() => {
       }
     }
   }
-  function grades(count = 8) {
-    const rows = Array.from({ length: count }, (_, i) => ({
-      s: get('sgpa.' + (i + 1)),
-      c: +get('credits.' + (i + 1)),
-    }));
-    const known = rows.filter((r) => r.c);
-    const typical = known.length ? known.reduce((a, r) => a + r.c, 0) / known.length : 1;
+  function grades(count = 8, read = get) {
+    const rows = Array.from({ length: count }, (_, i) => {
+      const key = 'cgpa:s' + (i + 1) + ':';
+      return {
+        actual: read(key + 'actual'),
+        credits: +read(key + 'credits'),
+        target: i >= 3 ? read(key + 'target', String(CGPA_PRESETS.Push[i - 3])) : '',
+      };
+    });
+    const known = rows.filter((r) => r.credits);
+    const typical = known.length ? known.reduce((sum, r) => sum + r.credits, 0) / known.length : 1;
     let points = 0,
       taken = 0,
-      left = 0;
-    for (const { s, c } of rows) {
-      const w = c || typical;
-      if (s === '') left += w;
+      left = 0,
+      projection = 0,
+      weight = 0,
+      unknown = false,
+      actualThrough = 0;
+    const steps = rows.map(({ actual, target, credits }, i) => {
+      const w = credits || typical,
+        value = actual || target;
+      weight += w;
+      if (actual === '') left += w;
       else {
-        points += Number(s) * w;
+        points += +actual * w;
         taken += w;
+        if (actualThrough === i) actualThrough++;
       }
-    }
-    const total = taken + left,
-      target = +get('line.cgpa', '8');
+      if (value === '') unknown = true;
+      else projection += +value * w;
+      return unknown ? null : projection / weight;
+    });
     return {
       current: taken ? points / taken : null,
-      highest: (points + left * 10) / total,
-      needed: left ? Math.max(0, (target * total - points) / left) : null,
+      predicted: steps.at(-1),
+      steps,
+      actualThrough,
       left,
+      highest: (points + left * 10) / weight,
+      neededFor: (goal) => (left ? Math.max(0, (goal * weight - points) / left) : null),
     };
   }
   function answer(n) {
     const manual = get('answer.' + n.id);
     if (manual || !n.semesters) return manual;
     const g = grades(n.semesters);
-    return g.left ? '' : g.current >= +get('line.cgpa', '8') ? 'yes' : 'no';
+    return g.predicted === null ? '' : g.predicted >= +get('prof:cgpa', '8') ? 'yes' : 'no';
   }
   function evaluate() {
     const live = new Set(),
@@ -848,6 +321,11 @@ const Roadmap = (() => {
       }
       const n = byId[id];
       live.add(id);
+      if (n.via) {
+        live.add(n.via);
+        edge(id, n.via, 'solid');
+        edge(n.via, n.next, 'solid');
+      }
       const decision = n.type === 'decision',
         choice = decision && answer(n);
       const choices = decision ? Object.entries(n.next) : [['', n.next]];
@@ -861,7 +339,7 @@ const Roadmap = (() => {
       }
       return results.every((r) => r === results[0]) ? results[0] : '';
     }
-    for (const root of ['start', 'd_cgpa6', ...ROADMAP.forks.map((f) => f.to)]) {
+    for (const root of ['start', ...ROADMAP.roots, ...ROADMAP.forks.map((f) => f.to)]) {
       const result = walk(root);
       if (result) success.add(result);
     }
@@ -869,7 +347,12 @@ const Roadmap = (() => {
     // The final review is available even if every line has closed.
     live.add('d_final');
     const choices = success.size ? [...success] : ['regroup'];
-    const selection = choices.includes(answer(byId.d_final)) ? answer(byId.d_final) : '';
+    const selected = answer(byId.d_final);
+    const selection = choices.includes(selected === 'iaf' ? 'defence' : selected)
+      ? selected === 'iaf'
+        ? 'defence'
+        : selected
+      : '';
     for (const k of choices)
       if (!selection || k === selection) {
         live.add('o_' + k);
@@ -878,6 +361,10 @@ const Roadmap = (() => {
     return { live, edges, choices, selection };
   }
   function windowOf(n, graph) {
+    if (n.id === 'research_result' && get('prof:research-result')) {
+      const date = get('prof:research-result');
+      return { start: date, end: date, deadline: date };
+    }
     const override = get('date.' + n.id);
     if (override) return { start: override, end: override, deadline: override };
     if (n.id === 'j_locked') {
@@ -964,28 +451,34 @@ const Roadmap = (() => {
   function badges(n, w, g) {
     const pending = n.type === 'decision' && !(n.id === 'd_final' ? g.selection : answer(n));
     return [
-      ...(n.type === 'exam' ? [tag(statusOf(n))] : []),
-      ...(n.id === 'd_cgpa6' && !grades(6).left
+      ...(n.entry && todayStr() < DEFENCE_ENTRIES.find((entry) => entry.id === n.entry)?.first
+        ? [tag('Not open to you yet')]
+        : []),
+      ...(n.dateStatus === 'projected' || statusOf(n) === 'confirmed' ? [tag(statusOf(n))] : []),
+      ...(n.id === 'd_cgpa6' && grades(6).predicted !== null
         ? [
             tag(
-              grades(6).current < +get('line.cgpa', '8')
+              grades(6).predicted < +get('prof:cgpa', '8')
                 ? 'Check the placement eligibility cutoff'
                 : 'CGPA meets your line',
             ),
           ]
         : []),
       ...clashes(n, w).map((t) => tag(t, 'amber')),
+      ...(['research_project', 'research_writeup'].includes(n.id)
+        ? [tag('Overlaps the Jun–Jul internship', 'amber')]
+        : []),
       ...(g.live.has(n.id) && pending && w.deadline < todayStr() ? [tag('Decide', 'amber')] : []),
     ].join('');
   }
-  function input(id, label, attrs = '') {
+  function input(id, label, attrs = '', fallback = id === 'prof:cgpa' ? '8' : '') {
     return (
       '<label>' +
       label +
       '<input data-field="' +
       id +
       '" value="' +
-      esc(get(id, id === 'line.cgpa' ? '8' : '')) +
+      esc(get(id, String(fallback))) +
       '" ' +
       attrs +
       '></label>'
@@ -1006,74 +499,359 @@ const Roadmap = (() => {
       '</div>'
     );
   }
-  function eligibility() {
-    const dob = get('line.dob');
-    if (!dob) return '';
-    return ['2029-07-01', '2030-01-01']
-      .map((d) => {
-        const age = +d.slice(0, 4) - +dob.slice(0, 4) - (d.slice(5) < dob.slice(5) ? 1 : 0);
-        return (
-          '<p>' +
-          month(d) +
-          ' ' +
-          d.slice(0, 4) +
-          ' · Age ' +
-          age +
-          ' · Flying ' +
-          (age >= 20 && age <= 24 ? 'eligible' : 'outside range') +
-          ' · Ground Duty ' +
-          (age >= 20 && age <= 26 ? 'eligible' : 'outside range') +
-          '</p>'
-        );
+  function entryStatuses(prefix) {
+    return prefix === 'ms'
+      ? ['Shortlisted', 'Preparing', 'Applied', 'Admit', 'Reject']
+      : ['Tracking', 'Preparing', 'Applied', 'Board call', 'Recommended', 'Selected', 'Closed'];
+  }
+
+  function projectedAttempts(entry, dob, today) {
+    if (!dob || !entry.ages.length) return [];
+    const first = today > entry.first ? today : entry.first,
+      year = +first.slice(0, 4);
+    return entry.ages.map(([track, min, max]) => {
+      const dates = [];
+      for (let y = year; y <= Math.max(year, +dob.slice(0, 4) + max); y++)
+        for (const [notice, course, offset] of entry.cycles) {
+          const date = `${y}-${String(notice).padStart(2, '0')}-01`;
+          const start = `${y + offset}-${String(course).padStart(2, '0')}-01`;
+          const age = +start.slice(0, 4) - +dob.slice(0, 4) - (start.slice(5) < dob.slice(5) ? 1 : 0);
+          if (date >= first && age >= min && age < max) dates.push(date);
+        }
+      return { track, dates: dates.sort() };
+    });
+  }
+
+  function checkField(id, text, selected = get(id) === 'yes') {
+    return `<label class="rm-check"><input type="checkbox" data-field="${id}" ${selected ? 'checked' : ''}>${esc(text)}</label>`;
+  }
+
+  function entryPanels(prefix) {
+    const collection = prefix === 'ms' ? MS_PROGRAMMES : DEFENCE_ENTRIES,
+      today = todayStr();
+    return collection
+      .map((item) => {
+        const key = prefix + ':' + item.id;
+        const date = get(key + ':date', item.date || item.first);
+        const status = get(key, entryStatuses(prefix)[0]);
+        const attempts = projectedAttempts({ ...item, ages: item.ages || [] }, get('prof:dob'), today);
+        return `<details class="rm-entry" data-entry="${key}"><summary>${esc(item.name)} <small>${esc(status)}</small></summary>
+        <div class="rm-fields"><p>${esc(item.detail)}</p>
+        <p>${get(key + ':date') ? span({ start: date, end: date }) : esc(item.window || 'First projected opening · ' + span({ start: date, end: date }))}
+          · ${get(key + ':confirmed') ? 'confirmed' : 'projected'}</p>
+        ${prefix === 'def' && today < item.first ? '<p>Not open to you yet</p>' : ''}
+        ${prefix === 'def' ? '<p>Attempts left · projected, check the notice</p>' : ''}
+        ${attempts.map(({ track, dates }) => `<p>${esc(track)} · ${dates.length ? dates.map((d) => format(d, { month: 'short', year: 'numeric' })).join(', ') : 'No projected dates in the age window'}</p>`).join('')}
+        ${prefix === 'def' && !item.ages.length ? '<p>Use the birth-date window in that year’s notice.</p>' : ''}
+        ${prefix === 'def' && item.ages.length && !get('prof:dob') ? '<p>Enter an optional birth date in My lines to estimate age-based attempts.</p>' : ''}
+        <label>Status<select data-field="${key}">${entryStatuses(prefix)
+          .map((option) => `<option ${option === status ? 'selected' : ''}>${option}</option>`)
+          .join('')}</select></label>
+        ${input(key + ':date', 'Date override', 'type="date"')}
+        ${checkField(key + ':confirmed', 'Confirmed date', get(key + ':confirmed') === 'yes')}
+        ${prefix === 'ms' ? input(key + ':funding', 'Tuition and funding', 'maxlength="4000"') : ''}
+        <fieldset><legend>Checklist</legend>${item.checklist.map((text, i) => checkField(key + ':tick' + i, text)).join('')}</fieldset>
+        <a href="${item.link}" target="_blank" rel="noopener">Official programme or recruitment page</a></div></details>`;
       })
       .join('');
   }
+
+  function sprint(today, read = get) {
+    const first = DSA_SPRINT[0].date,
+      last = DSA_SPRINT.at(-1).date;
+    const solved = DSA_SPRINT.filter((item) => read('dsa:' + item.lc));
+    const planned = DSA_SPRINT.filter((item) => item.date <= today).length;
+    const phase = today < first ? 'preview' : today > last ? 'summary' : 'active';
+    const items = DSA_SPRINT.filter((item) =>
+      phase === 'preview'
+        ? item.day === 1
+        : phase === 'summary'
+          ? !read('dsa:' + item.lc)
+          : item.date === today || (item.date < today && !read('dsa:' + item.lc)),
+    );
+    return { phase, items, solved: solved.length, planned, progress: solved.length - planned };
+  }
+
+  function sprintRow(item, today) {
+    const id = 'dsa:' + item.lc;
+    return `<li class="dsa-row"><label class="rm-check"><input data-plan-field="${id}" type="checkbox"
+      ${get(id) ? 'checked' : ''} aria-label="Mark ${esc(item.title)} solved"></label>
+      <div><a href="https://leetcode.com/problemset/?search=${item.lc}" target="_blank" rel="noopener">LC ${item.lc} · ${esc(item.title)}</a>
+      <div class="rm-tags">${tag(item.topic)}${tag(item.level)}${item.stretch ? tag('Stretch, skip if behind', 'amber') : ''}
+      ${item.date < today && !get(id) ? tag('Carried over') : ''}</div></div>
+      <button type="button" class="ghost" data-redo="${id}:redo" aria-pressed="${!!get(id + ':redo')}" aria-label="Redo ${esc(item.title)}">Redo</button></li>`;
+  }
+
+  function availableNode(n) {
+    return (
+      n.id !== 'research_result' ||
+      (get('prof:research-submitted') === 'yes' && !!get('prof:research-result'))
+    );
+  }
+
+  function todaySteps(today) {
+    const live = evaluate().live;
+    return nodes
+      .filter((n) => availableNode(n) && live.has(n.id))
+      .flatMap((n) => {
+        const w = windowOf(n, { live });
+        if (today < w.start || today > w.end) return [];
+        return n.checklist.map((text, i) => ({ id: 'tick.' + n.id + '.' + i, text, title: n.title }));
+      })
+      .sort((a, b) => Number(!!get(a.id)) - Number(!!get(b.id)))
+      .slice(0, 3);
+  }
+
+  function renderPlan() {
+    if (!storeReady || !$('todayPlanBody')) return;
+    if (preview) return;
+    const today = todayStr(),
+      info = sprint(today);
+    const heading = `<h3>DSA sprint</h3><p>${info.solved} of 100 · Planned by today ${info.planned} ·
+      ${info.progress === 0 ? 'On plan' : Math.abs(info.progress) + ' ' + (info.progress > 0 ? 'ahead' : 'behind')}</p><p>Core 95, plus 5 stretch</p>`;
+    const solvedToday = DSA_SPRINT.filter((item) => get('dsa:' + item.lc) === today).length;
+    const dayLabel =
+      info.phase === 'preview'
+        ? 'Starts ' + format(DSA_SPRINT[0].date, { day: 'numeric', month: 'short' }) + ' · Day 1 preview'
+        : info.phase === 'summary'
+          ? `Sprint summary · ${info.items.length} remaining`
+          : `Day ${info.items.find((item) => item.date === today)?.day ?? ''}`;
+    const steps = todaySteps(today);
+    setHTML(
+      'todayPlanBody',
+      `<div id="todayRoadmapSteps"><h3>Roadmap steps</h3>${
+        steps.length
+          ? steps
+              .map(
+                (
+                  step,
+                ) => `<label class="rm-check"><input type="checkbox" data-plan-field="${step.id}" ${get(step.id) ? 'checked' : ''}>
+      <span>${esc(step.text)}<small>${esc(step.title)}</small></span></label>`,
+              )
+              .join('')
+          : '<p>No dated steps today.</p>'
+      }</div>
+      ${heading}<p>${dayLabel}${solvedToday ? ' · Solved today: ' + solvedToday : ''}</p>
+      <ul class="dsa-list">${info.items.map((item) => sprintRow(item, today)).join('')}</ul>`,
+    );
+    if (curTab() !== 'learning') return;
+    const filters = ['All', 'Remaining', 'Redo', 'Stretch'];
+    const items = DSA_SPRINT.filter(
+      (item) =>
+        sprintFilter === 'All' ||
+        (sprintFilter === 'Remaining'
+          ? !get('dsa:' + item.lc)
+          : sprintFilter === 'Stretch'
+            ? item.stretch
+            : get('dsa:' + item.lc + ':redo')),
+    );
+    const openDays = new Set(
+      [...$('learningSprint').querySelectorAll('[data-sprint-day][open]')].map((el) => el.dataset.sprintDay),
+    );
+    setHTML(
+      'learningSprint',
+      `${heading}<div class="rm-switches">${filters
+        .map((label) =>
+          button(label, `data-sprint-filter="${label}" aria-pressed="${sprintFilter === label}"`, 'chip'),
+        )
+        .join('')}</div>
+      ${
+        [...new Set(items.map((item) => item.day))]
+          .map((day) => {
+            const list = items.filter((item) => item.day === day);
+            return `<details data-sprint-day="${day}" ${openDays.has(String(day)) ? 'open' : ''}><summary>Day ${day} · ${format(list[0].date, { day: 'numeric', month: 'short' })}</summary>
+          <ul class="dsa-list">${list.map((item) => sprintRow(item, today)).join('')}</ul></details>`;
+          })
+          .join('') || '<p>No problems in this filter.</p>'
+      }`,
+    );
+    // Retain open groups when ticks or a sync update the list.
+    for (const details of $('learningSprint').querySelectorAll('[data-sprint-day]'))
+      if (openDays.has(details.dataset.sprintDay)) details.open = true;
+  }
+
+  let planStarted = false;
+  function activatePlan() {
+    preview = null;
+    ensureStore();
+    renderPlan();
+    if (planStarted) return;
+    planStarted = true;
+    document.addEventListener('click', (e) => {
+      const control = e.target.closest('[data-redo],[data-sprint-filter]');
+      if (!control) return;
+      if (control.dataset.sprintFilter) sprintFilter = control.dataset.sprintFilter;
+      else store(control.dataset.redo, get(control.dataset.redo) ? '' : 'yes');
+      renderPlan();
+    });
+    document.addEventListener('change', (e) => {
+      const field = e.target.dataset.planField;
+      if (!field) return;
+      store(field, e.target.checked ? (field.startsWith('dsa:') ? todayStr() : 'yes') : '');
+      if (field.startsWith('tick.')) refresh();
+      else renderPlan();
+    });
+    sync();
+  }
+  function goalsChart(g) {
+    const x = (i) => 29 + i * 34,
+      y = (value) => 12 + (10 - value) * 11;
+    const guides = [8, 8.5]
+      .map(
+        (goal) =>
+          `<path d="M26 ${y(goal)} H275" stroke="var(--line-strong)"/><text x="1" y="${y(goal) + 3}">${goal}</text>`,
+      )
+      .join('');
+    const paths = g.steps
+      .map((value, i) => {
+        if (value === null) return '';
+        const previous = g.steps[i - 1],
+          d =
+            previous === undefined || previous === null
+              ? `M${x(i)} ${y(value)}h1`
+              : `M${x(i - 1)} ${y(previous)} H${x(i)} V${y(value)}`;
+        return `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" ${i >= g.actualThrough ? 'stroke-dasharray="4 3"' : ''}/>`;
+      })
+      .join('');
+    const reached = g.steps.findIndex((value) => value !== null && value >= 8);
+    return `<svg class="rm-cgpa-chart" viewBox="0 0 280 143" role="img" aria-label="CGPA by semester. Solid actuals and dashed predictions">
+      ${guides}${paths}${g.steps.map((_, i) => `<text x="${x(i) - 4}" y="138">${i + 1}</text>`).join('')}
+      ${reached < 0 ? '' : `<circle cx="${x(reached)}" cy="${y(g.steps[reached])}" r="3" fill="var(--accent)"/>`}</svg>
+      <p>${reached < 0 ? '8.0 not reached' : `8.0 reached in Sem ${reached + 1}${reached >= g.actualThrough ? ' · predicted' : ''}`}</p>`;
+  }
+
+  function percentage(expression, cgpa) {
+    if (!expression || cgpa === null) return null;
+    const source = expression.toLowerCase().replace(/\s/g, '').replaceAll('×', '*').replaceAll('÷', '/');
+    if (/^\d+(?:\.\d+)?$/.test(source)) return +source * cgpa <= 100 ? +source * cgpa : null;
+    const tokens = source.match(/cgpa|(?:\d+(?:\.\d*)?|\.\d+)|[()+*/-]/g) || [];
+    if (tokens.join('') !== source) return null;
+    let i = 0;
+    function atom() {
+      const token = tokens[i++];
+      if (token === '-') return -atom();
+      if (token === 'cgpa') return cgpa;
+      if (token === '(') {
+        const value = sum();
+        if (tokens[i++] !== ')') return NaN;
+        return value;
+      }
+      return token === undefined || !/^\d|^\./.test(token) ? NaN : Number(token);
+    }
+    function term() {
+      let value = atom();
+      while (tokens[i] === '*' || tokens[i] === '/')
+        value = tokens[i++] === '*' ? value * atom() : value / atom();
+      return value;
+    }
+    function sum() {
+      let value = term();
+      while (tokens[i] === '+' || tokens[i] === '-')
+        value = tokens[i++] === '+' ? value + term() : value - term();
+      return value;
+    }
+    const result = sum();
+    return i === tokens.length && Number.isFinite(result) && result >= 0 && result <= 100 ? result : null;
+  }
+
   function planner() {
     const g = grades(),
       numeric = 'type="number" min="0" max="10" step="0.01"';
-    return (
-      '<div class="rm-planners"><section id="rmGrades" hidden><h2>CGPA planner</h2><div class="rm-fields">' +
-      '<div class="rm-stats">' +
-      [
-        ['Current CGPA', g.current?.toFixed(2) ?? '—'],
-        ['Highest possible', g.highest.toFixed(2)],
-        [
-          'Average needed',
-          g.needed === null
-            ? g.current >= +get('line.cgpa', '8')
+    const custom = +get('prof:goal', get('prof:cgpa', '8.0'));
+    const goals = [8, 8.5, custom]
+      .map((goal, i) => {
+        const needed = g.neededFor(goal),
+          gap = g.predicted === null ? null : goal - g.predicted;
+        const label =
+          needed === null
+            ? g.current >= goal
               ? 'Target met'
               : 'Not reachable'
-            : g.needed.toFixed(2) + (g.needed > 10 ? ' · not reachable' : ''),
-        ],
-      ]
-        .map(([l, v]) => '<div class="career-stat"><small>' + l + '</small><b>' + v + '</b></div>')
-        .join('') +
-      '</div>' +
-      '<p>Missing credits use the average of entered credit loads, or equal weights until then.</p><div class="rm-grades">' +
-      Array.from(
+            : needed > 10
+              ? `Not reachable · needs ${needed.toFixed(3)}`
+              : `${needed.toFixed(2)} average needed`;
+        return `<li><strong>${i === 2 ? 'Custom · ' : ''}${goal.toFixed(2)}</strong> ${label}${gap > 0 ? ` · plan short by ${gap.toFixed(2)}` : ''}</li>`;
+      })
+      .join('');
+    const rule = get('prof:conversion'),
+      marks = percentage(rule, g.predicted);
+    const converted =
+      marks === null
+        ? rule
+          ? 'Check the formula or enter missing semester grades.'
+          : 'Enter your institution’s conversion rule.'
+        : `Predicted degree percentage ${marks.toFixed(2)}%`;
+    return `<div class="rm-planners"><section id="rmGrades" hidden><h2>CGPA planner</h2><div class="rm-fields">
+      <div class="career-stat rm-predicted"><small>Predicted final CGPA</small><b>${g.predicted?.toFixed(2) ?? '—'}</b></div>
+      <div class="rm-stats"><div class="career-stat"><small>Current CGPA</small><b>${g.current?.toFixed(2) ?? '—'}</b></div>
+      <div class="career-stat"><small>Highest possible</small><b>${g.highest.toFixed(2)}</b></div>
+      <div class="career-stat"><small>Average needed</small><b>${g.neededFor(+get('prof:cgpa', '8'))?.toFixed(2) ?? '—'}</b></div></div>
+      ${goalsChart(g)}
+      ${input('prof:goal', 'Custom goal', numeric)}<ul class="rm-goals-list">${goals}</ul>
+      <div class="rm-switches">${[...Object.keys(CGPA_PRESETS), 'Reset'].map((name) => button(name, `data-preset="${name}"`, 'chip')).join('')}</div>
+      <p>Missing credits use an equal load until entered, then the average of the entered loads.</p>
+      <div class="rm-grades">${Array.from(
         { length: 8 },
-        (_, i) =>
-          '<div><b>Sem ' +
-          (i + 1) +
-          '</b>' +
-          input('sgpa.' + (i + 1), 'SGPA', numeric) +
-          input('credits.' + (i + 1), 'Credits', 'type="number" min="0.01" max="1000" step="any"') +
-          '</div>',
-      ).join('') +
-      '</div></div></section>' +
-      '<section id="rmLines" hidden><h2>My lines</h2><div class="rm-fields"><p>My planning lines, not official cutoffs.</p>' +
-      input('line.cgpa', 'CGPA line and target', numeric) +
-      input('line.package', 'Target package', 'maxlength="100" placeholder="Amount and currency"') +
-      input('line.dob', 'Date of birth (optional)', 'type="date"') +
-      eligibility() +
-      (get('line.dob')
-        ? '<p>Age uses the first day of each projected course month. Check the birth-date range in the cycle notice.</p>'
-        : '') +
-      toggles() +
-      '</div></section></div>'
-    );
+        (_, i) => `<div><b>Sem ${i + 1}</b>
+        ${input('cgpa:s' + (i + 1) + ':credits', 'Credits', 'type="number" min="0.01" max="1000" step="any"')}
+        ${input('cgpa:s' + (i + 1) + ':actual', 'Actual SGPA', numeric)}
+        ${i >= 3 ? input('cgpa:s' + (i + 1) + ':target', 'Target SGPA', numeric, CGPA_PRESETS.Push[i - 3]) : '<span></span>'}</div>`,
+      ).join('')}</div>
+      <p>Sem 8 is a project semester graded out of 400 and counts toward CGPA (2022 regulations; check your batch’s rules).</p>
+      <h3>Marks checks</h3>${input('prof:conversion', 'CGPA to percentage rule', 'maxlength="100" placeholder="Multiplier or (cgpa - 0.5) * 10"')}
+      <p>${converted}</p><ul class="rm-goals-list">
+        <li>Navy SSC (IT) · ${marks === null ? 'Degree threshold 60%' : marks >= 60 ? 'Degree marks pass' : 'Degree marks fail'} · English needs 60% at Class 10 or 12</li>
+        ${['AFCAT', 'TGC', 'Army SSC Tech'].map((name) => `<li>${name} · Check the notification’s minimum</li>`).join('')}</ul>
+      </div></section>
+      <section id="rmLines" hidden><h2>My lines</h2><div class="rm-fields"><p>My planning lines, not official cutoffs.</p>
+      ${input('prof:cgpa', 'CGPA line and target', numeric)}
+      ${input('prof:package', 'Target package', 'maxlength="100" placeholder="Amount and currency"')}
+      ${input('prof:dob', 'Date of birth (optional)', 'type="date"')}
+      ${toggles()}</div></section>
+      <section id="rmMs" hidden><h2>MS programmes</h2>${entryPanels('ms')}</section>
+      <section id="rmDefence" hidden><h2>Defence entries</h2>
+        <p>Projected dates. Check each notice’s birth-date, marks and degree-proof rules.</p>
+        ${entryPanels('def')}</section></div>`;
   }
-  let graph, motion, wide, observer, frame, dirty, geometry, context;
+  function updateForecast() {
+    const template = document.createElement('template');
+    template.innerHTML = planner();
+    for (const selector of [
+      '.rm-predicted',
+      '.rm-stats',
+      '.rm-cgpa-chart',
+      '.rm-cgpa-chart + p',
+      '.rm-goals-list',
+    ]) {
+      const live = $('rmGrades').querySelector(selector);
+      const fresh = template.content.querySelector(selector);
+      if (live && fresh) live.replaceWith(fresh);
+    }
+  }
+  let graph, systemMotion, wide, observer, frame, dirty, geometry, context;
+  const motionKey = 'nt_roadmap_motion';
+  const modes = ['gentle', 'full', 'off'];
+  let motionMode = 'gentle',
+    lastScrollAt = -Infinity;
+  const waveOn = () => motionMode !== 'off';
+  const softWave = () => motionMode === 'gentle' && systemMotion.matches;
+  const motion = {
+    get matches() {
+      return waveOn() && !softWave();
+    },
+  };
+  function setMotion(mode) {
+    motionMode = modes.includes(mode) ? mode : 'gentle';
+    $('rmView').dataset.motion = motionMode;
+    $('rmMotion').value = motionMode;
+    painted = null;
+    if (!motion.matches) {
+      pulse = null;
+      folds.clear();
+      for (const animation of $('rmView').getAnimations({ subtree: true })) animation.cancel();
+    }
+    scheduleGeometry();
+  }
   let picker = '',
     plannerPanel = '',
     intro = 0,
@@ -1083,13 +861,21 @@ const Roadmap = (() => {
   let lastFrame = 0,
     ambientTimer = 0,
     slowFrames = 0,
+    steadyFrames = 0,
     painted;
   const queuedRoutes = new Set();
   const revealed = new Set();
   const openRoutes = new Map();
   const encountered = new Set();
   const folds = new Map();
-  const hues = { job: '#b996ff', ms: '#5ddfc0', gate: '#72b4ff', cat: '#f2b46b', af: '#ed85a7' };
+  const hues = {
+    research: '#b7c68b',
+    job: '#b996ff',
+    ms: '#5ddfc0',
+    gate: '#72b4ff',
+    cat: '#f2b46b',
+    af: '#ed85a7',
+  };
   const forkFor = (lane) => ROADMAP.forks.find((fork) => byId[fork.to].lane === lane);
   const forkDate = (lane) => forkFor(lane).date || byId[forkFor(lane).to].start;
   const choice = (n) => (n.id === 'd_final' ? graph.selection : answer(n));
@@ -1102,14 +888,15 @@ const Roadmap = (() => {
   function riverNode(n, w) {
     const state = nodeState(n, w, graph);
     const pending = n.type === 'decision' && !choice(n) && state !== 'closed';
-    const label = [n.title, span(w), lanes[n.lane].name, pending ? 'pending' : state].join(', ');
+    const title = n.title || n.label || n.id.replaceAll('_', ' ');
+    const label = [title, span(w), lanes[n.lane].name, pending ? 'pending' : state].join(', ');
     const picked = picker === n.id;
     const glyph = n.type === 'decision' ? (pending ? '?' : '◆') : n.type === 'outcome' ? '✦' : '';
     return `<article id="rm-${n.id}" class="rm-node ${n.type}${wide.matches && openRoutes.get(n.lane)?.sign === -1 ? ' left-bank' : ''}${pending ? ' pending' : ''}${filter !== 'all' && filter !== n.lane ? ' dimmed' : ''}" data-river-node="${n.id}" data-state="${state}" data-route="${n.lane}" ${shown(n.lane) ? '' : 'hidden'} style="--lane:${hues[n.lane]}">
       <button type="button" class="rm-open" data-node="${n.id}" aria-label="${esc(label)}" ${binary(n) ? 'aria-expanded="' + picked + '"' : ''}>
-        <span class="rm-glyph" aria-hidden="true">${glyph}</span><span class="rm-label">
+        <span class="rm-glyph" aria-hidden="true">${glyph}</span><span class="rm-stem" aria-hidden="true"></span><span class="rm-label">
           <span class="rm-kicker">${laneName(n.lane)} <span>${span(w)}</span></span>
-          <strong>${esc(n.title)}</strong><span class="rm-tags">${badges(n, w, graph)}${n.semesters ? tag('auto') : ''}</span>
+          <strong title="${esc(title)}">${esc(title)}</strong><span class="rm-tags">${badges(n, w, graph)}${n.semesters ? tag(grades(n.semesters).left && grades(n.semesters).predicted !== null ? 'predicted' : 'auto') : ''}</span>
         </span>
       </button>
       ${picked ? '<div class="rm-orbs">' + controls(n, graph) + button('Details', 'data-open="' + n.id + '"') + '</div>' : ''}
@@ -1129,6 +916,7 @@ const Roadmap = (() => {
     graph = evaluate();
     const today = todayStr();
     const dated = nodes
+      .filter(availableNode)
       .map((n) => ({ n, w: windowOf(n, graph) }))
       .sort((a, b) => a.w.start.localeCompare(b.w.start));
     const upcoming = dated
@@ -1147,8 +935,13 @@ const Roadmap = (() => {
         .join(''),
     );
     $('rmMore').hidden = upcoming.length < 2;
+    const openEntries = [...$('rmPlanner').querySelectorAll('[data-entry][open]')].map(
+      (el) => el.dataset.entry,
+    );
     setHTML('rmPlanner', planner());
-    for (const id of ['rmGrades', 'rmLines']) $(id).hidden = id !== plannerPanel;
+    for (const key of openEntries)
+      $('rmPlanner').querySelector(`[data-entry="${key}"]`)?.setAttribute('open', '');
+    for (const id of ['rmGrades', 'rmLines', 'rmMs', 'rmDefence']) $(id).hidden = id !== plannerPanel;
     setHTML(
       'rmFilters',
       ['job', ...sides]
@@ -1177,17 +970,30 @@ const Roadmap = (() => {
         order: 1,
         html: `<div class="rm-fork" data-fork="${lane}" style="--lane:${hues[lane]}">
         ${button(
-          '<i aria-hidden="true"></i>' + laneName(lane),
+          '<i aria-hidden="true"></i><span class="rm-bud-caption"><span class="rm-kicker">' +
+            laneName(lane) +
+            '</span><strong>Explore ' +
+            esc(lanes[lane].name) +
+            '</strong></span>',
           `data-bud="${lane}" aria-label="${lanes[lane].name} route${on(lane) ? '' : ' (off)'}" aria-expanded="${shown(lane)}"`,
           'rm-bud',
-        )}</div>`,
+        )}${
+          lane === 'ms' || lane === 'af'
+            ? button(
+                lane === 'ms' ? 'MS programmes' : 'Defence entries',
+                'data-planner="' + (lane === 'ms' ? 'rmMs' : 'rmDefence') + '"',
+                'ghost rm-bud-panel',
+              )
+            : ''
+        }</div>`,
       });
     events.push({
       date: today,
       order: 0,
       html: `<div id="rmHere" tabindex="-1"><i aria-hidden="true"></i>
       <div class="rm-here-label"><strong>You are here</strong><time>${mark(today, { day: 'numeric', month: 'short', year: 'numeric' })}</time>
-      ${upcoming.length ? nextMove(upcoming[0], today) : ''}</div></div>`,
+      ${upcoming.length ? nextMove(upcoming[0], today) : ''}
+      ${button('Today’s checklist', 'data-today-steps', 'ghost')}</div></div>`,
     });
     for (
       let m = ROADMAP.calendar.first;
@@ -1378,16 +1184,20 @@ const Roadmap = (() => {
     const view = $('rmView').getBoundingClientRect(),
       width = view.width,
       height = view.height;
-    const center = wide.matches ? width * 0.48 : 59;
-    const amplitude = wide.matches ? 55 : 13;
+    const center = wide.matches ? width * 0.48 : 53;
+    const amplitude = wide.matches ? width * 0.05 : 22;
     const main = (y) => center + amplitude * Math.sin(y / 154);
     const slope = (y) => (amplitude * Math.cos(y / 154)) / 154;
     const start = $('rmView').querySelector('h1').getBoundingClientRect().bottom - view.top;
     const here = $('rmHere').getBoundingClientRect().top - view.top + 29;
-    const branchOffset = wide.matches ? 76 : 34;
-    const marks = [...$('rmBands').querySelectorAll('.rm-node:not([hidden]), .rm-fork, #rmHere')];
+    const branchOffset = wide.matches ? 76 : 32;
+    const marks = [...$('rmBands').querySelectorAll('.rm-node:not([hidden]), .rm-fork, .rm-month, #rmHere')];
     const positions = new Map(marks.map((el) => [el, el.getBoundingClientRect().top - view.top]));
     const relative = (el) => positions.get(el);
+    const watermarks = [...$('rmBands').querySelectorAll('.rm-watermark')].map((el) => ({
+      el,
+      y: el.parentElement.getBoundingClientRect().top - view.top,
+    }));
     const line = new Map([['job', { x: main, dx: slope, start }]]);
     for (const [lane, { sign, time }] of openRoutes) {
       const bud = $('rmBands').querySelector(`[data-fork="${lane}"]`);
@@ -1422,10 +1232,8 @@ const Roadmap = (() => {
     const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
     function add(lane, d, top, bottom, kind, extra = {}) {
       const segment = { lane, d, top, bottom, kind, ...extra };
-      if (context) {
-        segment.path = new Path2D(d);
-        segment.points = sampleRiverPath(d);
-      }
+      if (context) segment.path = new Path2D(d);
+      segment.points = sampleRiverPath(d);
       segments.push(segment);
       return segment;
     }
@@ -1436,7 +1244,17 @@ const Roadmap = (() => {
     for (const bud of $('rmBands').querySelectorAll('.rm-fork')) {
       const y = relative(bud) + 24;
       bud.style.setProperty('--node', main(y) + 'px');
+      const outer = Math.max(
+        ...[...line.values()]
+          .filter((route) => route.start <= y + 18 && (!route.end || route.end >= y - 16))
+          .flatMap((route) => [y - 16, y, y + 18].map((step) => route.x(step))),
+      );
+      bud.style.setProperty('--bud-label', Math.max(86, outer + 21) + 'px');
     }
+    for (const mark of marks)
+      if (mark.classList.contains('rm-month')) {
+        mark.style.setProperty('--tick', Math.max(1, main(relative(mark) + 12) - 13) + 'px');
+      }
     const states = new Map();
     const splits = new Map();
     for (const el of $('rmBands').querySelectorAll('.rm-node:not([hidden])')) {
@@ -1444,7 +1262,28 @@ const Roadmap = (() => {
         n = byId[id],
         route = line.get(n.lane),
         y = relative(el) + 24;
-      el.style.setProperty('--node', route.x(y) + 'px');
+      const dot = route.x(y);
+      const left = el.classList.contains('left-bank');
+      const direction = left ? -1 : 1;
+      const nearby = [...line.values()].filter((r) => r.start <= y + 52 && (!r.end || r.end >= y - 16));
+      const edge = Math.max(
+        ...nearby.flatMap((r) => [y - 16, y, y + 28, y + 52].map((at) => direction * r.x(at))),
+      );
+      const padding = wide.matches ? 34 : 25;
+      const bank = direction * (edge + padding);
+      el.style.setProperty('--node', dot + 'px');
+      el.style.setProperty('--label-edge', bank + 'px');
+      const nextLane = Math.min(
+        Infinity,
+        ...nearby
+          .filter((r) => r !== route)
+          .map((r) => direction * (r.x(y) - dot))
+          .filter((distance) => distance > 0),
+      );
+      el.style.setProperty(
+        '--stem-width',
+        Math.max(0, Math.min(direction * (bank - dot) - 7, nextLane - 9)) + 'px',
+      );
       if (!states.has(n.lane)) states.set(n.lane, []);
       states.get(n.lane).push({ y, state: el.dataset.state });
       if (!binary(n)) continue;
@@ -1534,21 +1373,23 @@ const Roadmap = (() => {
       here,
       segments,
       line,
+      watermarks,
+      paths: [...svg.children],
       anchors: marks.map((el) => ({
         el,
-        y: relative(el) + (el.id === 'rmHere' ? 29 : 24),
+        y: relative(el) + (el.id === 'rmHere' ? 29 : el.classList.contains('rm-month') ? 12 : 24),
         lane: el.dataset.route || 'job',
       })),
     };
   }
 
-  function displacement(y, t, wavelength, amplitude, start) {
+  function displacement(y, t, wavelength, amplitude, start, period = 12) {
     const fade = start === undefined ? 0 : Math.min(0.35, Math.max(0, (y - start) / 700) * 0.35);
     return (
       amplitude *
-      ((1 - fade) * Math.sin(2 * Math.PI * (y / wavelength - t / 12)) +
-        0.23 * Math.sin(2 * Math.PI * (y / (wavelength * 0.71) + t / 17)) +
-        fade * 0.45 * Math.sin(t * 0.48 + y / 170))
+      ((1 - fade) * Math.sin(2 * Math.PI * (y / wavelength - t / period)) +
+        0.23 * Math.sin(2 * Math.PI * (y / (wavelength * 0.71) + t / (period * 1.417))) +
+        fade * 0.45 * Math.sin(t * ((0.48 * 12) / period) + y / 170))
     );
   }
 
@@ -1579,16 +1420,21 @@ const Roadmap = (() => {
       lastFrame = 0;
       return;
     }
-    if (motion.matches && lastFrame) {
+    const scrolling = now - lastScrollAt < 140;
+    if (waveOn() && lastFrame && scrolling) {
       const elapsed = now - lastFrame;
+      steadyFrames = elapsed <= 20 ? steadyFrames + 1 : 0;
       slowFrames = elapsed > 20 ? slowFrames + 1 : Math.max(0, slowFrames - 0.12);
       if (slowFrames >= 3 && quality > 0) {
         quality--;
         slowFrames = 0;
+      } else if (steadyFrames >= 100 && quality < 2) {
+        quality++;
+        steadyFrames = 0;
+        slowFrames = 0;
       }
     }
     lastFrame = now;
-    if (!context) return;
     const introProgress = motion.matches ? Math.min(1, Math.max(0, (now - intro) / 540)) : 1;
     highestScroll = Math.max(highestScroll, viewportY + innerHeight * 0.98, here);
     const light =
@@ -1617,19 +1463,17 @@ const Roadmap = (() => {
         );
       }
     const moving = motion.matches && !!(growth.size || folds.size || pulse);
-    const scrolling = painted?.scroll !== scroll;
-    // Over a short scroll interval the wave shifts about a pixel. Reuse the
-    // current canvas and its matching hit targets until the next shared sample.
-    const paintInterval = scrolling ? 118 : quality === 0 ? 96 : moving ? 44 : 49;
+    // Share one sample across the visible line, markers, labels and hit areas.
+    const paintInterval = scrolling ? [64, 32, 16][quality] : 32;
     function queueAmbient() {
-      if (!motion.matches || ambientTimer) return;
+      if (!waveOn() || ambientTimer) return;
       ambientTimer = setTimeout(
         () => {
           ambientTimer = 0;
           lastFrame = 0;
           requestFrame();
         },
-        quality ? 52 : 85,
+        Math.max(4, (painted?.time ?? now) + paintInterval - performance.now()),
       );
     }
     // Scroll moves the composited layer with the document. Repaint only when the
@@ -1641,13 +1485,59 @@ const Roadmap = (() => {
       painted.h === h &&
       painted.quality === quality &&
       painted.pixelRatio === pixelRatio &&
-      (!motion.matches || now - painted.time < paintInterval)
+      (!waveOn() || now - painted.time < paintInterval)
     ) {
       if (moving) requestFrame();
       else queueAmbient();
       return;
     }
     painted = { geometry, startY, h, quality, pixelRatio, moving, scroll, time: now };
+    const t = now / 1000;
+    const amplitude = softWave() ? 4 : wide.matches ? (motionMode === 'full' ? 14 : 10) : 9;
+    const period = softWave() ? 20 : 12;
+    const wavelength = innerHeight;
+    const bend = (y, lane) =>
+      waveOn()
+        ? displacement(
+            y,
+            t,
+            wavelength,
+            amplitude,
+            lane === 'job' ? undefined : line.get(lane)?.start,
+            period,
+          )
+        : 0;
+    for (const { el, y, lane } of geometry.anchors) {
+      const x = y >= startY - 80 && y <= lastY + 80 ? bend(y, lane) : 0;
+      const translate = x ? x.toFixed(2) + 'px' : '';
+      if (el.style.translate !== translate) el.style.translate = translate;
+      el.classList.toggle('rm-wave-active', waveOn() && y >= startY - 80 && y <= lastY + 80);
+    }
+
+    for (const { el, y } of geometry.watermarks) {
+      const offset = waveOn() ? Math.max(-4, Math.min(8, (viewportY - y) * 0.5)) : 0;
+      const translate = offset ? '0 ' + offset + 'px' : '';
+      if (el.style.translate !== translate) el.style.translate = translate;
+    }
+    if (!context) {
+      for (const [i, segment] of segments.entries()) {
+        const path = geometry.paths[i];
+        if (!waveOn() || segment.bottom < startY || segment.top > lastY) {
+          if (path.getAttribute('d') !== segment.d) path.setAttribute('d', segment.d);
+          continue;
+        }
+        path.setAttribute(
+          'd',
+          segment.points
+            .map(
+              ({ x, y }, j) => (j ? 'L' : 'M') + (x + bend(y, segment.lane)).toFixed(2) + ' ' + y.toFixed(2),
+            )
+            .join(' '),
+        );
+      }
+      queueAmbient();
+      return;
+    }
     const canvas = $('rmCanvas'),
       pxW = Math.ceil(canvasWidth * pixelRatio),
       pxH = Math.ceil(h * pixelRatio);
@@ -1663,20 +1553,6 @@ const Roadmap = (() => {
     context.clearRect(0, 0, canvasWidth, h);
     context.translate(-canvasLeft, -startY);
     context.lineCap = 'round';
-    const t = now / 1000;
-    const amplitude = wide.matches ? 14 : 6;
-    const wavelength = innerHeight;
-    const bend = (y, lane) =>
-      motion.matches
-        ? displacement(y, t, wavelength, amplitude, lane === 'job' ? undefined : line.get(lane)?.start)
-        : 0;
-    for (const { el, y, lane } of geometry.anchors) {
-      const x = y >= startY - 80 && y <= lastY + 80 ? bend(y, lane) : 0;
-      const translate = x ? x.toFixed(2) + 'px' : '';
-      if (el.style.translate !== translate) el.style.translate = translate;
-      el.classList.toggle('rm-wave-active', motion.matches && y >= startY - 80 && y <= lastY + 80);
-    }
-
     const strokes = new Map();
     const sparks = [];
     function collectSegment(segment, cutoff = Infinity) {
@@ -1684,14 +1560,14 @@ const Roadmap = (() => {
       if (bottom < startY || top > lastY || top >= cutoff) return;
       const faded = filter !== 'all' && filter !== lane ? 0.6 : 1;
       const faint = kind === 'closed' ? 0.23 : kind === 'twig' ? 0.34 : kind === 'possible' ? 0.47 : 1;
-      const lit = top <= light || !motion.matches;
-      const alpha = faded * faint * (lit ? 1 : 0.58);
+      const lit = top <= here + 48;
+      const alpha = faded * faint * (lit ? 1 : top <= light ? 0.66 : 0.4);
       const hue = preview ? '#a4a7ff' : hues[lane];
-      const width = kind === 'twig' || kind === 'closed' ? 0.65 : 1.2;
+      const width = kind === 'twig' || kind === 'closed' ? 0.65 : lane === 'research' ? 0.82 : 1.2;
       const core = lit && kind !== 'twig' ? '#f1ebff' : hue;
       // Bucketing the slow ripple allows one stroke per compatible set of segments.
       const halo =
-        quality && kind !== 'twig'
+        kind !== 'twig'
           ? motion.matches
             ? 3 + Math.round(Math.sin(t * (Math.PI / 3 + 0.19) - top / 105) * 1.5)
             : 3
@@ -1703,18 +1579,23 @@ const Roadmap = (() => {
         stroke = { path: new Path2D(), hue, core, width, alpha, halo, clip };
         strokes.set(key, stroke);
       }
-      if (motion.matches) {
+      if (waveOn()) {
         for (const [i, { x, y }] of segment.points.entries()) {
           if (i) stroke.path.lineTo(x + bend(y, lane), y);
           else stroke.path.moveTo(x + bend(y, lane), y);
         }
       } else stroke.path.addPath(segment.path);
-      if (spark && quality && spark.y < cutoff) {
+      if (spark && motion.matches && quality && spark.y < cutoff) {
         const shimmer = motion.matches ? 0.77 + Math.sin(now / 730 + top) * 0.23 : 1;
         sparks.push({ x: spark.x + bend(spark.y, lane), y: spark.y, hue, alpha: alpha * shimmer });
       }
     }
 
+    const focusY = Math.max(startY + 1, Math.min(lastY - 1, here));
+    const coreGradient = context.createLinearGradient(0, startY, 0, lastY);
+    coreGradient.addColorStop(0, '#ebdfff');
+    coreGradient.addColorStop((focusY - startY) / h, '#ffffff');
+    coreGradient.addColorStop(1, '#deccf9');
     function drawStrokes() {
       for (const { path, hue, core, width, alpha, halo, clip } of strokes.values()) {
         if (clip !== Infinity) {
@@ -1726,16 +1607,16 @@ const Roadmap = (() => {
         if (halo) {
           context.strokeStyle = hue;
           context.globalCompositeOperation = 'lighter';
-          context.lineWidth = quality === 2 ? 10 : 7;
-          context.globalAlpha = alpha * (0.028 + halo * 0.012);
+          context.lineWidth = quality === 2 ? 19 : 15;
+          context.globalAlpha = alpha * (0.026 + halo * 0.01);
           context.stroke(path);
-          context.lineWidth = 4;
-          context.globalAlpha = alpha * 0.21;
+          context.lineWidth = 6;
+          context.globalAlpha = alpha * 0.24;
           context.stroke(path);
           context.globalCompositeOperation = 'source-over';
         }
         context.lineWidth = width;
-        context.strokeStyle = core;
+        context.strokeStyle = core === '#f1ebff' ? coreGradient : core;
         context.globalAlpha = alpha * 0.89;
         context.stroke(path);
         if (clip !== Infinity) context.restore();
@@ -1789,19 +1670,24 @@ const Roadmap = (() => {
         dot(p.x + bend(p.y, strand.lane), p.y, 3, hues[strand.lane], 1 - progress * 0.7);
       }
     }
-    if (motion.matches && quality > 0 && now - intro > 540) {
-      for (const [lane, route] of line) {
-        if (quality === 1 && lane !== 'job') continue;
-        const y = startY + ((now / 34 + route.start) % 500);
+    if (motion.matches && quality > 0 && now - intro > 540 && !growth.has('job')) {
+      const main = line.get('job'),
+        spacing = quality === 2 ? 104 : 172,
+        travel = (t * 40) % spacing;
+      const from = Math.max(main.start, startY);
+      for (
+        let y = main.start + Math.ceil((from - main.start + travel) / spacing) * spacing - travel;
+        y < Math.min(light, lastY);
+        y += spacing
+      ) {
         if (
-          y > route.start &&
-          y < (route.end || lastY) &&
-          y < light &&
-          y < lastY &&
-          !growth.has(lane) &&
-          !segments.some((s) => s.lane === lane && s.kind === 'closed' && s.top <= y && s.bottom >= y)
+          segments.some(
+            (s) => s.lane === 'job' && (s.kind === 'closed' || s.id) && s.top <= y && s.bottom >= y,
+          )
         )
-          dot(route.x(y) + bend(y, lane), y, 1.2, hues[lane], 0.6);
+          continue;
+        const opacity = 0.42 + 0.2 * Math.sin(y / 91 + t * 0.6);
+        dot(main.x(y) + bend(y, 'job'), y, 1.4, hues.job, opacity);
       }
     }
     if (moving) requestFrame();
@@ -1866,8 +1752,21 @@ const Roadmap = (() => {
         (n.id === 'd_cgpa6' ? badges(n, w, graph) : '') +
         (badges(n, w, graph).includes('Decide') ? tag('Decide', 'amber') : '') +
         '</div>' +
-        (n.id === 'd_placed' && get('line.package')
-          ? '<p>My target · ' + esc(get('line.package')) + '</p>'
+        (n.id === 'd_placed' && get('prof:package')
+          ? '<p>My target · ' + esc(get('prof:package')) + '</p>'
+          : '') +
+        (n.panels ? button('Open Defence entries', 'data-planner="' + n.panels + '"') : '') +
+        (n.board ? button('Shared SSB / AFSB checklist', 'data-open="def_ssb"') : '') +
+        (n.entry && todayStr() < DEFENCE_ENTRIES.find((entry) => entry.id === n.entry)?.first
+          ? '<p>Not open to you yet</p>'
+          : '') +
+        (n.id === 'research_writeup'
+          ? checkField('prof:research-submitted', 'Paper submitted') +
+            input(
+              'prof:research-result',
+              'Expected paper result',
+              'type="date" min="' + byId.research_writeup.start + '"',
+            )
           : '') +
         controls(n, graph) +
         (n.semesters && n.type === 'decision'
@@ -1930,10 +1829,9 @@ const Roadmap = (() => {
   }
   function open() {
     if (!opened) {
-      motion = matchMedia('(prefers-reduced-motion: no-preference)');
+      systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
       wide = matchMedia('(min-width: 900px)');
-      const local = lsRead('nt_roadmap', {});
-      saved = validState(local) ? local : {};
+      ensureStore();
       setHTML(
         'rmView',
         `
@@ -1945,7 +1843,8 @@ const Roadmap = (() => {
             <button id="rmMore" class="ghost" aria-expanded="false" aria-controls="rmExtra" aria-label="More deadlines">⌄</button>
             <div id="rmExtra" hidden></div></div>
           <div class="rm-planner-buttons">${button('CGPA planner', 'data-planner="rmGrades" aria-haspopup="dialog"', 'chip')}
-            ${button('My lines', 'data-planner="rmLines" aria-haspopup="dialog"', 'chip')}</div>
+            ${button('My lines', 'data-planner="rmLines" aria-haspopup="dialog"', 'chip')}
+            <label class="rm-motion-label">Motion <select id="rmMotion"><option value="gentle">Gentle</option><option value="full">Full</option><option value="off">Off</option></select></label></div>
         </section>
         <div class="rm-tray"><div class="sec-head"><h2>Routes</h2><small id="rmStatus" role="status">Saved on this device</small></div>
           <div id="rmFilters"></div></div>
@@ -2020,12 +1919,19 @@ const Roadmap = (() => {
         if (!wide.matches && filter !== 'all' && filter !== 'job' && !shown(filter)) filter = 'all';
         render();
       });
-      window.addEventListener('scroll', requestFrame, { passive: true });
+      window.addEventListener(
+        'scroll',
+        () => {
+          lastScrollAt = performance.now();
+          requestFrame();
+        },
+        { passive: true },
+      );
       document.addEventListener('visibilitychange', () => {
         lastFrame = 0;
         requestFrame();
       });
-      motion.addEventListener('change', () => {
+      systemMotion.addEventListener('change', () => {
         if (!motion.matches) {
           folds.clear();
           for (const animation of $('rmView').getAnimations({ subtree: true })) animation.cancel();
@@ -2035,16 +1941,6 @@ const Roadmap = (() => {
       $('rmSheet').addEventListener('cancel', (e) => {
         e.preventDefault();
         closeSheet();
-      });
-      window.addEventListener('online', sync);
-      window.addEventListener('storage', (e) => {
-        if (e.key === 'nt_roadmap') {
-          const state = lsRead(e.key, {});
-          if (validState(state)) {
-            saved = state;
-            render();
-          }
-        }
       });
       $('rmPlanDrawer').addEventListener('close', () => {
         if (!$('rmPlanDrawer').open) plannerPanel = '';
@@ -2092,10 +1988,25 @@ const Roadmap = (() => {
           return;
         }
         if (d.jump) return jump('rm-' + d.jump);
+        if (Object.hasOwn(d, 'todaySteps')) {
+          showTab('today');
+          $('todayPlan').open = true;
+          $('todayRoadmapSteps').scrollIntoView({ block: 'center' });
+          return;
+        }
         if (d.planner) return showPlanner(d.planner);
+        if (d.preset) {
+          const targets = CGPA_PRESETS[d.preset] || Array(5).fill('');
+          targets.forEach((value, i) => store('cgpa:s' + (i + 4) + ':target', String(value)));
+          render();
+          return;
+        }
         if (d.open) return showSheet(d.open);
         if (d.filter || d.bud) {
-          if (!on(d.filter || d.bud)) return;
+          if (!on(d.filter || d.bud)) {
+            if (d.filter === 'ms' || d.filter === 'af') showPlanner(d.filter === 'ms' ? 'rmMs' : 'rmDefence');
+            return;
+          }
           encountered.add(d.filter || d.bud);
           return positionChange(d.filter || d.bud);
         }
@@ -2120,23 +2031,43 @@ const Roadmap = (() => {
       });
       $('rmView').addEventListener('input', (e) => {
         const el = e.target;
-        if (el.dataset.field && el.validity.valid)
+        if (el.dataset.field && el.validity.valid) {
           store(el.dataset.field, el.type === 'checkbox' ? (el.checked ? 'yes' : '') : el.value);
+          if (el.dataset.field.endsWith(':target') && plannerPanel === 'rmGrades') updateForecast();
+        }
       });
       $('rmView').addEventListener('change', (e) => {
-        if (e.target.dataset.field && e.target.reportValidity()) render();
+        if (e.target.id === 'rmMotion') {
+          lsWrite(motionKey, e.target.value);
+          setMotion(e.target.value);
+          return;
+        }
+        if (e.target.dataset.field && e.target.reportValidity()) refresh();
       });
       opened = true;
       intro = performance.now();
+      setMotion(lsRead(motionKey, 'gentle'));
       render();
       requestAnimationFrame(() => {
         if ($('rmView').hidden) return;
         const here = $('rmHere');
-        if (here.getBoundingClientRect().bottom <= innerHeight - 100) here.focus({ preventScroll: true });
+        if (here.getBoundingClientRect().bottom <= innerHeight - 84) here.focus({ preventScroll: true });
         else jump('rmHere');
       });
     } else render();
     sync();
   }
-  return { open, validState, data: ROADMAP, bands, displacement };
+  return {
+    open,
+    validState,
+    data: ROADMAP,
+    bands,
+    displacement,
+    activatePlan,
+    renderPlan,
+    grades,
+    sprint,
+    projectedAttempts,
+    percentage,
+  };
 })();
