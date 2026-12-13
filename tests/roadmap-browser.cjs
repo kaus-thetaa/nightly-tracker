@@ -21,6 +21,7 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
     });
     // Optional unrelated services use no credentials or handles in this fixture.
     await page.addInitScript(() => {
+      if (!localStorage.getItem('nt_roadmap_view')) localStorage.setItem('nt_roadmap_view', JSON.stringify('full'));
       if (!localStorage.getItem('nt_cfg')) localStorage.setItem('nt_cfg', JSON.stringify({ gh: '', lc: '' }));
     });
     await page.goto(base + '#roadmap');
@@ -82,8 +83,8 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       cat28: 'Clashes with end-sems',
       gate28: 'During Sem 6',
       gate29: 'During Sem 8',
-      af_exam_a: 'During Sem 7',
-      afsb_a: 'During Sem 7',
+      def_afcat_exam_a: 'During Sem 7',
+      def_afcat_board_a: 'During Sem 7',
     })) {
       await reveal(id);
       assert((await el('#rm-' + id).innerText()).includes(tag));
@@ -144,8 +145,8 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       ['d_mtech', 'yes'],
       ['d_cat', 'yes'],
       ['d_mba', 'yes'],
-      ['d_af_a', 'yes'],
-      ['d_afsb_a', 'yes'],
+      ['def_afcat_result_a', 'yes'],
+      ['def_afcat_fit_a', 'yes'],
       ['def_afcat_merit_a', 'yes'],
     ])
       await answer(id, v);
@@ -251,12 +252,18 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
     await el('#backupExport').evaluate((e) => e.click());
     const file = path.join(await fs.mkdtemp(path.join(os.tmpdir(), 'roadmap-backup-')), 'backup.json');
     await (await download).saveAs(file);
+    const backup = JSON.parse(await fs.readFile(file, 'utf8'));
+    const archived = JSON.parse(backup.entries.nt_roadmap);
+    archived['note.af_apply_a'] = { value: 'Legacy backup fixture', updated: 1 };
+    backup.entries.nt_roadmap = JSON.stringify(archived);
+    await fs.writeFile(file, JSON.stringify(backup));
     await page.evaluate(() => localStorage.removeItem('nt_roadmap'));
     await el('#backupFile').setInputFiles(file);
     await page.waitForFunction(() => !document.querySelector('#backupPreview').hidden);
     await el('#backupImport').evaluate((e) => e.click());
-    await click('#backupOpen');
-    await page.waitForLoadState();
+    await Promise.all([page.waitForEvent('load'), click('#backupOpen')]);
+    await route('roadmap');
+    await page.waitForFunction(() => !JSON.parse(localStorage.getItem('nt_roadmap') || '{}')['note.af_apply_a']);
     assert.deepEqual(await state(), before);
     for (const tab of ['today', 'timer', 'progress', 'goals', 'more', 'goals', 'learning', 'roadmap']) {
       const nav = ['learning', 'roadmap'].includes(tab) ? '#planNav' : '#tabbar';
@@ -276,7 +283,8 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       if (r.request().method() === 'GET') return r.fulfill({ json: { ok: true, days: [], weeks: [] } });
       const body = r.request().postDataJSON();
       requests.push(body.entries);
-      await r.fulfill({ json: legacy ? { ok: true } : { ok: true, roadmap: body.entries } });
+      const rows = [...body.entries, { id: 'note.af_apply_a', value: 'Remote legacy fixture', updated: 2 }];
+      await r.fulfill({ json: legacy ? { ok: true } : { ok: true, roadmap: rows } });
     });
     await page.evaluate(() => {
       cfg.url = location.origin + '/fake-exec';
@@ -291,6 +299,7 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
     for (const id of ['dsa:217', 'cgpa:s4:target', 'ms:tum'])
       assert(requests[0].some((row) => row.id === id));
     assert.deepEqual(requests[0], requests[1]);
+    assert.equal((await state())['note.af_apply_a'], undefined);
     await context.setOffline(true);
     await openNode('ms_gre');
     await fill('note.ms_gre', '');

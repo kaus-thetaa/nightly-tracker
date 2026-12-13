@@ -63,14 +63,17 @@ const Roadmap = (() => {
   function ensureStore() {
     if (storeReady) return;
     const local = lsRead('nt_roadmap', {});
-    saved = validState(local) ? local : {};
+    if (validState(local)) {
+      saved = activeRows(local);
+      if (Object.keys(saved).length !== Object.keys(local).length) lsWrite('nt_roadmap', saved);
+    }
     storeReady = true;
     window.addEventListener('online', sync);
     window.addEventListener('storage', (e) => {
       if (e.key !== 'nt_roadmap') return;
       const state = lsRead(e.key, {});
       if (validState(state)) {
-        saved = state;
+        saved = activeRows(state);
         refresh();
       }
     });
@@ -81,7 +84,13 @@ const Roadmap = (() => {
   }
   const on = (lane) => get('lane.' + lane, 'on') !== 'off';
   // Retired IDs can still arrive in an older backup or from another device.
-  const retired = { d_pick: 1, d_med: 1, d_ms_go: 1, o_iaf: 1 };
+  const retired = new Set([
+    'd_pick', 'd_med', 'd_ms_go', 'o_iaf',
+    'af_apply_a', 'af_exam_a', 'd_af_a', 'afsb_a', 'd_afsb_a',
+    'af_apply_b', 'af_exam_b', 'd_af_b', 'afsb_b', 'd_afsb_b',
+  ]);
+  const isRetiredField = id => retired.has(id.split('.')[1]);
+  const activeRows = state => Object.fromEntries(Object.entries(state).filter(([id]) => !isRetiredField(id)));
   const validDate = (v) =>
     /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && iso(new Date(v)) === v;
   function validValue(id, v) {
@@ -122,12 +131,12 @@ const Roadmap = (() => {
     }
     const [kind, key, idx, ...extra] = id.split('.');
     if (extra.length || (kind !== 'tick' && idx !== undefined)) return false;
-    if (Object.hasOwn(retired, key)) {
+    if (retired.has(key)) {
       if (kind === 'note') return true;
       if (kind === 'date') return !v || validDate(v);
       if (kind === 'confirmed') return ['', 'yes'].includes(v);
       if (kind === 'answer') return ['', 'yes', 'no'].includes(v);
-      if (kind === 'tick') return idx === '0' && ['', 'yes'].includes(v);
+      if (kind === 'tick') return /^\d{1,2}$/.test(idx) && ['', 'yes'].includes(v);
     }
     if (key === 'd_final' && kind === 'answer' && v === 'iaf') return true;
     if (key === 'd_cgpa6' && kind === 'answer') return ['', 'yes', 'no'].includes(v);
@@ -231,7 +240,7 @@ const Roadmap = (() => {
         seen = {};
       let changed = false;
       for (const row of data.roadmap) {
-        if (!validRow(row.id, row)) continue;
+        if (!validRow(row.id, row) || isRetiredField(row.id)) continue;
         if (!merged[row.id] || row.updated > merged[row.id].updated) {
           merged[row.id] = { value: row.value, updated: row.updated };
           changed = true;
@@ -339,9 +348,9 @@ const Roadmap = (() => {
       }
       return results.every((r) => r === results[0]) ? results[0] : '';
     }
-    for (const root of ['start', ...ROADMAP.roots, ...ROADMAP.forks.map((f) => f.to)]) {
-      const result = walk(root);
-      if (result) success.add(result);
+    for (const {to, supporting} of [{to:'start'},...ROADMAP.roots.map(to=>({to})),...ROADMAP.forks]) {
+      const result = walk(to);
+      if (result && !supporting) success.add(result);
     }
     for (const f of ROADMAP.forks) if (live.has(f.from) && live.has(f.to)) edge(f.from, f.to, 'solid');
     // The final review is available even if every line has closed.
@@ -375,17 +384,43 @@ const Roadmap = (() => {
     }
     return n;
   }
-  function clashes(n, w) {
-    if (n.type !== 'exam') return [];
-    return calendar
-      .filter((b) => b.term && w.start <= b.end && w.end >= b.start)
-      .flatMap((b) => [
-        'During ' + b.label,
-        ...(Date.parse(w.end) >= Date.parse(b.end) - (ROADMAP.calendar.examWeeks * 7 - 1) * DAY
-          ? ['Clashes with end-sems']
-          : []),
-      ]);
+  const collegeEnds = nodes.filter(n=>n.college==='end');
+  const overlaps = (a,b)=>a.start<=b.end && b.start<=a.end;
+  function clashes(n,w) {
+    if (n.type!=='exam'||n.college) return [];
+    const terms=calendar.filter(b=>b.term&&overlaps(w,b)).map(b=>'During '+b.label);
+    if(collegeEnds.some(exam=>overlaps(w,windowOf(exam,graph)))) terms.push('Clashes with end-sems');
+    return terms;
   }
+  function collegeDetail(n,w) {
+    if(!n.college) return '';
+    const exams = nodes.filter(other =>
+      other.lane !== 'job' && availableNode(other) && overlaps(w, windowOf(other, graph)),
+    );
+    const sem=n.semester;
+    const actual=get('cgpa:s'+sem+':actual'), target=get('cgpa:s'+sem+':target',String(CGPA_PRESETS.Push[sem-4]));
+    const sgpa=n.college==='result'?
+      '<p>Semester SGPA · '+(actual!==''?esc(actual)+' (actual)':esc(target)+' (predicted)')+'</p>':'';
+    return sgpa+'<p>Clashes with: '+(exams.length?exams.map(other=>esc(other.title)).join(', '):'No scheduled route exams')+'</p>';
+  }
+  function laterDetail(n) {
+    if(!n.later) return '';
+    const birth=get('prof:dob');
+    if(!birth) return '<p>Enter your date of birth to see attempts left</p>';
+    const entry=DEFENCE_ENTRIES.find(item=>item.id===n.entry);
+    const from = todayStr() > n.start ? todayStr() : n.start;
+    if (!entry?.ages.length) {
+      const year = Number(from.slice(0, 4));
+      const notices = [year, year + 1, year + 2]
+        .flatMap(y => entry.cycles.map(([month]) => `${y}-${String(month).padStart(2, '0')}-01`))
+        .filter(date => date >= from).slice(0, 2);
+      return '<p>Projected notices · ' + notices.map(date => format(date, { month: 'short', year: 'numeric' })).join(', ') +
+        '. Compare your date of birth with the window in each Navy notice.</p>';
+    }
+    return projectedAttempts(entry,birth,from).map(({track,dates})=>'<p>'+esc(track)+' · '+
+      (dates.length?dates.map(d=>format(d,{month:'short',year:'numeric'})).join(', '):'No projected dates in the age window')+'</p>').join('');
+  }
+
   const dateFormats = new Map();
   function format(s, options) {
     const key = Object.keys(options).join('.');
@@ -583,6 +618,7 @@ const Roadmap = (() => {
   }
 
   function availableNode(n) {
+    if (n.requiresYes) return answer(byId[n.requiresYes]) === 'yes';
     return (
       n.id !== 'research_result' ||
       (get('prof:research-submitted') === 'yes' && !!get('prof:research-result'))
@@ -833,11 +869,10 @@ const Roadmap = (() => {
   const modes = ['gentle', 'full', 'off'];
   let motionMode = 'gentle',
     lastScrollAt = -Infinity;
-  const waveOn = () => motionMode !== 'off';
-  const softWave = () => motionMode === 'gentle' && systemMotion.matches;
+  const waveOn = () => motionMode !== 'off' && !systemMotion.matches;
   const motion = {
     get matches() {
-      return waveOn() && !softWave();
+      return waveOn();
     },
   };
   function setMotion(mode) {
@@ -863,10 +898,8 @@ const Roadmap = (() => {
     slowFrames = 0,
     steadyFrames = 0,
     painted;
-  const queuedRoutes = new Set();
   const revealed = new Set();
   const openRoutes = new Map();
-  const encountered = new Set();
   const folds = new Map();
   const hues = {
     research: '#b7c68b',
@@ -876,26 +909,37 @@ const Roadmap = (() => {
     cat: '#f2b46b',
     af: '#ed85a7',
   };
-  const forkFor = (lane) => ROADMAP.forks.find((fork) => byId[fork.to].lane === lane);
+  const forkFor = (lane) => ROADMAP.forks.find((fork) => !fork.auxiliary && byId[fork.to].lane === lane);
   const forkDate = (lane) => forkFor(lane).date || byId[forkFor(lane).to].start;
   const choice = (n) => (n.id === 'd_final' ? graph.selection : answer(n));
   const binary = (n) => n.type === 'decision' && n.id !== 'd_final';
-  const shown = (lane) => lane === 'job' || openRoutes.has(lane);
+  const viewKey = 'nt_roadmap_view';
+  let fullView = false, expandedBand = '', pinnedNode = '';
+  const expandedRoutes = new Set();
+  let viewAnchor;
+  const displayRoutes = () => fullView
+    ? new Map(sides.map((lane, index) => [lane, { sign: wide.matches && index % 2 ? -1 : 1, time: -Infinity }]))
+    : openRoutes;
+  const panelTitles = {
+    rmGrades: 'CGPA planner', rmLines: 'My lines', rmMs: 'MS programmes', rmDefence: 'Defence entries',
+  };
+  const openInlinePanels = new Set();
+  const shown = lane => lane === 'job' || fullView || openRoutes.has(lane);
   const mark = (date, options) => format(date, options);
   const daysLeft = (date, today) => Math.round((Date.parse(date) - Date.parse(today)) / DAY);
   const bandFor = (date) => calendar.find((band) => date <= band.end) || calendar.at(-1);
 
-  function riverNode(n, w) {
+  function riverNode(n, w, { visible, quiet, datedLabel, sign }) {
     const state = nodeState(n, w, graph);
     const pending = n.type === 'decision' && !choice(n) && state !== 'closed';
     const title = n.title || n.label || n.id.replaceAll('_', ' ');
     const label = [title, span(w), lanes[n.lane].name, pending ? 'pending' : state].join(', ');
     const picked = picker === n.id;
     const glyph = n.type === 'decision' ? (pending ? '?' : '◆') : n.type === 'outcome' ? '✦' : '';
-    return `<article id="rm-${n.id}" class="rm-node ${n.type}${wide.matches && openRoutes.get(n.lane)?.sign === -1 ? ' left-bank' : ''}${pending ? ' pending' : ''}${filter !== 'all' && filter !== n.lane ? ' dimmed' : ''}" data-river-node="${n.id}" data-state="${state}" data-route="${n.lane}" ${shown(n.lane) ? '' : 'hidden'} style="--lane:${hues[n.lane]}">
-      <button type="button" class="rm-open" data-node="${n.id}" aria-label="${esc(label)}" ${binary(n) ? 'aria-expanded="' + picked + '"' : ''}>
+    return `<article id="rm-${n.id}" class="rm-node ${n.type}${quiet?' quiet-node':''}${n.college?' college-node':''}${wide.matches && sign === -1 ? ' left-bank' : ''}${pending ? ' pending' : ''}${filter !== 'all' && filter !== n.lane ? ' dimmed' : ''}" data-river-node="${n.id}" data-state="${state}" data-route="${n.lane}" ${visible ? '' : 'hidden'} style="--lane:${n.college?'#b4aebd':hues[n.lane]}">
+      <button type="button" class="rm-open" data-node="${n.id}" aria-label="${esc(label)}" ${binary(n) && !quiet ? 'aria-expanded="' + picked + '"' : ''}>
         <span class="rm-glyph" aria-hidden="true">${glyph}</span><span class="rm-stem" aria-hidden="true"></span><span class="rm-label">
-          <span class="rm-kicker">${laneName(n.lane)} <span>${span(w)}</span></span>
+          <span class="rm-kicker">${n.college?'College':laneName(n.lane)} <span ${datedLabel?'':'hidden'}>${span(w)}</span></span>
           <strong title="${esc(title)}">${esc(title)}</strong><span class="rm-tags">${badges(n, w, graph)}${n.semesters ? tag(grades(n.semesters).left && grades(n.semesters).predicted !== null ? 'predicted' : 'auto') : ''}</span>
         </span>
       </button>
@@ -909,6 +953,24 @@ const Roadmap = (() => {
       'data-jump="' + n.id + '"',
       'rm-deadline',
     );
+  }
+
+  const prominent = n => !n.college && ['exam', 'decision', 'outcome'].includes(n.type);
+  const bandOf = (n, w) => n.college ? calendar.find(band => band.label === 'Sem ' + n.semester) : bandFor(w.start);
+  function examList(dated, today) {
+    const exams = dated.filter(({ n }) => n.type === 'exam');
+    const next = exams.find(({ n, w }) => w.end >= today && !checklistDone(n))?.n.id;
+    const years = [...new Set(exams.map(({ w }) => w.start.slice(0, 4)))];
+    return '<section id="rmExams"><h2>What exams are on this roadmap</h2>' + years.map(year =>
+      '<h3>' + year + '</h3><ul>' + exams
+        .filter(({ w }) => w.start.startsWith(year))
+        .map(({ n, w }) => '<li>' + button(
+          '<b>' + esc(n.title) + '</b><span>' + (n.college ? 'College' : laneName(n.lane)) + ' · ' + span(w) +
+          ' · ' + (w.end < today || checklistDone(n) ? 'Done' : n.id === next ? 'Next' : 'Upcoming') + '</span>',
+          'data-open="' + n.id + '" style="--lane:' + (n.college ? '#b4aebd' : hues[n.lane]) + '"',
+          'rm-exam-row',
+        ) + '</li>').join('') + '</ul>',
+    ).join('') + '</section>';
   }
 
   function render() {
@@ -935,55 +997,104 @@ const Roadmap = (() => {
         .join(''),
     );
     $('rmMore').hidden = upcoming.length < 2;
-    const openEntries = [...$('rmPlanner').querySelectorAll('[data-entry][open]')].map(
-      (el) => el.dataset.entry,
-    );
-    setHTML('rmPlanner', planner());
+    const openEntries = [...$('rmView').querySelectorAll('[data-entry][open]')].map(el => el.dataset.entry);
+    const inline = $('rmInline');
+    const panelGroup = $('rmPlanner').querySelector('.rm-planners');
+    if (panelGroup) panelGroup.append(...inline.querySelectorAll('details > section'));
+    inline.replaceChildren();
+    setHTML('rmPlanner', planner() + examList(dated, today));
+    inline.hidden = !fullView;
+    for (const [id, title] of Object.entries(panelTitles)) {
+      const panel = $(id);
+      if (!fullView || id === plannerPanel) {
+        panel.hidden = id !== plannerPanel;
+        panel.querySelector('h2').hidden = false;
+        continue;
+      }
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = title;
+      details.open = openInlinePanels.has(id);
+      details.addEventListener('toggle', () => {
+        if (details.isConnected) {
+          if (details.open) openInlinePanels.add(id);
+          else openInlinePanels.delete(id);
+        }
+      });
+      panel.hidden = false;
+      panel.querySelector('h2').hidden = true;
+      details.append(summary, panel);
+      inline.append(details);
+    }
+    $('rmExams').hidden = plannerPanel !== 'rmExams';
     for (const key of openEntries)
-      $('rmPlanner').querySelector(`[data-entry="${key}"]`)?.setAttribute('open', '');
-    for (const id of ['rmGrades', 'rmLines', 'rmMs', 'rmDefence']) $(id).hidden = id !== plannerPanel;
-    setHTML(
-      'rmFilters',
-      ['job', ...sides]
-        .map((lane) =>
-          button(
-            laneName(lane) + (on(lane) ? '' : ' · Hidden'),
-            `data-filter="${lane}" aria-pressed="${lane === 'job' ? filter === 'job' : shown(lane)}" style="--lane:${hues[lane]}"`,
-            'chip',
-          ),
-        )
-        .join(''),
-    );
+      $('rmView').querySelector(`[data-entry="${key}"]`)?.setAttribute('open', '');
+    const future = ({ w }) => w.end >= today;
+    const activeFuture = item => future(item) && graph.live.has(item.n.id);
+    const laneItems = lane => dated.filter(({ n }) => n.lane === lane);
+    setHTML('rmFilters', ['job', 'ms', 'gate', 'cat', 'af', 'research'].map(lane => {
+      const items = laneItems(lane);
+      const next = items.find(item => item.n.type === 'exam' && activeFuture(item)) || items.find(activeFuture) || items.find(future);
+      const exams = items.filter(item => item.n.type === 'exam' && future(item) && !checklistDone(item.n)).length;
+      const status = next ? 'Next: ' + next.n.title + ', ' + mark(next.w.start, { month: 'short', year: 'numeric' }) : 'No upcoming events';
+      const nextLabel = next ? '<span class="rm-route-next" title="' + esc(status) + '"><span>' + esc(next.n.title) +
+        '</span><time datetime="' + next.w.start + '">' + mark(next.w.start, { month: 'short' }) + ' ' +
+        next.w.start.slice(2, 4) + '</time></span>' : '<span>No upcoming events</span>';
+      return button('<b>' + laneName(lane) + '</b>' + nextLabel +
+        '<small>' + exams + (exams === 1 ? ' exam' : ' exams') + ' left</small>',
+        `data-filter="${lane}" aria-pressed="${lane === 'job' ? filter === 'job' : shown(lane)}" style="--lane:${hues[lane]}"`,
+        'chip rm-route-chip');
+    }).join(''));
     $('rmWhat').setAttribute('aria-pressed', String(!!preview));
     $('rmBanner').hidden = !preview;
-    $('rmView').classList.toggle('rm-preview', !!preview);
-    $('rmView').classList.toggle('has-branch', openRoutes.size > 0);
-    $('rmView').classList.toggle(
-      'has-right',
-      [...openRoutes.values()].some((route) => route.sign === 1),
-    );
+    const view = $('rmView');
+    view.classList.toggle('rm-preview', !!preview);
+    view.classList.toggle('rm-clean', !fullView);
+    const routes = displayRoutes();
+    view.classList.toggle('has-branch', routes.size > 0);
+    view.classList.toggle('has-right', [...routes.values()].some(route => route.sign === 1));
+    for (const btn of view.querySelectorAll('[data-view-mode]'))
+      btn.setAttribute('aria-pressed', String((btn.dataset.viewMode === 'full') === fullView));
 
-    const events = dated.map(({ n, w }) => ({ date: w.start, html: riverNode(n, w), order: 2 }));
-    for (const lane of sides.filter(on))
+    const featured = new Set(dated.filter(item => prominent(item.n) && activeFuture(item))
+      .slice(0, 3).map(({ n }) => n.id));
+    const job = laneItems('job').filter(({ n }) => !n.college);
+    const context = [job.filter(({ w }) => w.start <= today).at(-1), job.find(({ w }) => w.start > today)];
+    const visible = new Set([...featured, ...context.filter(Boolean).map(({ n }) => n.id), pinnedNode]);
+    const previews = new Map();
+    for (const lane of sides) {
+      const items = laneItems(lane);
+      if (openRoutes.has(lane)) {
+        const futureItems = items.filter(future);
+        const first = [...futureItems.filter(activeFuture), ...futureItems.filter(item => !activeFuture(item)),
+          ...items.filter(item => !future(item)).reverse()].slice(0, 2);
+        previews.set(lane, items.length - first.length);
+        for (const { n } of expandedRoutes.has(lane) ? items : first) visible.add(n.id);
+      }
+    }
+    let count = 0;
+    const events = dated.map(({ n, w }) => {
+      const band = bandOf(n, w);
+      const inside = expandedBand === band.start && (n.college || n.lane === 'job' || openRoutes.has(n.lane));
+      const show = fullView || inside || visible.has(n.id);
+      const quiet = !fullView && (!prominent(n) || (!inside && !featured.has(n.id) && !openRoutes.has(n.lane) && pinnedNode !== n.id));
+      if (show) count++;
+      return { date: w.start, band, html: riverNode(n, w, { visible: show, quiet, datedLabel: fullView || featured.has(n.id), sign: routes.get(n.lane)?.sign }), order: 2 };
+    });
+    $('rmCount').textContent = `Showing ${count} of ${dated.length} nodes`;
+    for (const lane of sides)
       events.push({
         date: forkDate(lane),
         order: 1,
-        html: `<div class="rm-fork" data-fork="${lane}" style="--lane:${hues[lane]}">
+        html: `<div class="rm-fork${shown(lane) ? '' : ' folded'}" data-fork="${lane}" style="--lane:${hues[lane]}">
         ${button(
-          '<i aria-hidden="true"></i><span class="rm-bud-caption"><span class="rm-kicker">' +
-            laneName(lane) +
-            '</span><strong>Explore ' +
-            esc(lanes[lane].name) +
-            '</strong></span>',
+          '<i aria-hidden="true"></i><span class="rm-bud-caption"><span class="rm-kicker" hidden>' + laneName(lane) + '</span><strong>' + esc(lanes[lane].name) + '</strong></span>',
           `data-bud="${lane}" aria-label="${lanes[lane].name} route${on(lane) ? '' : ' (off)'}" aria-expanded="${shown(lane)}"`,
           'rm-bud',
         )}${
-          lane === 'ms' || lane === 'af'
-            ? button(
-                lane === 'ms' ? 'MS programmes' : 'Defence entries',
-                'data-planner="' + (lane === 'ms' ? 'rmMs' : 'rmDefence') + '"',
-                'ghost rm-bud-panel',
-              )
+          !fullView && previews.get(lane) > 0
+            ? button(expandedRoutes.has(lane) ? 'Show next 2' : 'Show all (' + previews.get(lane) + ')',
+                'data-expand-route="' + lane + '" aria-expanded="' + expandedRoutes.has(lane) + '"', 'ghost rm-bud-panel')
             : ''
         }</div>`,
       });
@@ -1000,6 +1111,7 @@ const Roadmap = (() => {
       m <= ROADMAP.calendar.after;
       m = iso(new Date(Date.parse(lastDay(m)) + DAY)).slice(0, 7)
     ) {
+      if (!fullView && m !== today.slice(0, 7)) continue;
       events.push({
         date: begin(m),
         order: -1,
@@ -1009,19 +1121,22 @@ const Roadmap = (() => {
     events.sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
     setHTML(
       'rmBands',
-      calendar
-        .map(
-          (
-            band,
-          ) => `<section class="rm-band${band.term ? '' : ' vacation'}" aria-label="${band.label} ${span({ ...band, end: band.term || band.label === 'Vacation' ? band.end : begin(ROADMAP.calendar.after) })}">
-      <p class="rm-watermark" aria-hidden="true">${band.label === 'After' ? 'Jun 2029' : band.label}</p>
-      ${band.label === 'Vacation' ? '<span class="rm-free">Free window</span>' : ''}
-      ${events
-        .filter((item) => bandFor(item.date) === band)
-        .map((item) => item.html)
-        .join('')}</section>`,
-        )
-        .join(''),
+      calendar.map(band => {
+        const range = span({ ...band, end: band.label === 'After' ? begin(ROADMAP.calendar.after) : band.end });
+        const items = dated.filter(({ n, w }) => bandOf(n, w) === band);
+        const exams = items.filter(({ n }) => n.type === 'exam').length;
+        const decisions = items.filter(({ n }) => n.type === 'decision').length;
+        const summary = `${exams} ${exams === 1 ? 'exam' : 'exams'}, ${decisions} ${decisions === 1 ? 'decision' : 'decisions'}`;
+        const past = band.end < today;
+        const heading = fullView
+          ? '<p class="rm-watermark" aria-hidden="true">' + (band.label === 'After' ? 'Jun 2029' : band.label) + '</p>' +
+            (band.label === 'Vacation' ? '<span class="rm-free">Free window</span>' : '')
+          : button('<b>' + band.label + ' · ' + range + '</b><small>' + summary +
+              (band.label === 'Vacation' ? ' · Free window' : '') + '</small>',
+              `data-band="${band.start}" aria-expanded="${expandedBand === band.start}"`, 'rm-band-toggle');
+        return `<section id="rm-band-${band.start}" class="rm-band${band.term ? '' : ' vacation'}${past ? ' past' : ''}" aria-label="${band.label} ${range}">
+          ${heading}${events.filter(item => (item.band || bandFor(item.date)) === band).map(item => item.html).join('')}</section>`;
+      }).join(''),
     );
 
     if (sheetId) renderSheet();
@@ -1050,84 +1165,61 @@ const Roadmap = (() => {
     scheduleGeometry();
   }
 
-  function refreshRoutes() {
-    const view = $('rmView');
-    view.classList.toggle('has-branch', openRoutes.size > 0);
-    view.classList.toggle(
-      'has-right',
-      [...openRoutes.values()].some((route) => route.sign === 1),
-    );
-    for (const chip of $('rmFilters').querySelectorAll('[data-filter]')) {
-      const lane = chip.dataset.filter;
-      chip.setAttribute('aria-pressed', String(lane === 'job' ? filter === 'job' : shown(lane)));
-    }
-    for (const bud of $('rmBands').querySelectorAll('[data-bud]')) {
-      bud.setAttribute('aria-expanded', String(shown(bud.dataset.bud)));
-    }
-    for (const node of $('rmBands').querySelectorAll('.rm-node')) {
-      const lane = node.dataset.route;
-      const visible = shown(lane);
-      node.classList.toggle('dimmed', filter !== 'all' && filter !== lane);
-      node.classList.toggle('left-bank', wide.matches && openRoutes.get(lane)?.sign === -1);
-      if (node.hidden !== !visible) {
-        node.hidden = !visible;
-        if (visible && !revealed.has(node.id)) observer.observe(node);
-        else {
-          observer.unobserve(node);
-          node.style.translate = '';
-        }
-      }
-    }
-    scheduleGeometry();
+  function openRoute(lane) {
+    if (openRoutes.has(lane)) return;
+    while (openRoutes.size >= 2) fold(openRoutes.keys().next().value, performance.now());
+    const sign = wide.matches && [...openRoutes.values()].some(route => route.sign === 1) ? -1 : 1;
+    openRoutes.set(lane, { sign, time: performance.now() });
+    folds.delete(lane);
   }
-
-  function positionChange(lane) {
-    if (!sides.includes(lane)) {
-      filter = filter === 'job' ? 'all' : 'job';
-      refreshRoutes();
-      return;
-    }
-    const anchor = $('rmBands').querySelector(`[data-fork="${lane}"] .rm-bud`);
-    const anchorTop = anchor?.getBoundingClientRect().top;
-    const before = new Map(
-      [...$('rmBands').querySelectorAll('.rm-node:not([hidden])')].map((el) => [
-        el.id,
-        el.getBoundingClientRect().top,
-      ]),
-    );
-    const time = performance.now();
-    if (openRoutes.has(lane)) {
-      fold(lane, time);
+  function positionChange(lane, navigate = false) {
+    const selector = `[data-bud="${lane}"]`;
+    const top = $('rmBands').querySelector(selector)?.getBoundingClientRect().top;
+    if (lane === 'job') filter = filter === 'job' ? 'all' : 'job';
+    else if (!fullView && openRoutes.has(lane) && !navigate) {
+      fold(lane, performance.now());
+      if (byId[pinnedNode]?.lane === lane) pinnedNode = '';
       filter = 'all';
     } else {
-      const max = wide.matches ? 2 : 1;
-      while (openRoutes.size >= max) fold(openRoutes.keys().next().value, time);
-      const sign = wide.matches && [...openRoutes.values()].some((route) => route.sign === 1) ? -1 : 1;
-      openRoutes.set(lane, { sign, time });
+      if (!fullView) openRoute(lane);
       filter = lane;
-      folds.delete(lane);
     }
-    if (picker) {
-      picker = '';
-      render();
-    } else refreshRoutes();
-    if (anchorTop > 0 && anchorTop < innerHeight) {
-      const after = $('rmBands').querySelector(`[data-fork="${lane}"] .rm-bud`).getBoundingClientRect().top;
-      window.scrollBy(0, after - anchorTop);
+    picker = '';
+    render();
+    const bud = $('rmBands').querySelector(selector);
+    if (navigate) {
+      const target = bud || $('rmHere');
+      target.scrollIntoView({ block: 'center' });
+      target.focus({ preventScroll: true });
+    } else if (bud && top >= 0 && top < innerHeight) {
+      window.scrollBy(0, bud.getBoundingClientRect().top - top);
+      bud.focus({ preventScroll: true });
     }
+  }
+
+  function switchView(value) {
+    if ((value === 'full') === fullView) return;
+    const candidates = [...$('rmBands').querySelectorAll('.rm-node:not([hidden]), #rmHere')];
+    const previous = viewAnchor && Math.abs(viewAnchor.scroll - scrollY) < 2 && $(viewAnchor.id);
+    const targetY = innerHeight * 0.42;
+    const anchor = previous || candidates.reduce((closest, el) =>
+      Math.abs(el.getBoundingClientRect().top - targetY) < Math.abs(closest.getBoundingClientRect().top - targetY) ? el : closest,
+    $('rmHere'));
+    const top = anchor.getBoundingClientRect().top;
+    const id = anchor.id;
+    pinnedNode = anchor.dataset.riverNode || '';
+    lsWrite(viewKey, value);
+    fullView = value === 'full';
+    $('rmBands').style.removeProperty('--rm-anchor-pad');
+    if (!fullView && pinnedNode && byId[pinnedNode].lane !== 'job') openRoute(byId[pinnedNode].lane);
+    render();
+    const nextY = scrollY + $(id).getBoundingClientRect().top - top;
+    const missing = nextY + innerHeight - document.documentElement.scrollHeight;
+    if (missing > 0) $('rmBands').style.setProperty('--rm-anchor-pad', Math.ceil(missing) + 'px');
+    window.scrollTo({ top: nextY, behavior: 'instant' });
+    viewAnchor = { id, scroll: scrollY };
     if (motion.matches)
-      for (const el of $('rmBands').querySelectorAll('.rm-node:not([hidden])')) {
-        const box = el.getBoundingClientRect(),
-          delta = before.get(el.id) - box.top;
-        if (delta && box.bottom > 0 && box.top < innerHeight)
-          el.querySelector('.rm-label').animate(
-            [
-              { transform: `translateY(${delta}px)`, opacity: 0.35 },
-              { transform: 'none', opacity: 1 },
-            ],
-            { duration: 240, easing: 'ease-out' },
-          );
-      }
+      $('rmBands').animate([{ opacity: 0.52 }, { opacity: 1 }], { duration: 250, easing: 'ease-out' });
   }
   function fold(lane, time) {
     const old = geometry?.segments.filter((segment) => segment.lane === lane) || [];
@@ -1190,7 +1282,7 @@ const Roadmap = (() => {
     const slope = (y) => (amplitude * Math.cos(y / 154)) / 154;
     const start = $('rmView').querySelector('h1').getBoundingClientRect().bottom - view.top;
     const here = $('rmHere').getBoundingClientRect().top - view.top + 29;
-    const branchOffset = wide.matches ? 76 : 32;
+    const branchOffset = wide.matches ? 76 : fullView ? 51 : 32;
     const marks = [...$('rmBands').querySelectorAll('.rm-node:not([hidden]), .rm-fork, .rm-month, #rmHere')];
     const positions = new Map(marks.map((el) => [el, el.getBoundingClientRect().top - view.top]));
     const relative = (el) => positions.get(el);
@@ -1199,7 +1291,14 @@ const Roadmap = (() => {
       y: el.parentElement.getBoundingClientRect().top - view.top,
     }));
     const line = new Map([['job', { x: main, dx: slope, start }]]);
-    for (const [lane, { sign, time }] of openRoutes) {
+    const routes = [...displayRoutes()].sort(([a], [b]) => forkDate(a).localeCompare(forkDate(b)));
+    const bankCount = new Map();
+    for (const [lane, { sign, time }] of routes) {
+      const slot = bankCount.get(sign) || 0;
+      bankCount.set(sign, slot + 1);
+      const offset = fullView
+        ? (wide.matches ? 76 - slot * 22 : 51 - slot * 10)
+        : (wide.matches ? branchOffset : 32 - slot * 15);
       const bud = $('rmBands').querySelector(`[data-fork="${lane}"]`);
       const first = $('rmBands').querySelector(`[data-route="${lane}"]:not([hidden])`);
       const start = Math.min(
@@ -1216,10 +1315,10 @@ const Roadmap = (() => {
         start,
         time,
         end: last ? relative(last) + 68 : height,
-        x: (y) => main(y) + sign * branchOffset * grow(y),
+        x: (y) => main(y) + sign * offset * grow(y),
         dx: (y) => {
           const t = smooth(y);
-          return slope(y) + (sign * branchOffset * 6 * t * (1 - t)) / 74;
+          return slope(y) + (sign * offset * 6 * t * (1 - t)) / 74;
         },
       });
     }
@@ -1241,6 +1340,14 @@ const Roadmap = (() => {
     if (viewStyle.getPropertyValue('--river-center') !== center + 'px')
       viewStyle.setProperty('--river-center', center + 'px');
     $('rmHere').style.setProperty('--node', main(here) + 'px');
+    for (const header of $('rmBands').querySelectorAll('.rm-band-toggle')) {
+      const y = header.getBoundingClientRect().top - view.top;
+      const samples = [y, y + 22, y + 44];
+      const outer = Math.max(...samples.flatMap(at => [...line.values()]
+        .filter(route => route.start <= at && (!route.end || route.end >= at))
+        .map(route => route.x(at))));
+      header.style.setProperty('--band-label', Math.max(55, outer + 17) + 'px');
+    }
     for (const bud of $('rmBands').querySelectorAll('.rm-fork')) {
       const y = relative(bud) + 24;
       bud.style.setProperty('--node', main(y) + 'px');
@@ -1260,7 +1367,7 @@ const Roadmap = (() => {
     for (const el of $('rmBands').querySelectorAll('.rm-node:not([hidden])')) {
       const id = el.dataset.riverNode,
         n = byId[id],
-        route = line.get(n.lane),
+        route = line.get(n.lane) || line.get('job'),
         y = relative(el) + 24;
       const dot = route.x(y);
       const left = el.classList.contains('left-bank');
@@ -1286,7 +1393,7 @@ const Roadmap = (() => {
       );
       if (!states.has(n.lane)) states.set(n.lane, []);
       states.get(n.lane).push({ y, state: el.dataset.state });
-      if (!binary(n)) continue;
+      if (!binary(n) || !line.has(n.lane) || el.classList.contains('quiet-node')) continue;
       if (!splits.has(n.lane)) splits.set(n.lane, []);
       splits.get(n.lane).push(y);
       for (const [value, direction] of [
@@ -1342,7 +1449,7 @@ const Roadmap = (() => {
         }
       }
       // Decorative twigs remain inside the river channel, away from labels and hit targets.
-      for (let y = route.start + 90; y < end - 45; y += 100 + random() * 76) {
+      for (let y = fullView ? route.start + 90 : end; y < end - 45; y += 100 + random() * 76) {
         const side = random() < 0.5 ? -1 : 1,
           x = route.x(y),
           reach = (4 + random() * 8) * side;
@@ -1378,7 +1485,7 @@ const Roadmap = (() => {
       anchors: marks.map((el) => ({
         el,
         y: relative(el) + (el.id === 'rmHere' ? 29 : el.classList.contains('rm-month') ? 12 : 24),
-        lane: el.dataset.route || 'job',
+        lane: line.has(el.dataset.route) ? el.dataset.route : 'job',
       })),
     };
   }
@@ -1396,18 +1503,6 @@ const Roadmap = (() => {
   function paintFrame(now) {
     frame = 0;
     if ($('rmView').hidden || document.hidden) return;
-    if (queuedRoutes.size) {
-      const capacity = (wide.matches ? 2 : 1) - openRoutes.size;
-      for (const lane of [...queuedRoutes].slice(0, Math.max(0, capacity))) {
-        if (!on(lane) || shown(lane)) continue;
-        const sign = wide.matches && [...openRoutes.values()].some((route) => route.sign === 1) ? -1 : 1;
-        openRoutes.set(lane, { sign, time: now });
-      }
-      queuedRoutes.clear();
-      refreshRoutes();
-      // Let the newly expanded rows lay out before measuring their SVG geometry.
-      return;
-    }
     const scroll = scrollY;
     if (dirty) {
       dirty = false;
@@ -1493,8 +1588,7 @@ const Roadmap = (() => {
     }
     painted = { geometry, startY, h, quality, pixelRatio, moving, scroll, time: now };
     const t = now / 1000;
-    const amplitude = softWave() ? 4 : wide.matches ? (motionMode === 'full' ? 14 : 10) : 9;
-    const period = softWave() ? 20 : 12;
+    const amplitude = !fullView ? 4 : wide.matches ? (motionMode === 'full' ? 14 : 10) : 9;
     const wavelength = innerHeight;
     const bend = (y, lane) =>
       waveOn()
@@ -1504,7 +1598,6 @@ const Roadmap = (() => {
             wavelength,
             amplitude,
             lane === 'job' ? undefined : line.get(lane)?.start,
-            period,
           )
         : 0;
     for (const { el, y, lane } of geometry.anchors) {
@@ -1568,7 +1661,7 @@ const Roadmap = (() => {
       // Bucketing the slow ripple allows one stroke per compatible set of segments.
       const halo =
         kind !== 'twig'
-          ? motion.matches
+          ? fullView && motion.matches
             ? 3 + Math.round(Math.sin(t * (Math.PI / 3 + 0.19) - top / 105) * 1.5)
             : 3
           : 0;
@@ -1585,7 +1678,7 @@ const Roadmap = (() => {
           else stroke.path.moveTo(x + bend(y, lane), y);
         }
       } else stroke.path.addPath(segment.path);
-      if (spark && motion.matches && quality && spark.y < cutoff) {
+      if (fullView && spark && motion.matches && quality && spark.y < cutoff) {
         const shimmer = motion.matches ? 0.77 + Math.sin(now / 730 + top) * 0.23 : 1;
         sparks.push({ x: spark.x + bend(spark.y, lane), y: spark.y, hue, alpha: alpha * shimmer });
       }
@@ -1698,8 +1791,9 @@ const Roadmap = (() => {
     if (!motion.matches) return;
     const panel = $('rmSheet').querySelector('.sheet-card');
     sheetAnimation?.cancel();
-    const source = $('rm-' + id).getBoundingClientRect();
     const dest = panel.getBoundingClientRect();
+    const marker = $('rm-' + id);
+    const source = marker && !marker.hidden ? marker.getBoundingClientRect() : dest;
     const dx = source.left + source.width / 2 - dest.left - dest.width / 2;
     const dy =
       Math.max(0, Math.min(innerHeight, source.top + source.height / 2)) - dest.top - dest.height / 2;
@@ -1735,9 +1829,9 @@ const Roadmap = (() => {
     setHTML(
       'rmSheetBody',
       '<div class="rm-meta" style="--lane:' +
-        lanes[n.lane].color +
+        (n.college ? '#b4aebd' : lanes[n.lane].color) +
         '"><b>' +
-        laneName(n.lane) +
+        (n.college ? 'College' : laneName(n.lane)) +
         '</b></div><h2 id="rmSheetTitle">' +
         esc(n.title) +
         '</h2><p>' +
@@ -1752,6 +1846,7 @@ const Roadmap = (() => {
         (n.id === 'd_cgpa6' ? badges(n, w, graph) : '') +
         (badges(n, w, graph).includes('Decide') ? tag('Decide', 'amber') : '') +
         '</div>' +
+        collegeDetail(n, w) + laterDetail(n) +
         (n.id === 'd_placed' && get('prof:package')
           ? '<p>My target · ' + esc(get('prof:package')) + '</p>'
           : '') +
@@ -1812,9 +1907,10 @@ const Roadmap = (() => {
   }
   function jump(id) {
     const node = byId[id.slice(3)];
-    if (node && !shown(node.lane)) {
-      if (!on(node.lane)) return showSheet(node.id);
-      positionChange(node.lane);
+    if (node && $(id)?.hidden) {
+      pinnedNode = node.id;
+      if (node.lane !== 'job' && !fullView) openRoute(node.lane);
+      render();
     }
     const el = $(id);
     if (!el) return;
@@ -1832,6 +1928,7 @@ const Roadmap = (() => {
       systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
       wide = matchMedia('(min-width: 900px)');
       ensureStore();
+      fullView = lsRead(viewKey, 'clean') === 'full';
       setHTML(
         'rmView',
         `
@@ -1844,11 +1941,18 @@ const Roadmap = (() => {
             <div id="rmExtra" hidden></div></div>
           <div class="rm-planner-buttons">${button('CGPA planner', 'data-planner="rmGrades" aria-haspopup="dialog"', 'chip')}
             ${button('My lines', 'data-planner="rmLines" aria-haspopup="dialog"', 'chip')}
+            ${button('MS programmes', 'data-planner="rmMs" aria-haspopup="dialog"', 'chip')}
+            ${button('Defence entries', 'data-planner="rmDefence" aria-haspopup="dialog"', 'chip')}
+            ${button('DSA', 'data-dsa', 'chip')}
             <label class="rm-motion-label">Motion <select id="rmMotion"><option value="gentle">Gentle</option><option value="full">Full</option><option value="off">Off</option></select></label></div>
         </section>
         <div class="rm-tray"><div class="sec-head"><h2>Routes</h2><small id="rmStatus" role="status">Saved on this device</small></div>
-          <div id="rmFilters"></div></div>
-        <div id="rmBands"></div>
+          <div id="rmFilters"></div></div><div class="rm-mode-tools"><div class="rm-route-tools">
+            <div class="rm-view-switch" role="group" aria-label="Roadmap detail">
+              ${button('Clean', 'data-view-mode="clean"', 'chip')}${button('Full', 'data-view-mode="full"', 'chip')}
+            </div>${button('All exams', 'data-planner="rmExams" aria-haspopup="dialog"', 'chip')}
+          </div><small id="rmCount" aria-live="polite"></small></div>
+        <div id="rmInline" hidden></div><div id="rmBands"></div>
         <svg id="rmEdges" aria-hidden="true" preserveAspectRatio="none"></svg><canvas id="rmCanvas" aria-hidden="true"></canvas>
         ${button('◎ Today', 'id="rmToday"', 'key')}
         <dialog id="rmSheet" class="sheet rm-drawer" aria-labelledby="rmSheetTitle"><div class="sheet-card">
@@ -1868,24 +1972,7 @@ const Roadmap = (() => {
           .filter((entry) => entry.isIntersecting)
           .entries()) {
           observer.unobserve(target);
-          const lane = target.dataset.fork;
-          if (lane) {
-            if (encountered.has(lane) || !motion.matches || !on(lane)) continue;
-            encountered.add(lane);
-            if (openRoutes.size < (wide.matches ? 2 : 1)) {
-              queuedRoutes.add(lane);
-              // Same-date forks enter together on desktop, so their rows lay out once.
-              if (wide.matches && openRoutes.size + queuedRoutes.size < 2) {
-                for (const other of sides) {
-                  if (other === lane || encountered.has(other) || !on(other) || shown(other)) continue;
-                  if (forkDate(other) !== forkDate(lane)) continue;
-                  queuedRoutes.add(other);
-                  encountered.add(other);
-                }
-              }
-              requestFrame();
-            }
-          } else if (motion.matches && !revealed.has(target.id)) {
+          if (motion.matches && target.dataset.riverNode && !target.classList.contains('quiet-node') && !revealed.has(target.id)) {
             revealed.add(target.id);
             target.querySelector('.rm-label').animate(
               [
@@ -1914,8 +2001,7 @@ const Roadmap = (() => {
       }).observe($('rmView'));
       document.fonts.ready.then(scheduleGeometry);
       window.addEventListener('resize', () => {
-        if (!wide.matches && openRoutes.size > 1) fold(openRoutes.keys().next().value, performance.now());
-        if (!wide.matches) for (const route of openRoutes.values()) route.sign = 1;
+        [...openRoutes.values()].forEach((route, index) => { route.sign = wide.matches && index ? -1 : 1; });
         if (!wide.matches && filter !== 'all' && filter !== 'job' && !shown(filter)) filter = 'all';
         render();
       });
@@ -1943,7 +2029,10 @@ const Roadmap = (() => {
         closeSheet();
       });
       $('rmPlanDrawer').addEventListener('close', () => {
-        if (!$('rmPlanDrawer').open) plannerPanel = '';
+        if (!$('rmPlanDrawer').open) {
+          plannerPanel = '';
+          render();
+        }
       });
       $('rmView').addEventListener('keydown', (e) => {
         if (e.target.closest('dialog')) {
@@ -1953,7 +2042,7 @@ const Roadmap = (() => {
         const target = e.target.closest('[data-node], .rm-orbs button');
         if (!target) return;
         const id = target.closest('[data-river-node]').dataset.riverNode;
-        if (!binary(byId[id])) return;
+        if (!binary(byId[id]) || target.closest('.quiet-node')) return;
         if (e.key === 'Escape' && picker === id) {
           picker = '';
           render();
@@ -2001,17 +2090,32 @@ const Roadmap = (() => {
           render();
           return;
         }
-        if (d.open) return showSheet(d.open);
-        if (d.filter || d.bud) {
-          if (!on(d.filter || d.bud)) {
-            if (d.filter === 'ms' || d.filter === 'af') showPlanner(d.filter === 'ms' ? 'rmMs' : 'rmDefence');
-            return;
-          }
-          encountered.add(d.filter || d.bud);
-          return positionChange(d.filter || d.bud);
+        if (d.open) {
+          if ($('rmPlanDrawer').open) $('rmPlanDrawer').close();
+          return showSheet(d.open);
         }
+        if (d.viewMode) return switchView(d.viewMode);
+        if ('dsa' in d) {
+          showTab('learning');
+          $('learningSprint')?.scrollIntoView({ block: 'start' });
+          return;
+        }
+        if (d.band) {
+          expandedBand = expandedBand === d.band ? '' : d.band;
+          render();
+          $('rmBands').querySelector(`[data-band="${d.band}"]`).focus({ preventScroll: true });
+          return;
+        }
+        if (d.expandRoute) {
+          if (expandedRoutes.has(d.expandRoute)) expandedRoutes.delete(d.expandRoute);
+          else expandedRoutes.add(d.expandRoute);
+          render();
+          $('rmBands').querySelector(`[data-expand-route="${d.expandRoute}"]`)?.focus({ preventScroll: true });
+          return;
+        }
+        if (d.filter || d.bud) return positionChange(d.filter || d.bud, !!d.filter);
         if (d.node) {
-          if (!binary(byId[d.node])) return showSheet(d.node);
+          if (!binary(byId[d.node]) || b.closest('.quiet-node')) return showSheet(d.node);
           picker = picker === d.node ? '' : d.node;
           render();
           return;
@@ -2033,7 +2137,7 @@ const Roadmap = (() => {
         const el = e.target;
         if (el.dataset.field && el.validity.valid) {
           store(el.dataset.field, el.type === 'checkbox' ? (el.checked ? 'yes' : '') : el.value);
-          if (el.dataset.field.endsWith(':target') && plannerPanel === 'rmGrades') updateForecast();
+          if (el.dataset.field.endsWith(':target') && el.closest('#rmGrades')) updateForecast();
         }
       });
       $('rmView').addEventListener('change', (e) => {

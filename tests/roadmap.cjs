@@ -16,7 +16,8 @@ function visit(id, ancestors = []) {
   assert(index.has(id), 'Missing ' + id);
   assert(!ancestors.includes(id), 'Cycle at ' + id);
   visited.add(id);
-  const { next, via } = index.get(id);
+  const { next, via, requiresYes } = index.get(id);
+  if (requiresYes) assert.equal(index.get(requiresYes)?.type, 'decision');
   if (via) visit(via, [...ancestors, id]);
   if (!next) return assert(id.startsWith('o_') && ancestors.includes('d_final'));
   const targets = typeof next === 'string' ? [next] : Object.values(next);
@@ -26,6 +27,7 @@ visit('start');
 roots.forEach((id) => visit(id));
 for (const fork of forks) {
   assert(visited.has(fork.from));
+  if (fork.trunkTo) assert(index.has(fork.trunkTo));
   visit(fork.to);
 }
 assert.equal(visited.size, nodes.length);
@@ -44,23 +46,20 @@ const triggers = {
   d_mtech: 'gate_apply',
   d_cat: 'cat28',
   d_mba: 'cat_pi',
-  d_af_a: 'af_exam_a',
-  d_afsb_a: 'afsb_a',
-  d_af_b: 'af_exam_b',
-  d_afsb_b: 'afsb_b',
 };
 Object.assign(triggers, {
   research_result: 'research_writeup',
-  def_afcat_merit_a: 'd_afsb_a',
-  def_afcat_merit_b: 'd_afsb_b',
 });
-for (const entry of ['tgc', 'cds', 'ssc', 'navy']) {
+for (const entry of ['tgc', 'cds', 'ssc', 'navy', 'afcat_a', 'afcat_b']) {
   for (const [result, source] of [
     ['result', 'exam'],
     ['fit', 'board'],
     ['merit', 'fit'],
   ])
-    triggers['def_' + entry + '_' + result] = 'def_' + entry + '_' + source;
+    if (entry.startsWith('afcat')) {
+      const suffix = entry.slice(-1);
+      triggers[`def_afcat_${result}_${suffix}`] = `def_afcat_${source}_${suffix}`;
+    } else triggers['def_' + entry + '_' + result] = 'def_' + entry + '_' + source;
 }
 for (const node of nodes) {
   assert(
@@ -76,6 +75,22 @@ for (const node of nodes) {
     node.id + ' precedes ' + trigger.id,
   );
 }
+
+const retired = ['af_apply_a', 'af_exam_a', 'd_af_a', 'afsb_a', 'd_afsb_a',
+  'af_apply_b', 'af_exam_b', 'd_af_b', 'afsb_b', 'd_afsb_b'];
+for (const id of retired) assert(!index.has(id));
+for (const node of nodes.filter(node => node.board)) assert.equal(node.via, 'def_ssb');
+for (const node of nodes.filter(node => /^sem[4-8]_result$/.test(node.id))) {
+  assert.equal(node.type, 'info');
+  assert.equal(node.next, 'closed');
+}
+const counts = Object.keys(Roadmap.data.lanes).map(lane => {
+  const route = nodes.filter(node => node.lane === lane);
+  console.log(lane + ' · ' + route.map(node => node.id).join(', '));
+  return { lane, exams: route.filter(node => node.type === 'exam').length,
+    decisions: route.filter(node => node.type === 'decision').length };
+});
+console.table(counts);
 
 const sheets = new Map();
 function sheet() {

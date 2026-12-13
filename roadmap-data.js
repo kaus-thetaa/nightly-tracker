@@ -315,16 +315,56 @@ const RoadmapData = (() => {
       'Draft write-up|Review with adviser',
     ],
   ];
+  const calendar = {
+    first: '2026-12',
+    after: '2029-06',
+    even: [1, 5],
+    odd: [8, 11],
+    firstSemester: 4,
+    examWeeks: 3,
+    resultWeeks: [2, 3],
+  };
+  const offsetDate = (date, days) => iso(new Date(Date.parse(date) + days * 86400000));
+  const collegeEvents = Array.from({ length: 5 }, (_, index) => {
+    const semester = calendar.firstSemester + index;
+    const year = Number(calendar.first.slice(0, 4)) + 1 + Math.floor(index / 2);
+    const [startMonth, endMonth] = semester % 2 === 0 ? calendar.even : calendar.odd;
+    const inMonth = month => year + '-' + String(month).padStart(2, '0');
+    const end = lastDay(inMonth(endMonth));
+    const add = (kind, type, start, end, title, detail, checklist) =>
+      job(
+        'sem' + semester + '_' + kind, type, start, end, 'Sem ' + semester + ' ' + title,
+        detail, checklist, 'closed', { semester, dateStatus: 'projected', college: kind },
+      );
+    const revision = 'Revision plan|Past papers';
+    const exams = semester === 8
+      ? [add(
+          'viva', 'exam', inMonth(endMonth), end, 'project evaluation',
+          'Project semester, graded out of 400. Confirm your viva and assessment dates with the department.',
+          'Revision plan|Review project materials',
+        )]
+      : [
+          add(
+            'mid', 'exam', inMonth(startMonth + 2), inMonth(startMonth + 2), 'mid-sems',
+            'Projected about eight weeks into the semester. Check the academic calendar.', revision,
+          ),
+          add(
+            'end', 'exam', offsetDate(end, 1 - calendar.examWeeks * 7), end, 'end-sems',
+            'Projected for the last three weeks of the semester. Check the academic calendar.', revision,
+          ),
+        ];
+    return [
+      ...exams,
+      add(
+        'result', 'info', offsetDate(end, calendar.resultWeeks[0] * 7),
+        offsetDate(end, calendar.resultWeeks[1] * 7), 'results',
+        'Enter official marks in the CGPA planner when released. This node displays your semester SGPA.',
+        'Check results notice|Update CGPA planner',
+      ),
+    ];
+  }).flat();
   const ROADMAP = {
-    calendar: {
-      first: '2026-12',
-      after: '2029-06',
-      even: [1, 5],
-      odd: [8, 11],
-      firstSemester: 4,
-      examWeeks: 3,
-      resultWeeks: [2, 3],
-    },
+    calendar,
     lanes: {
       ms: { name: 'MS', color: '#66d8c1', icon: 'M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5' },
       gate: {
@@ -353,20 +393,26 @@ const RoadmapData = (() => {
       { from: 'start', to: 'research_contact' },
       { from: 'j_apply28', to: 'ms_profile' },
       { from: 'j_apply28', to: 'gate28_reg' },
-      { from: 'j_apply28', to: 'af_standards', date: '2028-01-01', trunkTo: 'd_intern28' },
+      { from: 'j_apply28', to: 'af_standards', date: '2027-10-01', trunkTo: 'd_intern28' },
       { from: 'd_intern28', to: 'cat_prep', date: '2028-05-31', trunkTo: 'd_cgpa6' },
     ],
-    roots: [
-      'd_cgpa6',
-      'j_project8',
-      'af_later',
-      'def_tgc_apply',
-      'def_cds_apply',
-      'def_ssc_apply',
-      'def_navy_apply',
-      'research_result',
-    ],
+    roots: [],
     nodes: [
+      ...collegeEvents,
+      ms('ms_gate_use','info','2028-03-31','2028-03-31','GATE score can replace GRE for TUM and NUS',
+        'Use a qualifying GATE CS score for TUM or NUS where accepted. The GATE score remains valid for three years; verify programme rules.',
+        'Save the scorecard|Check each programme’s rule','gate_apply',{requiresYes:'d_gate28'}),
+      ms('ms_nus_check','task','2028-08','2028-08','Look up NUS application window and deadline',
+        'Verify the official intake and update your deadlines.','Check the NUS admission page','ms_apply',{link:MS_PROGRAMMES.find(entry=>entry.id==='nus').link}),
+      ms('ms_eth_check','task','2028-08','2028-08','Look up ETH Zurich deadline and requirements',
+        'Verify the official application window and update your checklist.','Check the ETH admission page','ms_apply',{link:MS_PROGRAMMES.find(entry=>entry.id==='eth').link}),
+      af('def_sem5_overlap','info','2027-10','2027-10','Sem 5 · Defence preparation overlap',
+        'Reserve preparation time around Sem 5 mid-sems. There is no projected Defence sitting in Sem 5.',
+        'Plan preparation around mid-sems','closed'),
+      af('def_sem7_overlap','info','2028-11','2028-11','Sem 7 · Defence selection overlap',
+        'AFSB A and the TGC shortlist window may overlap Sem 7 end-sems. Confirm the official dates.',
+        'Check board dates|Protect revision time','closed'),
+
       job(
         'start',
         'task',
@@ -675,7 +721,7 @@ const RoadmapData = (() => {
         'Hold GATE score',
         'Valid for three years, including 2029 admission.',
         'Save scorecard',
-        'gate_apply',
+        'ms_gate_use',
       ),
       gate(
         'gate29_reg',
@@ -788,108 +834,31 @@ const RoadmapData = (() => {
         'Check medical standards (eyesight etc.)',
         'Check the current branch-specific medical standards, including eyesight.',
         'Review official standards',
-        'af_apply_a',
+        'def_afcat_apply_a',
       ),
-      af(
-        'af_apply_a',
-        'task',
-        '2028-06',
-        '2028-06',
-        'Apply for AFCAT · A',
-        'Two cycles run each year. Cycle 02/2026 allowed final-year students with no backlogs. Check the new notice.',
-        'Verify eligibility|Submit application',
-        'af_exam_a',
-      ),
-      af(
-        'af_exam_a',
-        'exam',
-        '2028-08',
-        '2028-08',
-        'AFCAT · attempt A',
-        'Plan for an August sitting at the start of Sem 7.',
-        'Check admit card',
-        'd_af_a',
-      ),
-      af(
-        'd_af_a',
-        'decision',
-        '2028-09',
-        '2028-09',
-        'Attempt A cleared?',
-        'Check the written result and board instructions.',
-        'Read result',
-        branch('afsb_a', 'af_apply_b'),
-      ),
-      af(
-        'afsb_a',
-        'exam',
-        '2028-10',
-        '2028-11',
-        'AFSB · attempt A',
-        'Allow time for the interview and selection board during Sem 7.',
-        'Choose board date|Gather documents',
-        'd_afsb_a',
-      ),
-      af(
-        'd_afsb_a',
-        'decision',
-        '2028-12',
-        '2028-12',
-        'AFSB A: recommended and medically fit?',
-        'Projected July 2029 course. Plan for no backlogs and degree proof by May 2029.',
-        'Check medical clearance|Confirm merit list',
-        branch('def_afcat_merit_a', 'af_apply_b'),
-      ),
-      af(
-        'af_apply_b',
-        'task',
-        '2028-12',
-        '2028-12',
-        'Apply for AFCAT · B',
-        'Register for the next cycle. Cycle 01/2027 had a 31 January 2027 exam for a January 2028 course.',
-        'Read cycle notice|Submit application',
-        'af_exam_b',
-      ),
-      af(
-        'af_exam_b',
-        'exam',
-        '2029-01',
-        '2029-02',
-        'AFCAT · attempt B',
-        'Plan for the January–February written exam.',
-        'Confirm exam slot',
-        'd_af_b',
-      ),
-      af(
-        'd_af_b',
-        'decision',
-        '2029-03',
-        '2029-03',
-        'Attempt B cleared?',
-        'Review your written result.',
-        'Check result',
-        branch('afsb_b'),
-      ),
-      af(
-        'afsb_b',
-        'exam',
-        '2029-04',
-        '2029-05',
-        'AFSB · attempt B',
-        'Reserve a provisional board window and update it when called.',
-        'Confirm board date',
-        'd_afsb_b',
-      ),
-      af(
-        'd_afsb_b',
-        'decision',
-        '2029-06',
-        '2029-06',
-        'AFSB B: recommended and medically fit?',
-        'Check recommendation, medical fitness and merit for the projected January 2030 course.',
-        'Confirm merit list',
-        branch('def_afcat_merit_b'),
-      ),
+      ...[
+        ['a','2028-06','2028-08','2028-08','2028-09','2028-10','2028-11','2028-12','2029-06'],
+        ['b','2028-12','2029-01','2029-02','2029-03','2029-04','2029-05','2029-06','2029-12'],
+      ].flatMap(([cycle,apply,examStart,examEnd,result,boardStart,boardEnd,fit,merit])=>{
+        const suffix=' · '+cycle.toUpperCase();
+        const id=step=>'def_afcat_'+step+'_'+cycle;
+        const options={entry:'afcat'};
+        return [
+          af(id('apply'),'task',apply,apply,'Apply for AFCAT'+suffix,
+            'Check the projected notification, backlog rules and degree deadline.','Verify eligibility|Submit application',id('exam'),options),
+          af(id('exam'),'exam',examStart,examEnd,'AFCAT written exam'+suffix,
+            'Projected written exam window.','Check admit card',id('result'),options),
+          af(id('result'),'decision',result,result,'AFCAT result: invited to AFSB?'+suffix,
+            'Record the written result and board call.','Read result',branch(id('board')),options),
+          af(id('board'),'exam',boardStart,boardEnd,'AFSB'+suffix,
+            'Allow about five days for the shared SSB / AFSB process.','Choose board date|Gather documents',id('fit'),{...options,board:true}),
+          af(id('fit'),'decision',fit,fit,'AFSB: recommended and medically fit?'+suffix,
+            'Record the board and medical result.','Check medical clearance',branch(id('merit')),options),
+          af(id('merit'),'decision',merit,merit,'AFCAT merit: selected?'+suffix,
+            'Record the official merit result before confirming a commission.','Verify joining instructions',
+            branch('d_final'),{...options,success:'defence'}),
+        ];
+      }),
       ...RESEARCH.map(([id, start, end, title, detail, checklist], i) =>
         make(id, 'research', 'task', start, end, title, detail, checklist, RESEARCH[i + 1]?.[0] || 'closed'),
       ),
@@ -923,7 +892,7 @@ const RoadmapData = (() => {
         'Check the next June and December notices after graduation.',
         'Review degree-proof and age requirements',
         'closed',
-        { entry: 'afcat' },
+        { entry: 'afcat', later: true },
       ),
       af(
         'def_ssb',
@@ -935,28 +904,6 @@ const RoadmapData = (() => {
         'Read call letter|Prepare documents|Reserve travel and five days',
         'closed',
         { panels: 'rmDefence' },
-      ),
-      af(
-        'def_afcat_merit_a',
-        'decision',
-        '2029-06',
-        '2029-06',
-        'AFCAT A merit: selected?',
-        'Record the official merit result after the board and medical check.',
-        'Verify joining instructions',
-        branch('d_final'),
-        { success: 'defence', entry: 'afcat' },
-      ),
-      af(
-        'def_afcat_merit_b',
-        'decision',
-        '2029-12',
-        '2029-12',
-        'AFCAT B merit: selected?',
-        'Record the official merit result after the board and medical check.',
-        'Verify joining instructions',
-        branch('d_final'),
-        { success: 'defence', entry: 'afcat' },
       ),
       ...[
         ['tgc', '2028-09', '2028-11', '2028-12', '2029-02', '2029-03', '2029-06', false],
@@ -1029,6 +976,11 @@ const RoadmapData = (() => {
             branch('d_final'),
             { success: 'defence' },
           ),
+          def(
+            'later','task',offsetDate(lastDay(merit),1),'Later '+info.name+' cycles',
+            'See projected application windows from your age and the reference cycle.',
+            'Check the next notice','closed',{later:true},
+          ),
         ];
       }),
       job(
@@ -1075,9 +1027,20 @@ const RoadmapData = (() => {
 
   for (const node of ROADMAP.nodes) {
     if (/^(?:af_|afsb_|d_af)/.test(node.id)) node.entry = 'afcat';
-    if (node.id.startsWith('afsb_')) node.board = true;
     if (node.board) node.via = 'def_ssb';
   }
+
+  ROADMAP.forks.push(
+    ...collegeEvents.map(node => ({ from: 'start', to: node.id, auxiliary: true })),
+    ...['d_cgpa6', 'j_project8'].map(to => ({ from: 'start', to, auxiliary: true })),
+    { from: 'research_writeup', to: 'research_result', auxiliary: true },
+    ...['def_afcat_apply_b','af_later','def_tgc_apply','def_cds_apply','def_ssc_apply','def_navy_apply',
+      'def_sem5_overlap','def_sem7_overlap'].map(to=>({from:'af_standards',to,auxiliary:true})),
+    ...['tgc','cds','ssc','navy'].map(entry => ({
+      from: 'def_' + entry + '_merit', to: 'def_' + entry + '_later', auxiliary: true,
+    })),
+    ...['ms_nus_check', 'ms_eth_check'].map(to => ({ from: 'ms_profile', to, auxiliary: true, supporting: true })),
+  );
 
   return {
     ROADMAP,

@@ -26,7 +26,7 @@ const routes = ['ms', 'gate', 'cat', 'af', 'research'];
       await page.goto(base + '#roadmap');
       await page.evaluate(() => document.fonts.ready);
       const click = (selector) => page.locator(selector).first().click();
-      const route = (lane) => click(`#rmFilters [data-filter="${lane}"]`);
+      const route = (lane) => click(`[data-bud="${lane}"]`);
       const settle = () =>
         page.evaluate(
           () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
@@ -42,7 +42,7 @@ const routes = ['ms', 'gate', 'cat', 'af', 'research'];
         const result = await page.evaluate(() => {
           const svg = document.querySelector('#rmEdges'),
             bounds = svg.getBoundingClientRect();
-          const rects = [...document.querySelectorAll('.rm-node:not([hidden]) .rm-label')].map((el) => {
+          const rects = [...document.querySelectorAll('.rm-node:not([hidden]):not(.quiet-node) .rm-label')].map((el) => {
             const { left, right, top, bottom } = el.getBoundingClientRect();
             const node = el.closest('article');
             const dot = node.querySelector('.rm-glyph').getBoundingClientRect();
@@ -148,8 +148,7 @@ const routes = ['ms', 'gate', 'cat', 'af', 'research'];
       for (const first of routes) {
         await route(first);
         await check(first);
-        if (width >= 900)
-          for (const second of routes.filter((r) => r !== first)) {
+        for (const second of routes.filter((r) => r !== first)) {
             await route(second);
             await check(first + ' + ' + second);
             await route(second);
@@ -161,9 +160,11 @@ const routes = ['ms', 'gate', 'cat', 'af', 'research'];
       await shot('one-route');
       await route('gate');
       await page.locator('[data-bud=gate]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
-      await shot(width >= 900 ? 'two-routes' : 'route-replaced');
+      await shot('two-routes');
       const opened = await page.locator('.rm-bud[aria-expanded=true]').count();
-      assert.equal(opened, width >= 900 ? 2 : 1);
+      assert.equal(opened, 2);
+      await click('[data-view-mode=full]');
+      await check('full');
       const decision = page.locator('[data-node=d_intern27]');
       await decision.focus();
       await page.keyboard.press('ArrowLeft');
@@ -181,7 +182,7 @@ const routes = ['ms', 'gate', 'cat', 'af', 'research'];
       if (width === 1280) {
         const nodes = await page.evaluate(() =>
           Roadmap.data.nodes
-            .filter((n) => n.id !== 'research_result')
+            .filter((n) => !['research_result', 'ms_gate_use'].includes(n.id))
             .map((n) => ({
               id: n.id,
               lane: n.lane,
