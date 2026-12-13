@@ -95,7 +95,9 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       assert((await el('#rm-' + n.id).innerText()).includes('projected'));
     assert.equal(await el('#rm-ms_gre .amber').count(), 0);
     // Lock reachable upstream choices, try both branches, and reset between routes.
-    for (const n of nodes.filter((n) => n.type === 'decision' && !n.review && n.id !== 'd_final')) {
+    for (const n of nodes.filter(
+      (n) => n.type === 'decision' && !['d_final', 'research_result'].includes(n.id),
+    )) {
       assert(await live(n.id), n.id + ' initially reachable');
       for (const v of ['yes', 'no']) {
         await answer(n.id, v);
@@ -144,34 +146,35 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
       ['d_mba', 'yes'],
       ['d_af_a', 'yes'],
       ['d_afsb_a', 'yes'],
+      ['def_afcat_merit_a', 'yes'],
     ])
       await answer(id, v);
-    for (const v of ['job', 'ms', 'mtech', 'mba', 'iaf']) {
+    for (const v of ['job', 'ms', 'mtech', 'mba', 'defence']) {
       await answer('d_final', v);
       assert(await live('o_' + v));
     }
     await click('[data-planner=rmGrades]');
-    for (const i of [1, 2, 3]) await fill('sgpa.' + i, '7.0');
+    for (const i of [1, 2, 3]) await fill('cgpa:s' + i + ':actual', '7.0');
     assert.match(await el('.rm-stats').innerText(), /8\.88/);
     assert.match(await el('.rm-stats').innerText(), /8\.60/);
     await click('#rmPlanClose');
     await click('[data-planner=rmLines]');
-    await fill('line.cgpa', '9.0');
+    await fill('prof:cgpa', '9.0');
     await click('#rmPlanClose');
     await click('[data-planner=rmGrades]');
-    assert.match(await el('.rm-stats').innerText(), /10\.20 · not reachable/);
+    assert.match(await el('.rm-goals-list').first().innerText(), /Not reachable · needs 10\.200/);
     await click('#rmPlanClose');
     await click('[data-planner=rmLines]');
-    await fill('line.cgpa', '8');
+    await fill('prof:cgpa', '8');
     await click('#rmPlanClose');
     await click('[data-planner=rmGrades]');
-    await fill('sgpa.4', '10');
+    await fill('cgpa:s4:actual', '10');
     await click('#rmPlanClose');
     await pick('d_cgpa4');
     assert.equal(await el('#rm-d_cgpa4 [data-value=no]').getAttribute('aria-pressed'), 'true');
     await click('[data-planner=rmGrades]');
-    await fill('credits.4', '30');
-    for (const i of [1, 2, 3]) await fill('credits.' + i, '10');
+    await fill('cgpa:s4:credits', '30');
+    for (const i of [1, 2, 3]) await fill('cgpa:s' + i + ':credits', '10');
     await click('#rmPlanClose');
     await pick('d_cgpa4');
     assert.equal(await el('#rm-d_cgpa4 [data-value=yes]').getAttribute('aria-pressed'), 'true');
@@ -197,6 +200,38 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
     assert(await live('ms_gre'));
     await click('#rmLines [data-lane=ms]');
     assert(await live('ms_gre'));
+    await click('#rmPlanClose');
+    assert.equal(await el('#rm-research_result').count(), 0);
+    await openNode('research_writeup');
+    await field('prof:research-submitted').check();
+    await fill('prof:research-result', '2027-08-01');
+    await click('#rmClose');
+    await openNode('research_result');
+    assert.match(await el('#rmSheetTitle').innerText(), /Paper result/);
+    await click('#rmClose');
+    await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+05:30'));
+    await route('today');
+    await el('#todayPlan').evaluate((el) => (el.open = true));
+    assert.match(await el('#todayPlan').innerText(), /Day 1/);
+    await el('[data-plan-field="dsa:217"]').check();
+    await page.clock.setFixedTime(new Date('2026-12-20T12:00:00+05:30'));
+    await route('today');
+    assert.match(await el('#todayPlan').innerText(), /Day 6/);
+    assert.match(await el('#todayPlan').innerText(), /Carried over/);
+    await page.clock.setFixedTime(new Date('2027-01-02T12:00:00+05:30'));
+    await route('today');
+    assert.match(await el('#todayPlan').innerText(), /Sprint summary/);
+    await route('roadmap');
+    await click('[data-planner=rmGrades]');
+    await fill('cgpa:s4:target', '8.5');
+    await click('#rmPlanClose');
+    await click('[data-planner=rmMs]');
+    await click('[data-entry="ms:tum"] summary');
+    await field('ms:tum').selectOption('Applied');
+    await click('#rmPlanClose');
+    await click('[data-planner=rmDefence]');
+    await click('[data-entry="def:afcat"] summary');
+    assert.match(await el('[data-entry="def:afcat"]').innerText(), /Not open to you yet/);
     await click('#rmPlanClose');
     const before = await state();
     await click('#rmWhat');
@@ -253,6 +288,8 @@ const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await page.waitForFunction(() => document.querySelector('#rmStatus').textContent.includes('Synced'));
     assert(requests[0].length > 0);
+    for (const id of ['dsa:217', 'cgpa:s4:target', 'ms:tum'])
+      assert(requests[0].some((row) => row.id === id));
     assert.deepEqual(requests[0], requests[1]);
     await context.setOffline(true);
     await openNode('ms_gre');

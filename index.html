@@ -2710,6 +2710,7 @@
       </nav>
       <!-- TODAY -->
       <div class="view" data-view="today">
+        <details class="card plan-today" id="todayPlan"><summary>Plan</summary><div id="todayPlanBody"></div></details>
         <div class="top">
           <div class="txt">
             <h1 id="title">Tonight</h1>
@@ -3170,6 +3171,7 @@
         <section class="career-intro">
           <h1>Learning</h1>
         </section>
+        <section class="card roadmap-integration" id="learningSprint" aria-label="DSA sprint"></section>
         <div class="career-summary" id="learningSummary" aria-live="polite"></div>
         <section class="block">
           <div class="sec-head"><h2>Milestones</h2><span id="learningCount"></span></div>
@@ -3494,6 +3496,7 @@
         </div>
       </nav>
 
+    <script src="roadmap-data.js"></script>
     <script src="roadmap.js"></script>
     <script>
 
@@ -5744,6 +5747,7 @@
       }
       function render() {
         renderMedicine();
+        Roadmap.renderPlan();
         openEveningWin();
         $("backupHint").hidden = configured() || !!lsRead("nt_backup_dismissed", false);
         const d = parse(sel),
@@ -6708,6 +6712,7 @@
         renderMini();
         window.scrollTo(0, 0);
         if (name === "roadmap") Roadmap.open();
+        if (name === "today" || name === "learning") Roadmap.activatePlan();
       }
       window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "today"));
       let calMode = "WEEK",

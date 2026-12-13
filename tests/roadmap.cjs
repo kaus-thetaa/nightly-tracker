@@ -3,7 +3,11 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const load = (file) => fs.readFileSync(file, 'utf8');
-const { nodes, forks } = vm.runInNewContext(load('roadmap.js') + '\nRoadmap.data');
+const contextData = vm.runInNewContext(
+  load('roadmap-data.js') + '\n' + load('roadmap.js') + '\n({Roadmap, RoadmapData})',
+);
+const { Roadmap, RoadmapData } = contextData;
+const { nodes, forks, roots } = Roadmap.data;
 const index = new Map(nodes.map((n) => [n.id, n]));
 assert.equal(index.size, nodes.length);
 const visited = new Set();
@@ -12,13 +16,14 @@ function visit(id, ancestors = []) {
   assert(index.has(id), 'Missing ' + id);
   assert(!ancestors.includes(id), 'Cycle at ' + id);
   visited.add(id);
-  const { next } = index.get(id);
+  const { next, via } = index.get(id);
+  if (via) visit(via, [...ancestors, id]);
   if (!next) return assert(id.startsWith('o_') && ancestors.includes('d_final'));
   const targets = typeof next === 'string' ? [next] : Object.values(next);
   for (const target of targets) visit(target, [...ancestors, id]);
 }
 visit('start');
-visit('d_cgpa6');
+roots.forEach((id) => visit(id));
 for (const fork of forks) {
   assert(visited.has(fork.from));
   visit(fork.to);
@@ -44,6 +49,19 @@ const triggers = {
   d_af_b: 'af_exam_b',
   d_afsb_b: 'afsb_b',
 };
+Object.assign(triggers, {
+  research_result: 'research_writeup',
+  def_afcat_merit_a: 'd_afsb_a',
+  def_afcat_merit_b: 'd_afsb_b',
+});
+for (const entry of ['tgc', 'cds', 'ssc', 'navy']) {
+  for (const [result, source] of [
+    ['result', 'exam'],
+    ['fit', 'board'],
+    ['merit', 'fit'],
+  ])
+    triggers['def_' + entry + '_' + result] = 'def_' + entry + '_' + source;
+}
 for (const node of nodes) {
   assert(
     !/should (?:i|you) (?:take|sit|keep)|keep this route|take this exam/i.test(
@@ -131,3 +149,53 @@ assert.equal(send([]).length, 2);
 console.log(
   nodes.length + ' nodes reachable; all branches terminate; two-device merge, validation, and reset passed.',
 );
+
+// Fixtures are synthetic inputs, never planner defaults.
+const readPreset =
+  (label) =>
+  (id, fallback = '') => {
+    const [, sem, field] = id.split(':');
+    if (field === 'actual' && +sem.slice(1) <= 3) return '7.33';
+    if (field === 'target') return String(RoadmapData.CGPA_PRESETS[label][+sem.slice(1) - 4]);
+    return fallback;
+  };
+const steady = Roadmap.grades(8, readPreset('Steady'));
+const push = Roadmap.grades(8, readPreset('Push'));
+assert.equal(steady.predicted.toFixed(2), '8.25');
+assert.equal(push.predicted.toFixed(2), '8.37');
+assert.equal(push.neededFor(8.5).toFixed(1), '9.2');
+assert.equal(push.neededFor(9).toFixed(3), '10.002');
+assert.equal(push.steps.findIndex((x) => x >= 8) + 1, 6);
+assert.equal(Roadmap.percentage('(CGPA - 0.5) * 10', 8.5), 80);
+assert.equal(Roadmap.percentage('window.alert(1)', 8.5), null);
+const blank = () => '';
+assert.equal(Roadmap.sprint('2026-12-14', blank).phase, 'preview');
+assert.equal(Roadmap.sprint('2026-12-15', blank).items.length, 6);
+assert.equal(Roadmap.sprint('2026-12-20', blank).items.length, 36);
+assert.equal(Roadmap.sprint('2027-01-02', blank).phase, 'summary');
+for (const entry of RoadmapData.DEFENCE_ENTRIES) {
+  const fixture = '2007-01-02';
+  for (const { track, dates } of Roadmap.projectedAttempts(entry, fixture, '2028-01-01')) {
+    const [, min, max] = entry.ages.find((rule) => rule[0] === track);
+    for (const date of dates) {
+      const year = +date.slice(0, 4),
+        month = +date.slice(5, 7);
+      const [, course, offset] = entry.cycles.find((cycle) => cycle[0] === month);
+      const age = year + offset - 2007 - (course === 1 ? 1 : 0);
+      assert(date >= entry.first && age >= min && age < max);
+    }
+  }
+}
+for (const [id, value] of [
+  ['dsa:217', '2026-12-15'],
+  ['cgpa:s4:target', '8.5'],
+  ['ms:tum', 'Applied'],
+  ['def:navy', 'Tracking'],
+]) {
+  send([row(value, 60, id)]);
+  assert.deepEqual(
+    send([row('stale', 59, id)]).find((r) => r.id === id),
+    row(value, 60, id),
+  );
+}
+console.log('Sprint dates, weighted CGPA forecasts, age windows and integration sync prefixes passed.');

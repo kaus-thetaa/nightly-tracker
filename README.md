@@ -44,6 +44,10 @@ The script creates `days`, `weeks`, and `config` as needed. Sheet sync covers ch
 4. Open **More → Setup → Save and sync** on a device with existing check-ins to send its saved data. The script adds the `extra` column for custom habit ticks at the end of the `days` sheet. Keep the existing columns in order.
 5. Open **Plan → Roadmap** on each device. The updated deployment creates the roadmap sheet and merges each edited field by timestamp. If the view asks you to redeploy, local edits stay queued until the updated script responds.
 
+The integration uses the existing `roadmap` action for sprint ticks, CGPA fields, profile fields, and MS and Defence entries. Redeploy the current Apps Script as a new version of the **existing** deployment to sync these fields. The URL and token stay the same. Older deployments leave new fields queued locally.
+
+**Today → Plan** shows the sprint and dated checklist items. **Plan → Learning** provides the full sprint and filters. **Plan → Roadmap** has drawers for CGPA, My lines, MS programmes and Defence entries. Use **More → Backup** to export or restore your local state. Change public planning dates and requirements in `roadmap-data.js`.
+
 ## Using Roadmap
 
 Open **Plan → Roadmap** to jump to the current date. Use **CGPA planner** and **My lines** above the map to set grades, credits, targets, and active backups. Tap a card for its checklist, dates, source, and notes. Tap a selected answer again to clear it. **What-if mode** previews changes until you exit. Future exam dates are projected. Enter an override and select **Date confirmed** when you have your slot.

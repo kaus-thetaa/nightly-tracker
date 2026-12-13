@@ -79,7 +79,7 @@ function syncRoadmap_(entries) {
   const count = sh.getLastRow() - 1;
   const rows = count ? sh.getRange(2, 1, count, 3).getValues() : [];
   const indexes = new Map(rows.map((row, i) => [row[0], i]));
-  const idPattern = /^(?:(?:note|answer|date|confirmed)\.[a-z][a-z0-9_]{0,47}|tick\.[a-z][a-z0-9_]{0,47}\.\d{1,2}|lane\.(?:ms|gate|cat|af)|(?:sgpa|credits)\.[1-8]|line\.(?:cgpa|package|dob))$/;
+  const idPattern = /^(?:(?:note|answer|date|confirmed)\.[a-z][a-z0-9_]{0,47}|tick\.[a-z][a-z0-9_]{0,47}\.\d{1,2}|lane\.(?:ms|gate|cat|af|research)|dsa:\d{1,4}(?::redo)?|cgpa:s[1-8]:(?:credits|actual|target)|prof:(?:dob|cgpa|package|conversion|goal|research-result|research-submitted)|(?:ms|def):[a-z]{2,14}(?::(?:status|funding|date|confirmed|tick\d{1,2}))?|(?:sgpa|credits)\.[1-8]|line\.(?:cgpa|package|dob))$/;
   let changed = false;
   (Array.isArray(entries) ? entries : []).forEach(entry => {
     if (!entry || typeof entry.id !== 'string' || !idPattern.test(entry.id) ||

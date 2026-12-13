@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const base = process.env.TRACKER_URL || 'http://127.0.0.1:8765/';
-const routes = ['ms', 'gate', 'cat', 'af'];
+const routes = ['ms', 'gate', 'cat', 'af', 'research'];
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
@@ -125,11 +125,13 @@ const routes = ['ms', 'gate', 'cat', 'af'];
       await click('[data-exit]');
       if (width === 1280) {
         const nodes = await page.evaluate(() =>
-          Roadmap.data.nodes.map((n) => ({
-            id: n.id,
-            lane: n.lane,
-            binary: n.type === 'decision' && !n.review && n.id !== 'd_final',
-          })),
+          Roadmap.data.nodes
+            .filter((n) => n.id !== 'research_result')
+            .map((n) => ({
+              id: n.id,
+              lane: n.lane,
+              binary: n.type === 'decision' && !n.review && n.id !== 'd_final',
+            })),
         );
         for (const node of nodes) {
           const target = page.locator(`[data-node="${node.id}"]`);
