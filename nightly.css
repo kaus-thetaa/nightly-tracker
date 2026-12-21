@@ -113,7 +113,7 @@ button:disabled { cursor: default; }
 .top {
   position: relative;
   isolation: isolate;
-  background: #1e2025 url(dusk.svg) center/cover no-repeat;
+  background: #1e2025 url(home.gif) center/cover no-repeat;
   padding: 22px 44px 26px 34px;
   min-height: 202px;
   border-color: #fff1d923;
@@ -311,7 +311,7 @@ button:disabled { cursor: default; }
     padding: 12px 14px 18px;
     min-height: 166px;
     background-position: 71% center;
-    background-image: radial-gradient(ellipse 66% 66% at 0 58%, #17181bf2 15%, #17181bc9 65%, transparent 94%),url(dusk.svg);
+    background-image: radial-gradient(ellipse 66% 66% at 0 58%, #17181bf2 15%, #17181bc9 65%, transparent 94%),url(home.gif);
   }
   .ring { width: 74px; height: 74px; }
   .ring b { font-size: 17px; padding-bottom: 13px; }
