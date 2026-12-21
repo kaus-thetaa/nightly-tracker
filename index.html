@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#181818" />
     <meta name="color-scheme" content="dark" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="icon.svg" />
@@ -21,28 +21,29 @@
 
       /* ---------- 1. Tokens and reset ---------- */
       :root {
-        --bg: #000;
-        --surface: #0d0d10;
-        --surface-2: #141418;
-        --surface-3: #1c1c22;
-        --line: rgba(255, 255, 255, 0.07);
-        --line-strong: rgba(255, 255, 255, 0.14);
-        --fg: #f4f3f7;
-        --muted: #9a99a6;
-        --dim: #a4a2af;
+        --bg: #181818;
+        --surface: #202020;
+        --surface-2: #272727;
+        --surface-3: #313131;
+        --line: rgba(255, 255, 255, 0.085);
+        --line-strong: rgba(255, 255, 255, 0.2);
+        --fg: #efefef;
+        --muted: #afafaf;
+        --dim: #bdbdbd;
 
-        --accent: #b996ff;
-        --accent-strong: #d0b9ff;
-        --accent-ink: #160b2c;
-        --accent-soft: rgba(185, 150, 255, 0.12);
-        --accent-line: rgba(185, 150, 255, 0.28);
-        --warm: #f0b35a;
+        --accent: #93c5f6;
+        --accent-strong: #bfdeff;
+        --accent-ink: #101d2a;
+        --accent-soft: rgba(147, 197, 246, 0.12);
+        --accent-line: rgba(147, 197, 246, 0.28);
+        --warm: #efbc7a;
+        --lamplight: #ffe8bf;
         --bad: #ff8f9c;
 
         /* the older rules and the heat map legend still read these names */
         --ok: var(--accent);
         --ok-ink: var(--accent-ink);
-        --track: #25232d;
+        --track: #393939;
 
         --font-head: "Space Grotesk", system-ui, sans-serif;
         --font-body: "Inter", system-ui, sans-serif;
@@ -57,7 +58,7 @@
         --r-md: 14px;
         --r-lg: 22px;
         --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-        --glow: 0 0 28px rgba(185, 150, 255, 0.18);
+        --glow: 0 0 28px rgba(147, 197, 246, 0.18);
         --ease: 180ms ease;
         --lift: cubic-bezier(0.2, 0.7, 0.2, 1);
         --card: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
@@ -148,7 +149,7 @@
         padding: 6px;
         border: 1px solid var(--line);
         border-radius: var(--r-lg);
-        background: rgba(13, 13, 16, 0.86);
+        background: rgba(24, 24, 24, 0.86);
         -webkit-backdrop-filter: blur(20px);
         backdrop-filter: blur(20px);
         box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
@@ -188,10 +189,6 @@
       }
       .tab:hover {
         color: var(--fg);
-      }
-      .tab[aria-current="page"] {
-        color: var(--accent-strong);
-        background: var(--accent-soft);
       }
       @media (min-width: 720px) {
         body {
@@ -380,7 +377,7 @@
       input:focus-visible,
       select:focus-visible,
       textarea:focus-visible {
-        background: rgba(185, 150, 255, 0.05);
+        background: rgba(147, 197, 246, 0.05);
         box-shadow: 0 0 0 3px var(--accent-soft);
       }
       .inline-form {
@@ -583,13 +580,13 @@
         stroke: var(--track);
       }
       .ring .pr {
-        stroke: var(--accent);
+        stroke: var(--lamplight);
         stroke-linecap: round;
-        filter: drop-shadow(0 0 5px rgba(185, 150, 255, 0.55));
+        filter: drop-shadow(0 0 4px #ffc57566);
         transition: stroke-dashoffset 350ms ease;
       }
       .ring.full .pr {
-        stroke: var(--accent-strong);
+        stroke: #ffefcf;
       }
       .ring b {
         position: absolute;
@@ -749,7 +746,7 @@
       .fd .fb {
         bottom: 0;
         border-radius: 0 0 calc(var(--cw) * 0.14) calc(var(--cw) * 0.14);
-        background: linear-gradient(#17171c, #0e0e12);
+        background: linear-gradient(#272727, #1f1f1f);
       }
       .fd .fl {
         visibility: hidden;
@@ -814,7 +811,7 @@
         width: 100%;
         height: 100%;
         background: var(--accent);
-        box-shadow: 0 0 12px rgba(185, 150, 255, 0.55);
+        box-shadow: 0 0 12px rgba(147, 197, 246, 0.55);
         transform-origin: left;
         transition: transform 250ms linear;
       }
@@ -1239,9 +1236,6 @@
         border-radius: var(--r-md);
         background: var(--surface);
         scrollbar-width: none;
-      }
-      .heat::-webkit-scrollbar {
-        display: none;
       }
       .heat i {
         display: block;
@@ -1674,9 +1668,9 @@
         flex-direction: column;
         gap: 2px;
         padding: var(--s3) var(--s4);
-        border: 1px solid rgba(240, 179, 90, 0.35);
+        border: 1px solid rgba(239, 188, 122, 0.35);
         border-radius: var(--r-md);
-        background: rgba(240, 179, 90, 0.1);
+        background: rgba(239, 188, 122, 0.1);
         font-size: 14px;
         color: var(--muted);
       }
@@ -1853,7 +1847,7 @@
         transition: var(--card-transition);
       }
       .wish.late {
-        border-color: rgba(240, 179, 90, 0.4);
+        border-color: rgba(239, 188, 122, 0.4);
       }
       .wish-top {
         display: flex;
@@ -1889,7 +1883,7 @@
         color: var(--accent-strong);
       }
       .wish-meta i.cool {
-        background: rgba(240, 179, 90, 0.12);
+        background: rgba(239, 188, 122, 0.12);
         color: var(--warm);
       }
       .wish-meta a {
@@ -2175,7 +2169,7 @@
         padding: 5px;
         border: 1px solid var(--accent-line);
         border-radius: 999px;
-        background: rgba(13, 13, 16, 0.88);
+        background: rgba(24, 24, 24, 0.88);
         -webkit-backdrop-filter: blur(18px);
         backdrop-filter: blur(18px);
         box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), var(--glow);
@@ -2689,6 +2683,7 @@
       #backupFile { max-width: 100%; }
     </style>
     <link rel="stylesheet" href="roadmap.css" />
+    <link rel="stylesheet" href="nightly.css" />
   </head>
   <body>
     <div class="mini" id="mini" hidden role="group" aria-label="Running timer">
@@ -2697,6 +2692,43 @@
       <button class="mini-btn quiet" id="miniPop" aria-label="Pop out timer" title="Pop out and keep on top" hidden><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 5H5v14h14v-5" /></svg></button>
       <button class="mini-btn quiet" id="miniX" aria-label="Reset timer" title="Reset" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
     </div>
+    <header class="masthead">
+      <button class="wordmark" data-tab="today" aria-label="Nightly home">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M17 2a16 16 0 1 0 17 21A16 16 0 0 1 17 2Z"/><path fill="#fff3c9" d="M26 1q.7 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9Z"/></svg>Nightly
+      </button>
+      <nav class="tabs" aria-label="Sections">
+        <div id="tabbar">
+          <button class="tab" data-tab="today">
+            <svg viewBox="0 0 24 24"><path d="M9 3h6m-3 0v3M6 5H4v16h16V5h-2M8 13l3 3 5-6" /></svg><span>Today</span>
+          </button>
+          <button class="tab" data-tab="timer">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M9.5 3h5" /></svg><span>Focus</span>
+          </button>
+          <div class="nav-group">
+            <button class="tab" aria-controls="links-progress" aria-expanded="false" data-tab="progress">
+            <svg viewBox="0 0 24 24"><path d="M4 18h16M6 15v-3m6 3V8m6 7V5" /></svg><span>Progress</span>
+          </button>
+            <div class="nav-links" hidden id="links-progress"><button data-tab="progress">Overview</button><button data-tab="log">Weekly review</button></div>
+          </div>
+          <div class="nav-group">
+            <button class="tab" aria-controls="links-goals" aria-expanded="false" data-tab="goals">
+            <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2" /><path d="M9 9h6m-6 4h6m-6 4h3" /></svg><span>Plan</span>
+          </button>
+            <div class="nav-links" hidden id="links-goals"><button data-tab="goals">Goals</button><button data-tab="career">Career</button><button data-tab="learning">Learning</button><button data-tab="roadmap">Roadmap</button></div>
+          </div>
+          <div class="nav-group">
+            <button class="tab" aria-controls="links-more" aria-expanded="false" data-tab="more">
+            <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg><span>More</span>
+          </button>
+            <div class="nav-links" hidden id="links-more"><button data-tab="calendar">Calendar</button><button data-tab="wishlist">Wishlist</button><button data-tab="setup">Setup</button></div>
+          </div>
+        </div>
+      </nav>
+      <div class="utilities">
+        <button type="button" id="shortcutHelp" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 15h8"/></svg></button>
+        <button type="button" data-tab="setup" aria-label="Setup" title="Setup"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 2h4l.7 2.6 2 .9 2.4-1.2 2 3.4-1.9 1.9.2 2.4 2.2 1.7-1.2 3.8-2.8-.1-1.6 1.5-.3 2.5h-7l-.4-2.6-1.7-1.5-2.7.2-1.4-3.8L5 12l-.1-2.3L3 7.8l2-3.5 2.4 1.2 2-.9z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></svg></button>
+      </div>
+    </header>
     <main>
       <nav class="section-nav" id="progressNav" aria-label="Progress views" hidden>
         <button class="ghost" type="button" data-tab="progress">Overview</button>
@@ -2710,13 +2742,19 @@
       </nav>
       <!-- TODAY -->
       <div class="view" data-view="today">
-        <details class="card plan-today" id="todayPlan"><summary>Plan</summary><div id="todayPlanBody"></div></details>
         <div class="top">
           <div class="txt">
+            <div class="nav">
+              <button class="key" id="prev" aria-label="Previous day"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <label class="day-picker"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/></svg><span id="date"></span><input id="dayPicker" type="date" min="1000-01-01" aria-label="Choose check-in date"></label>
+              <button class="key" id="next" aria-label="Next day"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+            </div>
             <h1 id="title">Tonight</h1>
-            <div class="date" id="date"></div>
-            <span class="pill" id="streakPill"></span>
-            <p class="keepnote" id="keepnote"></p>
+            <div class="check-status">
+              <span class="pill" id="streakPill"></span>
+              <p class="keepnote" id="keepnote"></p>
+              <button type="button" class="ghost" id="backToday" hidden>Back to today</button>
+            </div>
           </div>
           <div class="ring" id="ring" role="img" aria-label="Tonight progress">
             <svg viewBox="0 0 80 80" aria-hidden="true">
@@ -2725,17 +2763,12 @@
             </svg>
             <b id="count" aria-live="polite">0/7</b>
           </div>
-          <div class="nav">
-            <button class="key" id="prev" aria-label="Previous day">&#8249;</button>
-            <button class="key" id="next" aria-label="Next day">&#8250;</button>
-          </div>
         </div>
         <div class="today-cols">
           <div class="col">
         <section class="block" id="dailySec">
           <div class="sec-head">
-            <h2>Daily</h2>
-            <span id="dailyhint"></span>
+            <h2><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11v1a9 9 0 1 1-5-8M8 11l4 4L21 5"/></svg>Daily habits</h2>
             <button class="ghost" id="editToggle" aria-pressed="false">Edit</button>
           </div>
           <ul id="daily"></ul>
@@ -2746,13 +2779,13 @@
         </section>
 
         <details class="career-panel" id="medicineBox">
-          <summary>Medicine &amp; diet <span id="medicineCount"></span></summary>
+          <summary><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 12h6m-3-3v6"/></svg>Medicine &amp; diet <span id="medicineCount"></span></summary>
           <div class="career-panel-body">
             <div id="medicineList"></div>
             <small id="medicineStatus" role="status">Saved on this device</small>
           </div>
         </details>
-        <div id="backupHint" hidden><button class="ghost" type="button" data-tab="setup">Back up your data</button><button class="ghost" id="backupDismiss" type="button" aria-label="Dismiss backup hint">×</button></div>
+        <div id="backupHint" hidden><button class="ghost" type="button" data-tab="setup" id="openBackup">Back up your data</button><button class="ghost" id="backupDismiss" type="button" aria-label="Dismiss backup hint">×</button></div>
         <p class="keepnote" id="wkpri" hidden></p>
         <button class="bannerline" id="wishLine" data-tab="wishlist" hidden></button>
         <button class="carry" id="revNudge" hidden>Sunday night: do your weekly review</button>
@@ -2762,9 +2795,9 @@
         </div>
           </div>
           <div class="col">
-        <section class="block">
+        <section class="block" id="todoSec">
           <div class="sec-head">
-            <h2>Todo</h2>
+            <h2><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-3M3 12l1 1 2-3M3 18l1 1 2-3"/></svg>Tasks</h2>
             <span id="todohint"></span>
             <button class="chip" id="todoShow" type="button" aria-pressed="false" hidden></button>
           </div>
@@ -2773,7 +2806,7 @@
           <p class="todo-undo" id="todoUndo" role="status" hidden></p>
           <button class="carry" id="carry" hidden></button>
           <form class="inline-form" id="todoForm">
-            <input type="text" id="todoInput" maxlength="100" placeholder="Add a todo" aria-label="Add a todo" />
+            <input type="text" id="todoInput" maxlength="100" placeholder="Add a task…" aria-label="Add a todo" />
             <button class="key" type="submit">Add</button>
             <div class="todo-date-options">
               <button class="chip" id="todoTimeChip" type="button" aria-controls="todoTime" aria-expanded="false">Time</button>
@@ -2791,6 +2824,11 @@
           </details>
         </section>
 
+        <button class="focus-shortcut" type="button" data-tab="timer">
+          <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 13a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 2h4M12 10v4l3 1M18 6l2-2"/></svg>
+          <span>Focus time<small id="focusToday"></small></span>
+          <b id="focusOpen">Open timer</b><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
         <section class="block" id="evSec" hidden>
           <div class="sec-head">
             <h2>Schedule</h2>
@@ -2799,8 +2837,24 @@
           <div class="events" id="events"></div>
         </section>
 
+        <section class="block" id="internships" hidden>
+          <div class="sec-head"><h2>Summer internship</h2><span id="internSync" role="status"></span></div>
+          <label>Company <select id="internCompany"></select></label>
+          <div id="internDetails"></div>
+          <form id="internUpdate">
+            <label>Update <select id="internAction"></select></label>
+            <label>Next check-in <input type="date" id="internDate"></label>
+            <label>Reply or note <input id="internNote" maxlength="500" placeholder="What did they say?"></label>
+            <button type="submit">Save update</button>
+          </form>
+          <p id="internMessage" role="status"></p>
+        </section>
+        <details class="career-panel plan-today" id="todayPlan">
+          <summary><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 2v4m6-4v4M8 10h8m-8 4h5"/></svg>Today’s plan<span id="planSnapshot"></span></summary>
+          <div id="todayPlanBody" class="career-panel-body"></div>
+        </details>
         <details class="career-panel" id="winBox">
-          <summary>Win of the day</summary>
+          <summary><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.8.8-5.1 4.7 1.5 6.8-6.1-3.4-6.1 3.4 1.5-6.8-5.1-4.7 6.8-.8z"/></svg>Win of the day</summary>
           <div class="career-panel-body">
           <textarea
             id="win"
@@ -2816,6 +2870,7 @@
 
       <!-- TIMER -->
       <div class="view" data-view="timer" hidden>
+        <h1 class="page-title">Focus</h1>
         <section class="timer" id="timerPanel">
           <button class="key exit" id="tExit" aria-label="Exit fullscreen">
             <svg
@@ -2862,8 +2917,9 @@
                 <button class="chip" data-preset="25">25 min</button>
                 <button class="chip" data-preset="45">45 min</button>
                 <button class="chip" data-preset="60">1 hr</button>
+                <button class="chip" id="customTime" aria-controls="tSetForm" aria-expanded="false">Custom</button>
               </div>
-              <form class="prow" id="tSetForm">
+              <form class="prow" id="tSetForm" hidden>
                 <input type="number" id="tH" min="0" max="99" inputmode="numeric" placeholder="0" aria-label="Hours" />
                 <label for="tH">hr</label>
                 <input
@@ -2924,6 +2980,7 @@
 
       <!-- CALENDAR -->
       <div class="view" data-view="calendar" hidden>
+        <h1 class="page-title">Calendar</h1>
         <div class="cal-bar">
           <div class="seg" role="group" aria-label="Calendar view">
             <button data-calmode="WEEK" aria-pressed="true">Week</button>
@@ -2947,6 +3004,7 @@
 
       <!-- LOG -->
       <div class="view" data-view="log" hidden>
+        <h1 class="page-title">Weekly review</h1>
         <section class="block">
           <div class="sec-head">
             <h2>This week</h2>
@@ -2956,7 +3014,7 @@
         </section>
         <section class="block" id="reviewSec">
           <div class="sec-head">
-            <h2>Week review</h2>
+            <h2>Highlights</h2>
             <span id="revhint"></span>
           </div>
           <div class="review">
@@ -2993,6 +3051,7 @@
 
       <!-- PROGRESS -->
       <div class="view" data-view="progress" hidden>
+        <h1 class="page-title">Progress</h1>
         <section class="block">
           <div class="sec-head">
             <h2>Consistency</h2>
@@ -3001,6 +3060,7 @@
           <div class="tiles" id="tiles"></div>
           <div class="heat" id="heat" aria-label="Last 17 weeks"></div>
           <div class="legend">
+            <output id="heatDetail">Choose a day to review it</output>
             Less
             <i></i>
             <i style="background: color-mix(in srgb, var(--ok) 25%, var(--track))"></i>
@@ -3015,6 +3075,7 @@
           <div class="sec-head">
             <h2>Live progress</h2>
             <span id="statsUpdated">Not loaded</span>
+            <button class="ghost" type="button" data-tab="setup" id="openConnections">Connections</button>
           </div>
           <div class="stats-grid">
             <div class="stat-card">
@@ -3049,6 +3110,7 @@
 
       <!-- GOALS -->
       <div class="view" data-view="goals" hidden>
+        <h1 class="page-title">Goals</h1>
         <section class="block">
           <div class="countdowns">
             <div class="countdown">
@@ -3064,7 +3126,7 @@
           </div>
         </section>
         <section class="block">
-          <div class="sec-head"><h2>Mode</h2></div>
+
           <button class="key item" id="examToggle" aria-pressed="false">
             <span class="box"></span>
             <span class="t">
@@ -3209,6 +3271,7 @@
 
       <!-- WISHLIST -->
       <div class="view" data-view="wishlist" hidden>
+        <h1 class="page-title">Wishlist</h1>
         <section class="block">
           <div class="sec-head">
             <h2>Wishlist</h2>
@@ -3278,6 +3341,7 @@
 
       <!-- SETUP -->
       <div class="view" data-view="setup" hidden>
+        <h1 class="page-title">Setup</h1>
         <section class="block">
           <div class="sec-head"><h2>Google Sheets</h2></div>
           <div class="sync" id="sync" role="status">
@@ -3286,12 +3350,12 @@
           </div>
           <p id="lastSync"></p>
         </section>
-        <section class="block setup">
+        <section class="block setup" id="connections">
           <div class="sec-head">
             <h2>Connections</h2>
             <span>Private to this device</span>
           </div>
-          <details class="setup-card" open>
+          <details class="setup-card">
             <summary>
               <span>
                 Sync
@@ -3476,28 +3540,13 @@
         </div>
       </div>
 
-      <nav class="tabs" aria-label="Sections">
-        <div id="tabbar">
-          <button class="tab" data-tab="today">
-            <svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10" /></svg><span>Today</span>
-          </button>
-          <button class="tab" data-tab="timer">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5" /><path d="M12 9v4l2.5 2M9.5 3h5" /></svg><span>Focus</span>
-          </button>
-          <button class="tab" data-tab="progress">
-            <svg viewBox="0 0 24 24"><path d="M4 18h16M6 15v-3m6 3V8m6 7V5" /></svg><span>Progress</span>
-          </button>
-          <button class="tab" data-tab="goals">
-            <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2" /><path d="M9 9h6m-6 4h6m-6 4h3" /></svg><span>Plan</span>
-          </button>
-          <button class="tab" data-tab="more">
-            <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg><span>More</span>
-          </button>
-        </div>
-      </nav>
 
+
+    <script src="internship-companies.js"></script>
+    <script src="internships.js"></script>
     <script src="roadmap-data.js"></script>
     <script src="roadmap.js"></script>
+    <script src="navigation.js" defer></script>
     <script>
 
       const BASE = [
@@ -3586,7 +3635,7 @@
       }
       const $ = (id) => document.getElementById(id);
       const pad = (n) => String(n).padStart(2, "0");
-      const fmtHM = (m) => Math.floor((Number(m) || 0) / 60) + "h " + pad((Number(m) || 0) % 60) + "m";
+      const fmtMin = (m) => (m >= 60 ? Math.floor(m / 60) + "h " + pad(m % 60) + "m" : m + "m");
       const formatTodoTime = (v) => {
         if (!v) return "";
         const [h, m] = String(v).split(":").map(Number);
@@ -3846,10 +3895,10 @@
         const dueCount = [...Career.applications, ...Career.outreach].filter((x) => x.followup && x.followup <= todayStr() && !["Rejected", "Offer", "Closed"].includes(x.stage)).length;
         const activeApps = Career.applications.filter((x) => !["Rejected", "Offer"].includes(x.stage)).length;
         setHTML("careerSummary", `<div class="career-stat"><b>${activeApps}</b><span>active applications</span></div><div class="career-stat"><b>${Career.outreach.length}</b><span>conversations logged</span></div><div class="career-stat"><b>${dueCount}</b><span>follow-ups due</span></div>`);
-        $("applicationCount").textContent = Career.applications.length ? Career.applications.length : "Start with one";
+        $("applicationCount").textContent = Career.applications.length ? Career.applications.length : "";
         $("outreachCount").textContent = Career.outreach.length ? Career.outreach.length : "Nothing logged";
-        $("learningCount").textContent = Career.learning.length ? `${Career.learning.filter((x) => x.stage === "Done").length}/${Career.learning.length} complete` : "Start with one skill";
-        setHTML("applicationList", Career.applications.length ? Career.applications.slice().sort((a,b) => (a.followup || "9999").localeCompare(b.followup || "9999")).map(applicationHTML).join("") : '<p class="empty">No applications yet. Add a role and track the next action, not just the status.</p>');
+        $("learningCount").textContent = Career.learning.length ? `${Career.learning.filter((x) => x.stage === "Done").length}/${Career.learning.length} complete` : "";
+        setHTML("applicationList", Career.applications.length ? Career.applications.slice().sort((a,b) => (a.followup || "9999").localeCompare(b.followup || "9999")).map(applicationHTML).join("") : '<p class="empty">Track interviews, offers and follow-ups here.</p>');
         setHTML("outreachList", Career.outreach.length ? Career.outreach.slice().sort((a,b) => (a.followup || "9999").localeCompare(b.followup || "9999")).map(outreachHTML).join("") : '<p class="empty">Log a brand pitch, referral ask or follow-up here. Message content stays in your mail or social app.</p>');
         setHTML("learningList", Career.learning.length ? Career.learning.slice().sort((a,b) => (a.date || "9999").localeCompare(b.date || "9999")).map(learningHTML).join("") : '<p class="empty">Add a skill, then attach a project or other proof that you can use it.</p>');
       }
@@ -4523,8 +4572,8 @@
         if (!g) {
           $("ghTotal").innerHTML = "";
           $("ghMatrix").innerHTML = "";
-          $("ghNote").className = "stat-note bad";
-          $("ghNote").textContent = err || "Could not load GitHub";
+          $("ghNote").className = cfg.gh ? "stat-note bad" : "stat-note";
+          $("ghNote").textContent = cfg.gh ? err || "Could not load GitHub" : "Add a GitHub username in Setup.";
           return;
         }
         $("ghTotal").innerHTML =
@@ -4544,6 +4593,7 @@
             h += `<i class="${n >= 6 ? "l4" : n >= 4 ? "l3" : n >= 2 ? "l2" : n ? "l1" : ""} ${k === T ? "now" : ""}" role="button" data-day="${k}" tabindex="${k === T ? 0 : -1}" aria-label="${label}" title="${label}"></i>`;
           }
         setHTML("ghMatrix", h);
+        $("ghMatrix").scrollLeft = $("ghMatrix").scrollWidth;
         $("ghNote").className = "stat-note";
         $("ghNote").textContent = "Public repos only. GitHub keeps about 90 days.";
       }
@@ -4648,8 +4698,9 @@
       async function loadStats(force) {
         $("statsUpdated").textContent = "Loading…";
         await Promise.all([loadLeetcode(), ghCheck(force)]);
-        $("statsUpdated").textContent =
-          "Updated " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        $("statsUpdated").textContent = cfg.gh || (configured() && cfg.lc)
+          ? "Checked " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+          : "";
       }
 
       /* ---------- streaks and text ---------- */
@@ -5278,6 +5329,7 @@
             .join("")}<input type="date" id="schedPick" min="${fmt(addDays(parse(todayStr()), 1))}" aria-label="Pick a date" /><button class="chip" data-sched-go="${id}">Send</button></div>` : "";
         return `<li class="item-row${POP.has(t.id) ? " pop" : ""}" data-row="${id}">
           <button class="key item todo ${t.d ? "on" : ""}" data-todo="${id}" aria-pressed="${!!t.d}" aria-label="${esc(t.t)}, ${priority} priority${sub ? ", " + esc(sub) : ""}"><span class="box" aria-hidden="true">${t.d ? "✓" : ""}</span><span class="todo-mark ${priority}" aria-hidden="true"></span><span class="t">${esc(t.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>
+          ${!t.d && day === todayStr() ? `<button class="key task-focus" type="button" data-focus-task="${id}" title="Focus on this task" aria-label="Focus on ${esc(t.t)}"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>` : ""}
           <button class="key" type="button" data-todo-menu="${id}" aria-label="More options for ${esc(t.t)}" aria-expanded="${open}"${open ? ' aria-controls="todoOptions"' : ""}>⋯</button>
           ${open ? `<div class="todo-options" id="todoOptions">
             <label>Priority<select data-todo-priority="${id}" aria-label="Priority for ${esc(t.t)}">
@@ -5483,7 +5535,7 @@
                   return `<div class="target"><div class="target-copy"><b>${esc(t.title)}</b><span>${t.date}</span></div><em data-target-date="${t.date}">--</em><button class="key" data-remove-target="${t.id}" aria-label="Remove ${esc(t.title)}">×</button></div>`;
                 })
                 .join("")
-            : '<p class="empty">No deadlines yet. Tap + Add to set one.</p>',
+            : '<p class="empty">No upcoming deadlines.</p>',
         );
         updateCountdowns();
       }
@@ -5628,6 +5680,7 @@
         $("medicineStatus").textContent = message;
       }
       async function syncMedicine() {
+        if (configured()) InternshipDesk.sync(cfg);
         if (!medicineConnected() || medicineBusy) return;
         medicineBusy = true;
         const connection = cfg;
@@ -5745,6 +5798,20 @@
         $("ring").animate?.([{ transform: "scale(1)" }, { transform: "scale(1.045)" }, { transform: "scale(1)" }],
           { duration: 420, easing: "ease-in-out" });
       }
+      const habitSymbols = {
+        read: ["#9fc6ee", "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"],
+        skin: ["#d6ac9c", "M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12zM9 14q0 3 3 3"],
+        journal: ["#d9c49f", "M13 4H5v16h15v-8M9 15l1-4L19 2l3 3-9 9zM17 4l3 3"],
+        wake: ["#ffd183", "M2 17h20M5 21h14M6 17a6 6 0 1 1 12 0M12 2v5M3 8l2 2m16-2-2 2"],
+        bed: ["#acb2d7", "M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12ZM18 3v6m-3-3h6"],
+        lc: ["#e5b28e", "M8 7l-5 5 5 5m8-10 5 5-5 5M14 4l-4 16"],
+        git: ["#a4b9cc", "M6 8v8m0-8a3 3 0 1 0 0-6 3 3 0 1 0 0 6zm0 8a3 3 0 1 0 0 6 3 3 0 1 0 0-6zm1 0q11 0 11-8m0 0a3 3 0 1 0 0-6 3 3 0 1 0 0 6z"],
+      };
+      function habitIcon(key) {
+        const [color, path] = Object.hasOwn(habitSymbols, key)
+          ? habitSymbols[key] : ["var(--accent)", "M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"];
+        return `<span class="habit-symbol" style="--symbol:${color}"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg></span>`;
+      }
       function render() {
         renderMedicine();
         Roadmap.renderPlan();
@@ -5760,14 +5827,23 @@
           need = needFor(sel, r),
           { current: cur, longest: best, restDays } = streakStats(T);
         $("title").textContent = isToday ? "Tonight" : "Looking back";
+        $("dayPicker").max = T;
+        $("dayPicker").value = sel;
+        $("backToday").hidden = isToday;
+        $("todayPlan").hidden = !isToday;
+        InternshipDesk.show(isToday, T);
+        $("focusToday").closest("button").hidden = !isToday;
+        const shortDate = matchMedia("(max-width: 600px)").matches;
         $("date").textContent = d.toLocaleDateString("en-IN", {
-          weekday: "short",
+          weekday: shortDate ? "short" : "long",
           day: "numeric",
-          month: "short",
+          month: shortDate ? "short" : "long",
+          year: sel.slice(0, 4) === T.slice(0, 4) ? undefined : "numeric",
         });
         $("prev").disabled = false;
         $("next").disabled = isToday;
         $("count").textContent = n + "/" + N;
+        $("ring").setAttribute("aria-label", n + " of " + N + " habits completed");
         $("pr").style.strokeDashoffset = 213.6 * (1 - n / (N || 1));
         $("ring").classList.toggle("full", N > 0 && n === N);
         const ok = kept(sel);
@@ -5778,10 +5854,10 @@
           (restDays.has(sel) ? "Rest day. Streak held." : !N ? "No active habits." : n === N
             ? "Perfect day."
             : ok
-              ? "Day kept."
-              : need - n + " more to keep this day.") +
-          (r.fm ? " " + fmtHM(r.fm) + " focused." : "");
-        $("keeplabel").textContent = need + " of " + N + " ticks keeps a day";
+              ? "Daily goal met."
+              : need - n + " more to hit your goal.") +
+          (!isToday && r.fm ? " " + fmtMin(r.fm) + " focused." : "");
+        $("keeplabel").textContent = "Complete " + need + " of " + N + " habits to keep your streak";
 
         const editingToday = editing && isToday;
         $("dailySec").classList.toggle("editing", editingToday);
@@ -5794,15 +5870,15 @@
             const on = isDone(r, it.k);
             if (it.lc) {
               const c = r.lc || 0;
-              return `<li><div class="lcrow ${on ? "on" : ""}"><span class="box" aria-hidden="true">${on ? "✓" : ""}</span><span class="t">${esc(it.t)}<small>${esc(it.s)}</small></span>
+              return `<li><div class="lcrow ${on ? "on" : ""}">${habitIcon(it.k)}<span class="t">${esc(it.t)}<small>${esc(it.s)}</small></span>
         <span class="step"><button class="key" data-lc="-1" aria-label="One less problem">−</button><output aria-live="polite">${c}/${LCGOAL}</output><button class="key" data-lc="1" aria-label="One more problem">+</button></span></div></li>`;
             }
             const sub =
               it.k === "git" && r.pushes > 0 ? `${r.pushes} push${r.pushes > 1 ? "es" : ""} that day` : it.s;
-            return `<li class="item-row"><button class="key item ${on ? "on" : ""}" data-k="${esc(it.k)}" aria-pressed="${on}"><span class="box">${on ? "✓" : ""}</span><span class="t">${esc(it.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button></li>`;
+            return `<li class="item-row"><button class="key item ${on ? "on" : ""}" data-k="${esc(it.k)}" aria-pressed="${on}">${habitIcon(it.k)}<span class="box" aria-hidden="true">${on ? "✓" : ""}</span><span class="t">${esc(it.t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></button></li>`;
           }).join(""),
         );
-        $("dailyhint").textContent = (r.lc || 0) > 0 ? r.lc + " LeetCode" : "";
+
 
         const todos = r.todos || [],
           nDone = todos.filter((t) => t.d).length,
@@ -5848,7 +5924,8 @@
         renderHistory();
 
         const keys = Object.keys(S.days);
-        $("streakPill").textContent = cur > 0 ? cur + " day streak" : "No streak yet";
+        $("streakPill").hidden = !cur || !isToday;
+        $("streakPill").textContent = cur + " day streak";
         $("streakPill").classList.toggle("hot", cur > 0);
         const keptN = keys.filter(kept).length,
           perfect = keys.filter(k => kept(k) && score(rec(k), k) === habitsOn(k).length).length;
@@ -5943,7 +6020,8 @@
       }
       function renderTimerNote() {
         const fm = rec(todayStr()).fm || 0;
-        $("tnote").textContent = "Focus locked in today: " + fmtHM(fm) + ". Minutes you run are added automatically.";
+        $("focusToday").textContent = fmtMin(fm) + " today";
+        $("tnote").textContent = fmtMin(fm) + " focused today";
         renderTimerTasks();
       }
       function renderTimerTasks() {
@@ -6304,6 +6382,12 @@
       document.querySelectorAll("[data-reminder]").forEach((input) => {
         input.checked = T.reminders.includes(input.value);
       });
+      function showDurationInputs(visible) {
+        $("tSetForm").hidden = !visible;
+        $("customTime").setAttribute("aria-expanded", String(visible));
+        if (visible) $("tM").focus();
+      }
+      $("customTime").onclick = () => showDurationInputs($("tSetForm").hidden);
       $("tSetForm").addEventListener("submit", (e) => {
         e.preventDefault();
         const h = Math.max(0, Math.floor(Number($("tH").value) || 0)),
@@ -6312,14 +6396,19 @@
         setTotal(h * 60 + m);
         $("tH").value = "";
         $("tM").value = "";
+        showDurationInputs(false);
+        $("customTime").focus();
       });
       $("presets").addEventListener("click", (e) => {
         const b = e.target.closest("[data-preset]");
-        if (b) setTotal(Number(b.dataset.preset));
+        if (b) {
+          showDurationInputs(false);
+          setTotal(Number(b.dataset.preset));
+        }
       });
 
       /* ---------- labels, review, exam mode, pipeline, schedule ---------- */
-      const fmtMin = (m) => (m >= 60 ? Math.floor(m / 60) + "h " + pad(m % 60) + "m" : m + "m");
+
       const curLabel = () => (S.labels.includes(T.label) ? T.label : S.labels[0]);
       function setLabel(l) {
         if (T.running || T.base > 0) logFocus();
@@ -6551,6 +6640,9 @@
         };
       }
       function renderMini() {
+        const focusAction = T.running ? "View timer" : "Open timer";
+        if ($("focusOpen").textContent !== focusAction) $("focusOpen").textContent = focusAction;
+        document.body.classList.toggle("focus-running", T.running);
         const v = timerView(),
           tab = (document.querySelector(".view:not([hidden])") || {}).dataset,
           full = $("timerPanel").classList.contains("full"),
@@ -6585,14 +6677,14 @@
           const c = pip.canvas.getContext("2d"),
             W = pip.canvas.width,
             H = pip.canvas.height;
-          c.fillStyle = "#0d0d10";
+          c.fillStyle = "#202020";
           c.fillRect(0, 0, W, H);
-          c.fillStyle = v.done ? "#f0b35a" : v.run ? "#d0b9ff" : "#f4f3f7";
+          c.fillStyle = v.done ? "#efbc7a" : v.run ? "#bfdeff" : "#efefef";
           c.textAlign = "center";
           c.textBaseline = "middle";
           c.font = "700 96px system-ui, sans-serif";
           c.fillText(v.time, W / 2, H / 2 - 8);
-          c.fillStyle = "#9a99a6";
+          c.fillStyle = "#afafaf";
           c.font = "500 22px system-ui, sans-serif";
           c.fillText(v.sub, W / 2, H - 28);
         }
@@ -6612,7 +6704,7 @@
           if ("documentPictureInPicture" in window) {
             const w = await window.documentPictureInPicture.requestWindow({ width: 300, height: 150 });
             w.document.head.innerHTML =
-              '<meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#0d0d10;color:#f4f3f7;font:500 13px system-ui,sans-serif}#pt{font:700 52px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}body.run #pt{color:#d0b9ff}body.done #pt{color:#f0b35a}#ps{color:#9a99a6}.r{display:flex;gap:8px;margin-top:6px}button{min-height:34px;padding:0 16px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}button:hover{background:rgba(255,255,255,.08)}#pb{background:#b996ff;border-color:#b996ff;color:#160b2c;font-weight:600}</style>';
+              '<meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#202020;color:#efefef;font:500 13px system-ui,sans-serif}#pt{font:700 52px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}body.run #pt{color:#bfdeff}body.done #pt{color:#efbc7a}#ps{color:#afafaf}.r{display:flex;gap:8px;margin-top:6px}button{min-height:34px;padding:0 16px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}button:hover{background:rgba(255,255,255,.08)}#pb{background:#93c5f6;border-color:#93c5f6;color:#101d2a;font-weight:600}</style>';
             w.document.body.innerHTML = '<div id="pt"></div><div id="ps"></div><div class="r"><button id="pb"></button><button id="pr">Reset</button></div>';
             w.document.getElementById("pb").onclick = () => {
               T.running ? tPause() : tStart();
@@ -6700,7 +6792,7 @@
         $("progressNav").hidden = !progress;
         $("planNav").hidden = !plan;
         const selectedTab = progress ? "progress" : plan ? "goals" : ["today", "timer"].includes(name) ? name : "more";
-        document.querySelectorAll(".section-nav [data-tab], .tab").forEach(button => {
+        document.querySelectorAll(".section-nav [data-tab], .nav-links [data-tab], .tab").forEach(button => {
           const active = button.dataset.tab === (button.classList.contains("tab") ? selectedTab : name);
           if (active) button.setAttribute("aria-current", "page");
           else button.removeAttribute("aria-current");
@@ -6708,6 +6800,10 @@
         if (name === "today" && $("todoOptions")) render();
         lsWrite("nt_tab", name, true);
         if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+        if (name === "progress") {
+          // Start narrow screens at the most recent week.
+          for (const chart of [$("heat"), $("ghMatrix")]) chart.scrollLeft = chart.scrollWidth;
+        }
         if (name === "calendar") renderCal();
         renderMini();
         window.scrollTo(0, 0);
@@ -6754,6 +6850,13 @@
           saveWin();
           saveReview();
           showTab(tab.dataset.tab);
+          if (tab.id === "openConnections") $("connections").scrollIntoView();
+          if (tab.id === "openBackup") {
+            const backup = $("backupExport").closest("details");
+            backup.open = true;
+            backup.scrollIntoView({ block: "center" });
+            $("backupExport").focus({ preventScroll: true });
+          }
           return;
         }
         const dayEl = e.target.closest("[data-day]");
@@ -6786,6 +6889,14 @@
           }
         } else if (Object.keys(b.dataset).some((k) => k.startsWith("sched"))) schedClick(b);
         else if (Object.keys(b.dataset).some((k) => k.startsWith("wish"))) wishClick(b);
+        else if (b.dataset.focusTask) {
+          const task = rec(todayStr()).todos?.find(item => item.id === b.dataset.focusTask);
+          if (task) {
+            if (!T.running) setTimerTask(task.t);
+            showTab("timer");
+            $("tStart").focus({ preventScroll: true });
+          }
+        }
         else if (b.dataset.todoUndo) undoTodo(b.dataset.todoUndo);
         else if (b.dataset.todo) {
           todoMenu = schedOpen = "";
@@ -6883,6 +6994,30 @@
       });
       $("win").addEventListener("change", saveWin);
       $("win").addEventListener("blur", saveWin);
+      function previewDay(event) {
+        const cell = event.target.closest("[data-day]");
+        if (!cell) return;
+        const date = cell.dataset.day;
+        const record = rec(date);
+        const label = parse(date).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+        $("heatDetail").textContent = label + " · " + score(record, date) + "/" + habitsOn(date).length +
+          " habits · " + fmtMin(record.fm || 0) + " focused";
+      }
+      $("heat").addEventListener("pointerover", previewDay);
+      $("heat").addEventListener("focusin", previewDay);
+      $("dayPicker").addEventListener("keydown", event => {
+        if (event.key === "Enter" && event.target.showPicker) {
+          event.preventDefault();
+          event.target.showPicker();
+        }
+      });
+      $("dayPicker").onchange = event => {
+        const picker = event.target;
+        if (picker.value && picker.validity.valid) openDay(picker.value);
+        else picker.value = sel;
+      };
+      $("backToday").onclick = () => openDay(todayStr());
+      $("shortcutHelp").onclick = openKeys;
       $("prev").onclick = () => {
         saveWin();
         sel = fmt(addDays(parse(sel), -1));

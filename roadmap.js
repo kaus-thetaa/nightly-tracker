@@ -653,6 +653,14 @@ const Roadmap = (() => {
           ? `Sprint summary · ${info.items.length} remaining`
           : `Day ${info.items.find((item) => item.date === today)?.day ?? ''}`;
     const steps = todaySteps(today);
+    const nextStep = steps.find(step => !get(step.id));
+    setHTML('planSnapshot', `<span>DSA sprint</span><span>${info.solved} / 100</span>
+      <progress value="${info.solved}" max="100" aria-label="DSA problems solved"></progress>
+      ${nextStep ? '<span class="next-step">' + esc(nextStep.text) + '</span>' : ''}`);
+    const backlog = info.items.filter(item => item.date < today);
+    const scheduled = info.items.filter(item => item.date >= today);
+    const showBacklog = $('todayPlanBody').querySelector('.carried[open]');
+    const sprintList = list => '<ul class="dsa-list">' + list.map(item => sprintRow(item, today)).join('') + '</ul>';
     setHTML(
       'todayPlanBody',
       `<div id="todayRoadmapSteps"><h3>Roadmap steps</h3>${
@@ -668,7 +676,9 @@ const Roadmap = (() => {
           : '<p>No dated steps today.</p>'
       }</div>
       ${heading}<p>${dayLabel}${solvedToday ? ' · Solved today: ' + solvedToday : ''}</p>
-      <ul class="dsa-list">${info.items.map((item) => sprintRow(item, today)).join('')}</ul>`,
+      ${sprintList(scheduled)}
+      ${backlog.length ? `<details class="carried" ${showBacklog ? 'open' : ''}>
+        <summary>Carried over (${backlog.length})</summary>${sprintList(backlog)}</details>` : ''}`,
     );
     if (curTab() !== 'learning') return;
     const filters = ['All', 'Remaining', 'Redo', 'Stretch'];
@@ -695,7 +705,10 @@ const Roadmap = (() => {
         [...new Set(items.map((item) => item.day))]
           .map((day) => {
             const list = items.filter((item) => item.day === day);
-            return `<details data-sprint-day="${day}" ${openDays.has(String(day)) ? 'open' : ''}><summary>Day ${day} · ${format(list[0].date, { day: 'numeric', month: 'short' })}</summary>
+            const count = list.filter(item => get('dsa:' + item.lc)).length;
+            const topics = [...new Set(list.map(item => item.topic))].join(' · ');
+            return `<details data-sprint-day="${day}" ${openDays.has(String(day)) ? 'open' : ''}><summary>Day ${day} · ${format(list[0].date, { day: 'numeric', month: 'short' })}
+              <small>${count} / ${list.length}</small><span class="day-topics">${esc(topics)}</span></summary>
           <ul class="dsa-list">${list.map((item) => sprintRow(item, today)).join('')}</ul></details>`;
           })
           .join('') || '<p>No problems in this filter.</p>'
@@ -882,14 +895,8 @@ const Roadmap = (() => {
   const revealed = new Set();
   const openRoutes = new Map();
   const folds = new Map();
-  const hues = {
-    research: '#b7c68b',
-    job: '#b996ff',
-    ms: '#5ddfc0',
-    gate: '#72b4ff',
-    cat: '#f2b46b',
-    af: '#ed85a7',
-  };
+  // Canvas and DOM route labels share the palette defined on the lanes.
+  const hues = Object.fromEntries(Object.entries(lanes).map(([key, lane]) => [key, lane.color]));
   const forkFor = (lane) => ROADMAP.forks.find((fork) => !fork.auxiliary && byId[fork.to].lane === lane);
   const forkDate = (lane) => forkFor(lane).date || byId[forkFor(lane).to].start;
   const choice = (n) => (n.id === 'd_final' ? graph.selection : answer(n));
@@ -1057,7 +1064,6 @@ const Roadmap = (() => {
       order: 0,
       html: `<div id="rmHere" tabindex="-1"><i aria-hidden="true"></i>
       <div class="rm-here-label"><strong>You are here</strong><time>${mark(today, { day: 'numeric', month: 'short', year: 'numeric' })}</time>
-      ${upcoming.length ? nextMove(upcoming[0], today) : ''}
       ${button('Today’s checklist', 'data-today-steps', 'ghost')}</div></div>`,
     });
     for (
@@ -1468,6 +1474,8 @@ const Roadmap = (() => {
     if (!geometry) return;
     const { top, canvasLeft, canvasWidth, height, here, segments, line } = geometry;
     const viewportY = scroll - top;
+    const nearToday = here >= viewportY && here <= viewportY + innerHeight;
+    if ($('rmToday').hidden !== nearToday) $('rmToday').hidden = nearToday;
     if (viewportY > height || viewportY + innerHeight < 0) {
       lastFrame = 0;
       return;
@@ -1612,9 +1620,9 @@ const Roadmap = (() => {
       const faint = kind === 'closed' ? 0.23 : kind === 'twig' ? 0.34 : kind === 'possible' ? 0.47 : 1;
       const lit = top <= here + 48;
       const alpha = faded * faint * (lit ? 1 : top <= light ? 0.66 : 0.4);
-      const hue = preview ? '#a4a7ff' : hues[lane];
+      const hue = preview ? '#b2bcda' : hues[lane];
       const width = kind === 'twig' || kind === 'closed' ? 0.65 : lane === 'research' ? 0.82 : 1.2;
-      const core = lit && kind !== 'twig' ? '#f1ebff' : hue;
+      const core = lit && kind !== 'twig' ? '#fff6e4' : hue;
       // Bucketing the slow ripple allows one stroke per compatible set of segments.
       const halo =
         kind !== 'twig'
@@ -1643,9 +1651,9 @@ const Roadmap = (() => {
 
     const focusY = Math.max(startY + 1, Math.min(lastY - 1, here));
     const coreGradient = context.createLinearGradient(0, startY, 0, lastY);
-    coreGradient.addColorStop(0, '#ebdfff');
+    coreGradient.addColorStop(0, '#c3dcff');
     coreGradient.addColorStop((focusY - startY) / h, '#ffffff');
-    coreGradient.addColorStop(1, '#deccf9');
+    coreGradient.addColorStop(1, '#b0cbe9');
     function drawStrokes() {
       for (const { path, hue, core, width, alpha, halo, clip } of strokes.values()) {
         if (clip !== Infinity) {
@@ -1666,7 +1674,7 @@ const Roadmap = (() => {
           context.globalCompositeOperation = 'source-over';
         }
         context.lineWidth = width;
-        context.strokeStyle = core === '#f1ebff' ? coreGradient : core;
+        context.strokeStyle = core === '#fff6e4' ? coreGradient : core;
         context.globalAlpha = alpha * 0.89;
         context.stroke(path);
         if (clip !== Infinity) context.restore();
@@ -1681,7 +1689,7 @@ const Roadmap = (() => {
       context.fill();
       context.beginPath();
       context.globalAlpha = alpha;
-      context.fillStyle = '#fff8ff';
+      context.fillStyle = '#fffaef';
       context.arc(x, y, size, 0, Math.PI * 2);
       context.fill();
     }
@@ -1889,7 +1897,7 @@ const Roadmap = (() => {
       setHTML(
         'rmView',
         `
-        <div class="rm-intro"><div><p class="eyebrow">PLAN A · SWE / AI</p><h1>Roadmap</h1></div>
+        <div class="rm-intro"><h1>Roadmap</h1>
           ${button('What-if mode', 'id="rmWhat" aria-pressed="false"')}</div>
         <div id="rmBanner" hidden>What-if preview · Changes are temporary ${button('Exit preview', 'data-exit')}</div>
         <section class="rm-tools" aria-label="Planning">

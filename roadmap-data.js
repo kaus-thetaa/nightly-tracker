@@ -366,24 +366,24 @@ const RoadmapData = (() => {
   const ROADMAP = {
     calendar,
     lanes: {
-      ms: { name: 'MS', color: '#66d8c1', icon: 'M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5' },
+      ms: { name: 'MS', color: '#8acaca', icon: 'M2 9l10-5 10 5-10 5z M6 12v5q6 5 12 0v-5' },
       gate: {
         name: 'GATE',
-        color: '#78b6fc',
+        color: '#b2aff2',
         icon: 'M4 20V8h16v12 M2 8l10-5 10 5 M8 11v7 M12 11v7 M16 11v7',
         link: 'https://gate2027.iitm.ac.in',
       },
-      job: { name: 'Job', color: 'var(--accent)', icon: 'M3 8h18v12H3z M8 8V4h8v4 M3 12q9 5 18 0' },
+      job: { name: 'Job', color: '#93c5f6', icon: 'M3 8h18v12H3z M8 8V4h8v4 M3 12q9 5 18 0' },
       cat: {
         name: 'CAT',
-        color: '#f3bb73',
+        color: '#efbc7a',
         icon: 'M3 20h18 M5 16v-4 M11 16V8 M17 16V4',
         link: 'https://iimcat.ac.in',
       },
-      research: { name: 'Research', color: '#b7c68b', icon: 'M4 20h16M8 20v-4l8-8M10 7l5 5 2-2-5-5z' },
+      research: { name: 'Research', color: '#c2c48d', icon: 'M4 20h16M8 20v-4l8-8M10 7l5 5 2-2-5-5z' },
       af: {
         name: 'Defence',
-        color: '#f197ae',
+        color: '#eaa1ab',
         icon: 'M2 11l8 2 2 7 2-7 8-2-9-8z',
         link: 'https://www.careerairforce.gov.in/afcat-entry',
       },

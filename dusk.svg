@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1100 212" fill="none">
+  <title>Lamplit cabin by an alpine lake</title>
+  <defs>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#171c26"/><stop offset=".5" stop-color="#445063"/><stop offset=".78" stop-color="#aa8270"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#586579"/><stop offset="1" stop-color="#222a36"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff6d6"/><stop offset=".15" stop-color="#ffcb79" stop-opacity=".75"/>
+      <stop offset=".52" stop-color="#ffa74e" stop-opacity=".22"/><stop offset="1" stop-color="#ffac54" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#1a1b1e"/><stop offset=".19" stop-color="#1a1b1e" stop-opacity=".98"/>
+      <stop offset=".44" stop-color="#1a1b1e" stop-opacity=".3"/><stop offset=".58" stop-color="#1a1b1e" stop-opacity="0"/>
+      <stop offset=".76" stop-color="#1a1b1e" stop-opacity="0"/><stop offset="1" stop-color="#17181b" stop-opacity=".82"/>
+    </linearGradient>
+    <pattern id="stars" width="203" height="91" patternUnits="userSpaceOnUse" fill="#fff9ea">
+      <path opacity=".6" d="M22 18h1v1h-1zm70 61h1v1h-1zm86-47h1v1h-1zm-42 30h1v1h-1zm56 21h1v1h-1zM60 47h1v1h-1zm54-39h1v1h-1zM15 87h1v1h-1z"/>
+      <circle cx="48" cy="24" r=".85"/><circle cx="155" cy="22" r=".55"/><circle cx="79" cy="55" r=".7"/><circle cx="183" cy="68" r=".85"/><circle cx="51" cy="4" r=".65"/>
+    </pattern>
+    <path id="spark" d="M0-4L.7-.7 4 0 .7.7 0 4-.7.7-4 0-.7-.7z" fill="#fff0cf"/>
+    <g id="pine">
+      <path d="M0 0-9 29-5 27-14 46-8 43-18 61 0 57 18 61 8 43 14 46 5 27 9 29Z"/>
+      <path d="M0 0-9 29 0 21-14 46 0 37-18 61 0 55Z" fill="#adc6fc" opacity=".09"/>
+      <path d="M-1 54h2v14h-2z"/>
+    </g>
+    <g id="forest">
+      <use xlink:href="#pine" transform="translate(0 12) scale(.8)"/>
+      <use xlink:href="#pine" transform="translate(14 22) scale(.63)"/>
+      <use xlink:href="#pine" transform="translate(26 9) scale(.86)"/>
+      <use xlink:href="#pine" x="44"/>
+      <use xlink:href="#pine" transform="translate(62 17) scale(.74)"/>
+      <use xlink:href="#pine" transform="translate(80 26) scale(.6)"/>
+      <path d="M0 59H80V69H0Z"/>
+    </g>
+  </defs>
+  <path fill="url(#night)" d="M0 0h1100v212H0z"/>
+  <path fill="url(#stars)" d="M0 0h1100v116H0z"/>
+  <use xlink:href="#spark" x="449" y="44"/><use xlink:href="#spark" x="812" y="25"/>
+  <use xlink:href="#spark" x="709" y="39"/><use xlink:href="#spark" x="562" y="23"/>
+  <circle fill="url(#light)" opacity=".54" cx="659" cy="29" r="88"/>
+  <circle fill="#fff2d4" cx="659" cy="29" r="15"/>
+  <path fill="#f0d4bf" opacity=".24" d="M577 63l45-3 33 2 47 1zm65 6 25-3 65 3zm-182-6 40-5 32 5z"/>
+  <!-- Broad, angular granite faces with snow along the ridgelines. -->
+  <path fill="#525c6f" d="M260 137 399 51 453 81 505 52 540 69 555 64 619 110 653 88 669 90 721 59 761 84 832 36 995 144V171H260Z"/>
+  <path fill="#8e8a8d" d="M505 52 571 104 555 64 619 110 522 123ZM721 59 690 110 653 88 669 90Z"/>
+  <path fill="#333e50" d="M399 51 413 138 267 137ZM505 52 487 97 522 123 423 104ZM721 59 749 116 690 110ZM832 36 867 135 758 117Z"/>
+  <path fill="#cec4ba" d="M452 82 505 52 540 69 555 64 590 90 552 72 559 82 522 65 533 79 504 59 489 78 491 67ZM667 94 721 59 745 74 721 66 714 74 712 69 692 86 694 80ZM768 80 832 36 866 59 829 44 834 56 823 51 812 66 814 55Z"/>
+  <path fill="#354255" d="M0 134 368 48 465 96 499 89 572 124 647 143 713 116 761 111 863 61 1100 108V158H0Z"/>
+  <path fill="#253042" d="M368 48 438 141 499 89 517 134 647 143 863 61 824 142 1100 90V169H0V140Z"/>
+  <path fill="#1e2837" d="M0 112 371 74 433 118 511 126 568 143 640 153 729 140 872 103 980 54 1100 81V172H0Z"/>
+  <path fill="url(#lake)" d="M356 151h695v61H356Z"/>
+  <path fill="#8392a3" opacity=".48" d="M430 154 626 152 569 159ZM514 168 638 174 699 168ZM647 202 801 194 747 206ZM561 190 626 181 678 190Z"/>
+  <path fill="#171f2b" d="M0 69 370 118 463 140 535 146 586 159 396 188H0ZM630 157 670 142 816 138 901 89 1100 60V184L846 167 716 165Z"/>
+  <g fill="#18212d">
+    <use xlink:href="#forest" transform="translate(450 104) scale(.74)"/>
+    <use xlink:href="#forest" transform="translate(521 130) scale(.4)"/>
+    <use xlink:href="#forest" transform="translate(657 116) scale(.53)"/>
+    <use xlink:href="#forest" transform="translate(773 91) scale(.82)"/>
+    <use xlink:href="#forest" transform="translate(825 56) scale(1.35)"/>
+  </g>
+  <!-- A-frame, porch lamp and light spilling onto the bank. -->
+  <path fill="#6c707b" d="M644 155 736 140 821 149 765 161Z"/>
+  <path fill="#232632" d="M681 148 722 78 765 150Z"/>
+  <path fill="#503d34" d="M691 146 722 92 752 146Z"/>
+  <path fill="#151a24" d="M722 78 763 87 800 143 761 150Z"/>
+  <path fill="#596374" d="M722 78 763 87 793 133 756 132Z"/>
+  <path fill="#373e4b" d="M722 78 793 133 756 132Z"/>
+  <path fill="#a7a9b3" d="M676 149 721 76 765 86 779 107 750 93 754 104 723 83 687 143Z"/>
+  <path fill="#191d24" d="M721 80 766 149H758L721 91 689 146 680 151Z"/>
+  <path fill="#191c24" d="M754 93V74H762V105ZM750 73H765V77H750Z"/>
+  <path fill="#ffeab9" opacity=".3" d="M756 68 737 57 742 48 714 37 748 45 742 55Z"/>
+  <circle fill="url(#light)" cx="721" cy="134" r="54"/>
+  <path fill="#fff1c5" d="M712 120 721 103 731 120ZM704 137V125H715V137ZM728 125H739V137H728ZM719 125H725V144H719Z"/>
+  <path stroke="#895234" stroke-width="1.4" d="M721 103V121M709 124V139M733 124V139M704 131H740"/>
+  <path fill="#171b24" d="M681 144H765V149H681Z"/>
+  <path fill="#ffcd84" opacity=".76" d="M716 146H727L758 163 699 159Z"/>
+  <circle fill="url(#light)" cx="722" cy="122" r="16"/>
+  <circle fill="#fff9e7" cx="722" cy="122" r="2"/>
+  <ellipse fill="url(#light)" opacity=".5" cx="723" cy="166" rx="54" ry="14"/>
+  <path fill="#fcd397" opacity=".65" d="M687 166H742L711 168ZM704 171H754L719 173ZM694 177H729L709 179ZM716 182H739L728 184ZM697 190H733L714 192ZM724 198H750L716 199Z"/>
+  <path stroke="#ffdfad" opacity=".6" d="M645 154H663M634 159H651M650 162H671M644 166H665M632 172H651M646 179H659M644 186H656"/>
+  <path fill="#111721" d="M0 119 498 176 616 212H0ZM1100 114 922 148 841 187 765 212H1100Z"/>
+  <g fill="#111721">
+    <use xlink:href="#forest" transform="translate(315 29) scale(2.2)"/>
+    <use xlink:href="#forest" transform="translate(426 87) scale(1.55)"/>
+    <use xlink:href="#forest" transform="translate(878 30) scale(2)"/>
+    <use xlink:href="#pine" transform="translate(840 93) scale(1.48)"/>
+  </g>
+  <path fill="url(#fade)" d="M0 0H1100V212H0Z"/>
+</svg>
