@@ -58,6 +58,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    if (b.action === 'internships') return out_({ ok: true, events: syncInternships_(b.events) });
     if (b.action === 'roadmap') return out_({ ok: true, roadmap: syncRoadmap_(b.entries) });
     if (b.action === 'medicine') {
       return out_({ ok: true, medicine: syncMedicine_(b.entries), routine: syncRoutine_(b.routine) });
@@ -73,6 +74,35 @@ function doPost(e) {
     try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
   }
   return out_({ ok: true });
+}
+function syncInternships_(events) {
+  const cols = ['id','company','action','day','next_check','reply_or_note','timestamp'];
+  const actions = ['Contacted','Applied','Followed up','Reply received','Interview','Offer received','Accepted','Closed','Deferred'];
+  const date = /^\d{4}-\d{2}-\d{2}$/;
+  if (!Array.isArray(events) || events.some(e => !e || !/^[a-zA-Z0-9-]{1,80}$/.test(e.id) ||
+      typeof e.company !== 'string' || !e.company || e.company.length > 150 ||
+      !actions.includes(e.action) || !date.test(e.day) || (e.due !== '' && !date.test(e.due)) ||
+      typeof e.note !== 'string' || e.note.length > 500 || !Number.isSafeInteger(e.time))) {
+    throw new Error('Invalid internship update');
+  }
+  const sheet = sheet_('internship_updates', cols);
+  const last = sheet.getLastRow();
+  const rows = last > 1 ? sheet.getRange(2,1,last-1,cols.length).getDisplayValues() : [];
+  const ids = new Set(rows.map(row => row[0]));
+  const added = [];
+  for (const e of events) {
+    if (ids.has(e.id)) continue;
+    ids.add(e.id);
+    added.push([e.id,e.company,e.action,e.day,e.due,e.note,String(e.time)]);
+  }
+  if (added.length) {
+    if (last + added.length > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(),last+added.length-sheet.getMaxRows());
+    const range = sheet.getRange(last+1,1,added.length,cols.length);
+    range.setNumberFormat('@');
+    // Rich text stores even a reply beginning with "=" as literal text.
+    range.setRichTextValues(added.map(row => row.map(value => SpreadsheetApp.newRichTextValue().setText(value).build())));
+  }
+  return rows.concat(added).map(([id,company,action,day,due,note,time]) => ({id,company,action,day,due,note,time:Number(time)}));
 }
 function syncRoadmap_(entries) {
   const sh = sheet_('roadmap', ['id', 'value', 'updated']);

@@ -1,4 +1,4 @@
-const CACHE = 'nightly-v11';
+const CACHE = 'nightly-v12';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg', './roadmap-data.js', './roadmap.js', './roadmap.css', './nightly.css', './navigation.js', './home.gif', './internships.js', './internship-companies.js'];
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap';
 const scope = new URL(self.registration.scope);

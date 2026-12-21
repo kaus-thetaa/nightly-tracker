@@ -70,3 +70,19 @@ python3 -m http.server 8765 --bind 127.0.0.1
 Open [the local tracker](http://127.0.0.1:8765/). A local preview and the hosted app use separate browser storage. To publish with GitHub Pages, open **Settings → Pages**, select **Deploy from a branch**, and choose the publishing branch and **/(root)**. Updates to that branch publish the site. [GitHub Pages source settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 Open the hosted URL in your phone browser and use **Add to Home Screen** if offered. Once the site has loaded and cached its files, the tracker can open offline. Pending Sheet edits retry when the connection returns. If a new cached version is ready, choose **Updated · Reload**.
+
+## Summer 2027 on Today
+
+Open **Today → Summer internship**. The daily suggestion shows one company alongside your normal tasks. Due check-ins come first, followed by matching due applications already in Career. After updates for two different companies on a tracking day, fresh suggestions pause until tomorrow. Due replies can still appear. Use the company selector at any time to log an incoming reply. Accepting an offer ends fresh suggestions.
+
+Open **Research, contacts and updates** for public sources and previous notes. Confirm the dates, location, graduation year and actual monthly offer before applying. Record the outcome after you contact a company. The default next check-in is seven days after outreach or one day after a reply, interview or offer. Choose a different date if the recruiter gives you one. Accepted and closed companies leave the queue. Follow-ups appear when you open Today.
+
+### Connect the internship updates sheet
+
+1. Export a JSON backup in **More → Setup → Backup**. Keep the Google Sheet private because it will contain your correspondence notes.
+2. In the existing Sheet, open **Extensions → Apps Script**. Preserve your current private token, replace the script with the repository’s `apps-script/Code.gs`, restore the token and save.
+3. Select **Deploy → Manage deployments**, edit the existing web app, choose **New version**, and deploy. Use the same execution identity and access settings as your working tracker.
+4. Publish the updated tracker files together using your usual hosting flow, including `internship-companies.js`, `internships.js`, `nightly.css`, `index.html` and `sw.js`. Reload the site using **Updated · Reload** if offered.
+5. In **More → Setup → Sync**, save the existing web app URL and token. On Today, record a real update. Confirm **Synced**, then look for the company, action, next check-in and note in the new **internship_updates** tab. On another connected device, sync and select the company to see the same history.
+
+The catalog ships with the tracker and is available offline. The sheet holds one row per update, keyed by an event ID. Enter corrections as a new update from Today so every device receives them. Offline changes retry after reconnection. The existing general Career records continue to use browser storage and JSON backup.
