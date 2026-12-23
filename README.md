@@ -86,3 +86,7 @@ Open **Research, contacts and updates** for public sources and previous notes. C
 5. In **More → Setup → Sync**, save the existing web app URL and token. On Today, record a real update. Confirm **Synced**, then look for the company, action, next check-in and note in the new **internship_updates** tab. On another connected device, sync and select the company to see the same history.
 
 The catalog ships with the tracker and is available offline. The sheet holds one row per update, keyed by an event ID. Enter corrections as a new update from Today so every device receives them. Offline changes retry after reconnection. The existing general Career records continue to use browser storage and JSON backup.
+
+## Private outreach shortcut
+
+In **Plan → Career → Internship outreach**, paste the editing URL copied from your Outreach tab and choose **Save shortcut**. **Open outreach sheet** opens Google Sheets in a new tab. Keep sharing restricted in Google Drive. Nightly does not fetch the sheet or store any row contents. The shortcut is saved only in the current browser and is not included in app sync or backups; paste it once on each device where you want it.

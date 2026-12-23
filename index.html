@@ -2434,6 +2434,12 @@
         color: var(--muted);
         font: 400 12px var(--font-body);
       }
+      .outreach-sheet-link {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s2);
+        text-decoration: none;
+      }
       .career-panel-body {
         display: flex;
         flex-direction: column;
@@ -3162,6 +3168,26 @@
           <span class="local-badge" id="careerSaveStatus">Saved locally on this device</span>
         </section>
         <div class="career-summary" id="careerSummary" aria-live="polite"></div>
+        <details class="career-panel" id="internshipOutreach" open>
+          <summary>Internship outreach <span>Private Sheet</span></summary>
+          <div class="career-panel-body">
+            <p class="career-privacy">Open your outreach queue for drafts, sent emails and replies. Nightly saves only the shortcut in this browser; Google controls who can open the sheet.</p>
+            <div class="row">
+              <a class="key big outreach-sheet-link" id="outreachSheetOpen" target="_blank" rel="noopener noreferrer" hidden>Open outreach sheet <span aria-hidden="true">↗</span></a>
+            </div>
+            <details class="career-add" id="outreachSheetSetup">
+              <summary id="outreachSheetSetupLabel">Add a sheet link</summary>
+              <form class="career-form" id="outreachSheetForm">
+                <label>Link to the Outreach tab <input type="url" id="outreachSheetUrl" maxlength="500" placeholder="https://docs.google.com/spreadsheets/…" required aria-describedby="outreachSheetStatus" /></label>
+                <div class="row">
+                  <button class="key" type="submit">Save shortcut</button>
+                  <button class="ghost" type="button" id="outreachSheetRemove" hidden>Remove shortcut</button>
+                </div>
+              </form>
+            </details>
+            <p class="career-status" id="outreachSheetStatus" role="status"></p>
+          </div>
+        </details>
         <details class="career-panel" open>
           <summary>Applications <span id="applicationCount"></span></summary>
           <div class="career-panel-body">
@@ -3547,6 +3573,7 @@
     <script src="roadmap-data.js"></script>
     <script src="roadmap.js"></script>
     <script src="navigation.js" defer></script>
+    <script src="outreach-sheet.js" defer></script>
     <script>
 
       const BASE = [
