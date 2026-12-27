@@ -2720,7 +2720,7 @@
             <button class="tab" aria-controls="links-goals" aria-expanded="false" data-tab="goals">
             <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2" /><path d="M9 9h6m-6 4h6m-6 4h3" /></svg><span>Plan</span>
           </button>
-            <div class="nav-links" hidden id="links-goals"><button data-tab="goals">Goals</button><button data-tab="career">Career</button><button data-tab="learning">Learning</button><button data-tab="roadmap">Roadmap</button></div>
+            <div class="nav-links" hidden id="links-goals"><button data-tab="goals">Goals</button><button data-tab="career">Career</button><button data-tab="creator">Creator</button><button data-tab="learning">Learning</button><button data-tab="roadmap">Roadmap</button></div>
           </div>
           <div class="nav-group">
             <button class="tab" aria-controls="links-more" aria-expanded="false" data-tab="more">
@@ -2743,6 +2743,7 @@
       <nav class="section-nav" id="planNav" aria-label="Plan views" hidden>
         <button class="ghost" type="button" data-tab="goals">Goals</button>
         <button class="ghost" type="button" data-tab="career">Career</button>
+        <button class="ghost" type="button" data-tab="creator">Creator</button>
         <button class="ghost" type="button" data-tab="learning">Learning</button>
         <button class="ghost" type="button" data-tab="roadmap">Roadmap</button>
       </nav>
@@ -2794,6 +2795,7 @@
         <div id="backupHint" hidden><button class="ghost" type="button" data-tab="setup" id="openBackup">Back up your data</button><button class="ghost" id="backupDismiss" type="button" aria-label="Dismiss backup hint">×</button></div>
         <p class="keepnote" id="wkpri" hidden></p>
         <button class="bannerline" id="wishLine" data-tab="wishlist" hidden></button>
+        <button class="bannerline" id="creatorToday" type="button" data-tab="creator" hidden><b>Creator</b><span id="creatorTodayText"></span></button>
         <button class="carry" id="revNudge" hidden>Sunday night: do your weekly review</button>
         <div class="risk" id="riskBanner" role="status" hidden>
           <b id="riskTitle"></b>
@@ -3252,6 +3254,42 @@
         </details>
       </div>
 
+      <div class="view" data-view="creator" hidden>
+        <section class="career-intro">
+          <h1>Creator</h1>
+          <p>One story, three Sunday posts, ten Reels.</p>
+          <p class="career-privacy">Topic notes and progress stay in this browser. These reminders appear in Nightly; they do not send notifications.</p>
+          <span class="local-badge" id="creatorSaved" role="status">Saved on this device</span>
+        </section>
+        <section class="creator-week" id="creatorWeek" aria-label="Creator week">
+          <div class="creator-weekbar">
+            <button class="ghost" id="creatorPrev" type="button" aria-label="Previous creator week">Previous</button>
+            <b id="creatorWeekLabel" tabindex="-1" aria-live="polite"></b>
+            <button class="ghost" id="creatorNext" type="button" aria-label="Next creator week">Next</button>
+            <button class="ghost" id="creatorCurrent" type="button">This week</button>
+          </div>
+          <p id="creatorDue" class="creator-due" aria-live="polite"></p>
+          <section class="career-panel creator-panel">
+            <h2>Weekly workflow</h2>
+            <label class="creator-topic">Topic and your take
+              <textarea id="creatorTopic" maxlength="1400" placeholder="What changed? What do you think? What can you show?"></textarea>
+            </label>
+            <div id="creatorSteps"></div>
+          </section>
+          <section class="career-panel creator-panel" id="creatorFirstReels">
+            <h2>Instagram Reel queue</h2>
+            <p>Use Saturday’s batch to prepare the first ten Reels for Jan 4–9.</p>
+            <button class="ghost" id="creatorOpenFirstReels" type="button">Open the first Reel queue</button>
+          </section>
+          <section class="career-panel creator-panel" id="creatorReelQueue" hidden>
+            <h2>Instagram Reel queue</h2>
+            <p id="creatorCount" aria-live="polite"></p>
+            <p>Post two Mon–Thu, one Fri and one Sat. Use Next to prepare the upcoming week.</p>
+            <ol id="creatorReels" class="creator-reels"></ol>
+          </section>
+        </section>
+      </div>
+
       <div class="view" data-view="roadmap" id="rmView" hidden></div>
 
       <!-- LEARNING -->
@@ -3573,6 +3611,7 @@
     <script src="roadmap-data.js"></script>
     <script src="roadmap.js"></script>
     <script src="navigation.js" defer></script>
+    <script src="creator.js" defer></script>
     <script src="outreach-sheet.js" defer></script>
     <script>
 
@@ -6798,7 +6837,7 @@
       $("tPop").hidden = !canPop();
 
       /* ---------- tabs ---------- */
-      const TABS = ["today", "timer", "career", "learning", "roadmap", "more", "calendar", "log", "progress", "goals", "wishlist", "setup"];
+      const TABS = ["today", "timer", "career", "creator", "learning", "roadmap", "more", "calendar", "log", "progress", "goals", "wishlist", "setup"];
       const tabAliases = { focus: "timer", plan: "goals" };
       function showTab(name, animateRoadmap = true) {
         if (name === "roadmap" && animateRoadmap && $("rmView").hidden && document.startViewTransition &&
@@ -6815,7 +6854,7 @@
         todoMenu = schedOpen = "";
         document.querySelectorAll(".view").forEach((v) => (v.hidden = v.dataset.view !== name));
         const progress = ["progress", "log"].includes(name);
-        const plan = ["goals", "career", "learning", "roadmap"].includes(name);
+        const plan = ["goals", "career", "creator", "learning", "roadmap"].includes(name);
         $("progressNav").hidden = !progress;
         $("planNav").hidden = !plan;
         const selectedTab = progress ? "progress" : plan ? "goals" : ["today", "timer"].includes(name) ? name : "more";

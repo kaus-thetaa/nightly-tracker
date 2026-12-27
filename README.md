@@ -90,3 +90,7 @@ The catalog ships with the tracker and is available offline. The sheet holds one
 ## Private outreach shortcut
 
 In **Plan → Career → Internship outreach**, paste the editing URL copied from your Outreach tab and choose **Save shortcut**. **Open outreach sheet** opens Google Sheets in a new tab. Keep sharing restricted in Google Drive. Nightly does not fetch the sheet or store any row contents. The shortcut is saved only in the current browser and is not included in app sync or backups; paste it once on each device where you want it.
+
+### Creator workflow
+
+Open **Plan → Creator** or the Creator reminder on **Today**. The weekly board includes the Wednesday topic, Saturday production batch, Sunday YouTube/LinkedIn/X checklist, and 10 Reel slots. The first batch is for Jan 4–9; after that, use **Next** when preparing the following week’s queue. Dates and 7 p.m. checkpoints are in India time. Creator notes and progress are browser-local and are not uploaded with Sheets sync or included in the tracker export. The in-app notices are not push notifications.

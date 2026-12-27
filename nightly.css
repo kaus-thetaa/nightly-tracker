@@ -490,3 +490,26 @@ body.focus-running #todos .task-focus { display: none; }
 #internDetails p {margin:.55rem 0}
 #internDetails details {margin:.7rem 0}
 #internDetails a {margin-right:.8rem}
+
+/* Creator: reuse the Plan cards and stay readable on a narrow screen. */
+.creator-week, .creator-reels { display: grid; gap: .8rem; }
+.creator-weekbar { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+.creator-weekbar button:disabled { opacity: .45; }
+.creator-due { padding: .75rem; border: 1px solid var(--line); border-radius: .7rem; margin: 0; }
+#creatorToday { display: flex; gap: .55rem; flex-wrap: wrap; }
+#creatorToday[hidden] { display: none; }
+.creator-panel { padding: 1rem; }
+.creator-panel h2 { font-size: 1rem; margin: 0 0 .6rem; }
+.creator-panel p { font-size: .85rem; }
+.creator-topic, .creator-check { display: flex; gap: .5rem; }
+.creator-topic { flex-direction: column; margin-bottom: .75rem; }
+.creator-check { align-items: flex-start; padding: .6rem 0; border-top: 1px solid var(--line); }
+.creator-check small { display: block; margin-top: .25rem; opacity: .78; }
+.creator-reels { padding: 0; list-style: none; margin-bottom: 0; }
+.creator-reel { display: grid; grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 2fr) minmax(7rem, 1fr); gap: .55rem; align-items: center; }
+.creator-reel input, .creator-reel select, .creator-topic textarea { width: 100%; min-width: 0; }
+.creator-topic textarea { min-height: 5rem; resize: vertical; }
+@media (max-width: 530px) {
+  .creator-reel { grid-template-columns: minmax(0, 2fr) minmax(6.5rem, 1fr); }
+  .creator-reel strong { grid-column: 1 / -1; }
+}
