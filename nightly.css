@@ -513,3 +513,15 @@ body.focus-running #todos .task-focus { display: none; }
   .creator-reel { grid-template-columns: minmax(0, 2fr) minmax(6.5rem, 1fr); }
   .creator-reel strong { grid-column: 1 / -1; }
 }
+
+/* Dot checkmarks are evidence, not controls. */
+.dot-daily { padding: .6rem .75rem; }
+.dot-daily header, .dot-daily-actions { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .65rem; }
+.dot-daily header { justify-content: space-between; }
+.dot-daily h2 { font-size: .95rem; margin: 0; }
+.dot-daily time, .dot-daily-actions, .dot-daily-list li span:last-child { font-size: .75rem; opacity: .82; }
+.dot-daily-list { display: grid; padding: 0; margin: .25rem 0; list-style: none; }
+.dot-daily-list li { display: grid; grid-template-columns: .9rem minmax(0, 1fr) auto; gap: .15rem .4rem; align-items: baseline; padding: .28rem 0; border-bottom: 1px solid var(--line); }
+.dot-daily-list li[data-done="true"] span:first-child { color: #a4e2b4; }
+.dot-daily-list li strong { font-size: .83rem; }
+.dot-daily-actions .ghost { margin-left: auto; padding: .12rem .3rem; font-size: .75rem; min-height: 1.8rem; }

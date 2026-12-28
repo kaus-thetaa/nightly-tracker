@@ -2796,6 +2796,15 @@
         <p class="keepnote" id="wkpri" hidden></p>
         <button class="bannerline" id="wishLine" data-tab="wishlist" hidden></button>
         <button class="bannerline" id="creatorToday" type="button" data-tab="creator" hidden><b>Creator</b><span id="creatorTodayText"></span></button>
+        <section class="career-panel dot-daily" aria-labelledby="dotDailyTitle">
+          <header><h2 id="dotDailyTitle">Dot checklist</h2><time id="dotDailyDate"></time></header>
+          <ul id="dotDailyItems" class="dot-daily-list"></ul>
+          <div class="dot-daily-actions">
+            <span id="dotDailyStatus" role="status"></span>
+            <button class="ghost" id="dotDailyRefresh" type="button">Refresh</button>
+            <button class="ghost" id="dotDailySetup" type="button" data-tab="setup" hidden>Setup</button>
+          </div>
+        </section>
         <button class="carry" id="revNudge" hidden>Sunday night: do your weekly review</button>
         <div class="risk" id="riskBanner" role="status" hidden>
           <b id="riskTitle"></b>
@@ -3613,6 +3622,7 @@
     <script src="navigation.js" defer></script>
     <script src="creator.js" defer></script>
     <script src="outreach-sheet.js" defer></script>
+    <script src="dot-daily.js"></script>
     <script>
 
       const BASE = [
@@ -4376,6 +4386,21 @@
 
       /* ---------- Google Sheet sync (Apps Script web app) ---------- */
       const configured = () => !backupLocked && !!(cfg.url && cfg.token);
+      const connectDotLog = () => DotDaily.connect(async () => {
+        if (!configured()) return null;
+        const connection = cfg;
+        // Existing token-gated sync action; an empty batch does not write completion rows.
+        const response = await fetch(connection.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'roadmap', token: connection.token, entries: [] }),
+          signal: AbortSignal.timeout(12000),
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok || cfg !== connection) throw Error('Dot log unavailable');
+        return payload.roadmap;
+      });
+      connectDotLog();
       let lastSync = Number(lsRead("nt_last_sync", 0)) || 0;
       function renderLastSync() {
         $("lastSync").textContent = lastSync
@@ -6875,6 +6900,7 @@
         window.scrollTo(0, 0);
         if (name === "roadmap") Roadmap.open();
         if (name === "today" || name === "learning") Roadmap.activatePlan();
+        if (name === "today") DotDaily.refresh();
       }
       window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "today"));
       let calMode = "WEEK",
@@ -7135,6 +7161,7 @@
           dayEnd: validDayEnd($("cfgDayEnd").value),
         };
         if (previous.url !== cfg.url || previous.token !== cfg.token) {
+          connectDotLog();
           lastSync = 0;
           lsWrite("nt_last_sync", lastSync);
           renderLastSync();

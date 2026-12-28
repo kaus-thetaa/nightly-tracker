@@ -94,3 +94,7 @@ In **Plan → Career → Internship outreach**, paste the editing URL copied fro
 ### Creator workflow
 
 Open **Plan → Creator** or the Creator reminder on **Today**. The weekly board includes the Wednesday topic, Saturday production batch, Sunday YouTube/LinkedIn/X checklist, and 10 Reel slots. The first batch is for Jan 4–9; after that, use **Next** when preparing the following week’s queue. Dates and 7 p.m. checkpoints are in India time. Creator notes and progress are browser-local and are not uploaded with Sheets sync or included in the tracker export. The in-app notices are not push notifications.
+
+### Dot checklist
+
+Today shows Dot’s separately verified checks for the current India date. It reads through the existing private Sheets connection, does not write tracker habits, and never marks a task complete by itself. A disconnected or unreachable Sheet leaves the checks unverified.
