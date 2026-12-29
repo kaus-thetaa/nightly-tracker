@@ -3,14 +3,12 @@
   const items = Object.freeze([
     { id: 'internship-mail', label: 'Internship inbox', days: [0, 1, 2, 3, 4, 5, 6] },
     { id: 'outreach-drafts', label: 'Outreach drafts', days: [1, 2, 3, 4, 5] },
-    { id: 'creator-workflow', label: 'Creator check-in', days: [0, 3, 6] },
+    { id: 'creator-workflow', label: 'Creator workflow', days: [0, 3, 6] },
   ]);
   const zone = 'Asia/Kolkata';
   const formatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
   });
-  const time = new Intl.DateTimeFormat('en-IN', { timeZone: zone, hour: 'numeric', minute: '2-digit' });
-  const headingDate = new Intl.DateTimeFormat('en-IN', { timeZone: zone, weekday: 'long', month: 'short', day: 'numeric' });
   function indiaDate(when = new Date()) {
     const p = Object.fromEntries(formatter.formatToParts(when).map(({ type, value }) => [type, value]));
     return [p.year, p.month, p.day].join('-');
@@ -47,33 +45,27 @@
       request++;
     }
     const active = forDate(date);
-    $('dotDailyDate').dateTime = date;
-    $('dotDailyDate').textContent = headingDate.format(new Date(date + 'T00:00:00+05:30')) + ' · IST';
-    const live = {
-      idle: 'Waiting to check the private log.',
-      loading: 'Checking the private log…',
-      disconnected: 'Connect Sheets to see checkmarks.',
-      unavailable: 'Dot log unavailable on this connection.',
-      error: 'Could not verify today. Try Refresh.',
-      ready: done.size + ' of ' + active.length + ' verified today.',
-    };
-    $('dotDailyStatus').textContent = live[state];
-    $('dotDailySetup').hidden = state !== 'disconnected';
+    const ready = state === 'ready';
+    const issue = state === 'disconnected' || state === 'unavailable' || state === 'error';
     $('dotDailyRefresh').disabled = state === 'loading';
-    $('dotDailyItems').replaceChildren(...active.map(item => {
+    $('dotDailyStatus').textContent = ready ? done.size + ' of ' + active.length + ' done' : issue ? '' : 'Checking…';
+    $('dotDailyNotice').hidden = !issue;
+    $('dotDailyMessage').textContent = state === 'disconnected' ? 'Sheets disconnected.' : 'Couldn’t sync Sheets.';
+    const list = $('dotDailyItems');
+    list.hidden = !ready;
+    list.replaceChildren();
+    if (!ready) return;
+    for (const item of active) {
       const row = document.createElement('li');
-      const icon = document.createElement('span');
-      icon.setAttribute('aria-hidden', 'true');
-      const label = document.createElement('strong');
+      const label = document.createElement('span');
       const status = document.createElement('span');
+      const verified = done.has(item.id);
       label.textContent = item.label;
-      const updated = done.get(item.id);
-      icon.textContent = updated ? '✓' : '○';
-      if (updated) row.dataset.done = 'true';
-      status.textContent = updated ? 'Verified at ' + time.format(new Date(updated)) + ' IST' : 'Not verified';
-      row.append(icon, label, status);
-      return row;
-    }));
+      if (verified) row.dataset.done = 'true';
+      status.textContent = verified ? 'Done' : 'Not verified';
+      row.append(label, status);
+      list.append(row);
+    }
   }
   function connect(reader) {
     read = reader;
@@ -88,8 +80,11 @@
     if (!read || state === 'loading' || (!force && lastFetch && Date.now() - lastFetch < 120000)) return;
     const token = ++request;
     const day = date;
+    const keepResults = state === 'ready';
     state = 'loading';
-    draw();
+    // Avoid collapsing Today during a background refresh of the same date.
+    if (keepResults) $('dotDailyRefresh').disabled = true;
+    else draw();
     try {
       const rows = await read();
       if (token !== request || indiaDate() !== day) return;

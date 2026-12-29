@@ -2797,12 +2797,19 @@
         <button class="bannerline" id="wishLine" data-tab="wishlist" hidden></button>
         <button class="bannerline" id="creatorToday" type="button" data-tab="creator" hidden><b>Creator</b><span id="creatorTodayText"></span></button>
         <section class="career-panel dot-daily" aria-labelledby="dotDailyTitle">
-          <header><h2 id="dotDailyTitle">Dot checklist</h2><time id="dotDailyDate"></time></header>
-          <ul id="dotDailyItems" class="dot-daily-list"></ul>
-          <div class="dot-daily-actions">
+          <header>
+            <h2 id="dotDailyTitle">Dot checklist</h2>
             <span id="dotDailyStatus" role="status"></span>
-            <button class="ghost" id="dotDailyRefresh" type="button">Refresh</button>
-            <button class="ghost" id="dotDailySetup" type="button" data-tab="setup" hidden>Setup</button>
+            <button class="ghost" id="dotDailyRefresh" type="button" aria-label="Refresh" title="Refresh">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/>
+              </svg>
+            </button>
+          </header>
+          <ul id="dotDailyItems" class="dot-daily-list" hidden></ul>
+          <div id="dotDailyNotice" role="status" hidden>
+            <span id="dotDailyMessage"></span>
+            <a href="#setup" id="dotDailySetup" data-tab="setup">Sync settings</a>
           </div>
         </section>
         <button class="carry" id="revNudge" hidden>Sunday night: do your weekly review</button>
@@ -6942,6 +6949,11 @@
           saveWin();
           saveReview();
           showTab(tab.dataset.tab);
+          if (tab.id === "dotDailySetup") {
+            const sync = $("cfgUrl").closest("details");
+            sync.open = true;
+            sync.querySelector("summary").focus();
+          }
           if (tab.id === "openConnections") $("connections").scrollIntoView();
           if (tab.id === "openBackup") {
             const backup = $("backupExport").closest("details");
