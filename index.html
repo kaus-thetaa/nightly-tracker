@@ -3271,10 +3271,36 @@
       </div>
 
       <div class="view" data-view="creator" hidden>
+        <section id="storyBoard" aria-label="Content board">
+          <div class="story-bar">
+            <h1>Creator</h1>
+            <button type="button" class="ghost" id="storyRefresh">Refresh</button>
+            <button type="button" id="storyNew" class="key big" disabled>+ Add entry</button>
+          </div>
+          <p id="storyStatus" role="status"></p>
+          <button type="button" id="storyConnect" class="ghost" data-tab="setup" hidden>Sync settings</button>
+          <div id="storyColumns"></div>
+        </section>
+        <dialog id="storyDialog" aria-labelledby="storyHeading">
+          <form id="storyForm" autocomplete="off">
+            <h2 id="storyHeading">Add entry</h2>
+            <label>Title<input name="title" required maxlength="140"></label>
+            <div class="story-fields">
+              <label>Stage<select name="stage"><option>Ideas</option><option>Scripts</option><option>Posts</option></select></label>
+              <label>Platform<input name="platform" placeholder="Platform" maxlength="40"></label>
+            </div>
+            <label>Script, caption or idea<textarea name="body" rows="7" maxlength="3600"></textarea></label>
+            <label>Production notes<textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+            <label>Source link<input name="source" type="url" placeholder="https://…"></label>
+            <label>Published link<input name="published" type="url" placeholder="https://…"></label>
+            <label>Planned or published date<input name="date" type="date"></label>
+            <p id="storyFeedback" role="status"></p>
+            <div class="story-bar"><button type="button" class="ghost" id="storyCancel">Cancel</button><button id="storySave" class="key big">Save entry</button></div>
+          </form>
+        </dialog>
         <section class="career-intro">
-          <h1>Creator</h1>
-          <p>One story, three Sunday posts, ten Reels.</p>
-          <p class="career-privacy">Topic notes and progress stay in this browser. These reminders appear in Nightly; they do not send notifications.</p>
+          <h2>Weekly plan</h2>
+          <p>Weekly notes, reminders and the Reel queue stay on this device.</p>
           <span class="local-badge" id="creatorSaved" role="status">Saved on this device</span>
         </section>
         <section class="creator-week" id="creatorWeek" aria-label="Creator week">
@@ -3630,6 +3656,7 @@
     <script src="creator.js" defer></script>
     <script src="outreach-sheet.js" defer></script>
     <script src="dot-daily.js"></script>
+    <script src="creator-board.js"></script>
     <script>
 
       const BASE = [
@@ -4393,20 +4420,24 @@
 
       /* ---------- Google Sheet sync (Apps Script web app) ---------- */
       const configured = () => !backupLocked && !!(cfg.url && cfg.token);
-      const connectDotLog = () => DotDaily.connect(async () => {
+      const syncPrivateRows = async (entries = []) => {
         if (!configured()) return null;
         const connection = cfg;
-        // Existing token-gated sync action; an empty batch does not write completion rows.
+        // The Dot checklist only reads. Creator submits individual notes through the same gate.
         const response = await fetch(connection.url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'roadmap', token: connection.token, entries: [] }),
+          body: JSON.stringify({ action: 'roadmap', token: connection.token, entries }),
           signal: AbortSignal.timeout(12000),
         });
         const payload = await response.json();
-        if (!response.ok || !payload.ok || cfg !== connection) throw Error('Dot log unavailable');
+        if (!response.ok || !payload.ok || cfg !== connection) throw Error('Private sync unavailable');
         return payload.roadmap;
-      });
+      };
+      const connectDotLog = () => {
+        DotDaily.connect(() => syncPrivateRows());
+        CreatorBoard.connect(syncPrivateRows);
+      };
       connectDotLog();
       let lastSync = Number(lsRead("nt_last_sync", 0)) || 0;
       function renderLastSync() {
@@ -6908,6 +6939,7 @@
         if (name === "roadmap") Roadmap.open();
         if (name === "today" || name === "learning") Roadmap.activatePlan();
         if (name === "today") DotDaily.refresh();
+        if (name === "creator") CreatorBoard.refresh();
       }
       window.addEventListener("hashchange", () => showTab(location.hash.slice(1) || "today"));
       let calMode = "WEEK",
@@ -6949,7 +6981,7 @@
           saveWin();
           saveReview();
           showTab(tab.dataset.tab);
-          if (tab.id === "dotDailySetup") {
+          if (tab.id === "dotDailySetup" || tab.id === "storyConnect") {
             const sync = $("cfgUrl").closest("details");
             sync.open = true;
             sync.querySelector("summary").focus();
@@ -7486,7 +7518,7 @@
         if (!$("keysSheet").hidden && !$("keysSheet").contains(event.target)) $("keysClose").focus();
       });
       document.addEventListener("keydown", (e) => {
-        if ($("backupDialog").open || e.ctrlKey || e.metaKey || e.altKey) return;
+        if ($("backupDialog").open || $("storyDialog").open || e.ctrlKey || e.metaKey || e.altKey) return;
         if (!$("keysSheet").hidden) {
           if (e.key === "Tab") {
             e.preventDefault();

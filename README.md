@@ -93,8 +93,17 @@ In **Plan → Career → Internship outreach**, paste the editing URL copied fro
 
 ### Creator workflow
 
-Open **Plan → Creator** or the Creator reminder on **Today**. The weekly board includes the Wednesday topic, Saturday production batch, Sunday YouTube/LinkedIn/X checklist, and 10 Reel slots. The first batch is for Jan 4–9; after that, use **Next** when preparing the following week’s queue. Dates and 7 p.m. checkpoints are in India time. Creator notes and progress are browser-local and are not uploaded with Sheets sync or included in the tracker export. The in-app notices are not push notifications.
+Open **Plan → Creator** or the Creator reminder on **Today**. The content board groups entries under **Ideas**, **Scripts**, and **Posts**. Connect your own restricted Sheet in Setup. Use **Add entry** or the plus on a column, then **Edit / move** to change stage, script, notes, links and date. Moving an entry never publishes it. Opening Creator or pressing **Refresh** checks the Sheet. The private board requires a connection and is excluded from local backups.
+
+The weekly plan includes the Wednesday topic, Saturday production batch, Sunday YouTube/LinkedIn/X checklist, and 10 Reel slots. The first batch is for Jan 4–9; after that, use **Next** when preparing the following week’s queue. Dates and 7 p.m. checkpoints are in India time. Weekly topic notes and queue progress are browser-local and are not uploaded with Sheets sync or included in the tracker export. The in-app notices are not push notifications.
 
 ### Dot checklist
 
 Today shows Dot’s separately verified checks for the current India date. It reads through the existing private Sheets connection, does not write tracker habits, and never marks a task complete by itself. A disconnected or unreachable Sheet leaves the checks unverified.
+
+
+### Private Creator sync
+
+The board uses the existing authenticated roadmap POST and one row per item. No new deployment of Code.gs is required for versions supporting note fields. Keep the Sheet restricted to the owner and the token private. Anyone with the connection credentials can access synced entries.
+
+For an authorized Dot update, read current rows first, match by stable ID or published URL, and preserve all existing fields when editing. Use an ID matching `note.creator_[a-z0-9_]{1,40}`, a value containing a JSON string (at most 4,000 UTF-16 units), and a numeric updated timestamp in epoch milliseconds newer than the previous row. Required fields are title and stage (Ideas, Scripts or Posts). Optional strings are platform, body, notes, source, published and date (YYYY-MM-DD). Use HTTP(S) links. The Sheet itself stores the value JSON-encoded once more by Code.gs. If using the Sheets connector directly, write that encoded string in column B and read back the row to verify. Keep private values outside the repository. Chat ingestion is not automatic.
